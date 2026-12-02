@@ -1,0 +1,232 @@
+package com.tidemall.points.app;
+
+import com.tidemall.common.core.BizException;
+import com.tidemall.common.core.CommonErrorCode;
+import com.tidemall.identity.api.AuthApi;
+import com.tidemall.identity.api.UserApi;
+import com.tidemall.points.api.PointsAdminApi;
+import com.tidemall.points.api.PointsApi;
+import com.tidemall.points.api.PointsErrorCode;
+import com.tidemall.points.domain.PointsAccount;
+import com.tidemall.points.domain.PointsAccountRepository;
+import com.tidemall.points.domain.PointsLedger;
+import com.tidemall.points.domain.PointsLedgerRepository;
+import com.tidemall.points.domain.PointsProduct;
+import com.tidemall.points.domain.PointsProductRepository;
+import com.tidemall.points.domain.PointsProductStatus;
+import com.tidemall.points.domain.PointsRedemption;
+import com.tidemall.points.domain.PointsRedemptionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class PointsService implements PointsApi, PointsAdminApi {
+
+    private static final int REDEMPTION_QUANTITY = 1;
+
+    private final PointsAccountRepository accounts;
+    private final PointsLedgerRepository ledgers;
+    private final PointsProductRepository products;
+    private final PointsRedemptionRepository redemptions;
+    private final UserApi userApi;
+
+    public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
+                         PointsProductRepository products, PointsRedemptionRepository redemptions,
+                         UserApi userApi) {
+        this.accounts = accounts;
+        this.ledgers = ledgers;
+        this.products = products;
+        this.redemptions = redemptions;
+        this.userApi = userApi;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AccountView account(UUID userId) {
+        requireUser(userId);
+        return accounts.findById(userId)
+                .map(account -> new AccountView(account.getUserId(), account.getBalance(),
+                        account.getEarnedTotal(), account.getSpentTotal()))
+                .orElseGet(() -> new AccountView(userId, 0, 0, 0));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductView> products() {
+        return products.findByStatusOrderBySortAsc(PointsProductStatus.ACTIVE).stream()
+                .map(PointsService::toProductView)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public RedemptionView redeem(UUID userId, UUID productId) {
+        requireUser(userId);
+        if (productId == null) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "productId is required");
+        }
+        PointsProduct product = products.findByIdForUpdate(productId)
+                .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
+                        "points product not found"));
+        if (!product.isActive()) {
+            throw new BizException(PointsErrorCode.POINTS_PRODUCT_INACTIVE, "points product is not active");
+        }
+        if (!product.hasStock()) {
+            throw new BizException(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT, "points product is sold out");
+        }
+        if (redemptions.countByUserIdAndProductId(userId, productId) >= product.getPerUserLimit()) {
+            throw new BizException(PointsErrorCode.POINTS_LIMIT_REACHED, "per-user redemption limit reached");
+        }
+        PointsAccount account = accounts.findByIdForUpdate(userId).orElse(null);
+        if (account == null || account.getBalance() < product.getPointsPrice()) {
+            throw new BizException(PointsErrorCode.POINTS_INSUFFICIENT, "insufficient points");
+        }
+        account.debit(product.getPointsPrice());
+        product.exchange(REDEMPTION_QUANTITY);
+        accounts.save(account);
+        products.save(product);
+        PointsRedemption redemption = redemptions.save(
+                PointsRedemption.complete(userId, product, REDEMPTION_QUANTITY));
+        ledgers.save(PointsLedger.redeem(userId, product.getPointsPrice(), account.getBalance(),
+                redemption.getId(), "兑换 " + product.getTitle()));
+        return toRedemptionView(redemption);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RedemptionView> myRedemptions(UUID userId) {
+        requireUser(userId);
+        return redemptions.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(PointsService::toRedemptionView)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductView> listProducts() {
+        return products.findAllByOrderByCreatedAtDesc().stream()
+                .map(PointsService::toProductView)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public ProductView createProduct(CreateProductCommand command) {
+        PointsProduct product = PointsProduct.create(command.title().trim(),
+                command.subtitle() == null ? null : command.subtitle().trim(),
+                command.coverUrl().trim(),
+                command.pointsPrice(),
+                command.stock(),
+                command.perUserLimit() == null ? 1 : command.perUserLimit(),
+                command.sort() == null ? 0 : command.sort());
+        return toProductView(products.save(product));
+    }
+
+    @Override
+    @Transactional
+    public ProductView changeProductStatus(UUID productId, ChangeStatusCommand command) {
+        // 与兑换同一把行锁：否则 Hibernate 的全列 UPDATE 会把并发兑换写入的 exchanged 覆盖回旧值（超兑）
+        PointsProduct product = products.findByIdForUpdate(productId)
+                .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
+                        "points product not found"));
+        product.changeStatus(parseStatus(command.status()));
+        return toProductView(products.save(product));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PointsAdminView account(String wallet) {
+        AuthApi.UserView user = requireUserByWallet(wallet);
+        return accounts.findById(user.id())
+                .map(account -> toAdminView(account, user))
+                .orElseGet(() -> new PointsAdminView(user.id(), user.wallet(), user.nickname(), 0, 0, 0));
+    }
+
+    @Override
+    @Transactional
+    public PointsAdminView grant(GrantCommand command) {
+        AuthApi.UserView user = requireUserByWallet(command.wallet());
+        // 行不存在时 SELECT ... FOR UPDATE 不会加锁，两个并发首发会互相覆盖；
+        // 先幂等插入占位行，再按行锁读取。
+        accounts.ensureExists(user.id());
+        PointsAccount account = accounts.findByIdForUpdate(user.id())
+                .orElseGet(() -> PointsAccount.open(user.id()));
+        account.credit(command.points());
+        accounts.save(account);
+        String remark = command.remark() == null || command.remark().isBlank()
+                ? "平台发放积分"
+                : command.remark().trim();
+        ledgers.save(PointsLedger.grant(user.id(), command.points(), account.getBalance(), remark));
+        return toAdminView(account, user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LedgerView> ledger(UUID userId) {
+        requireUser(userId);
+        return ledgers.findTop50ByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(PointsService::toLedgerView)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RedemptionView> redemptions(UUID userId) {
+        List<PointsRedemption> rows = userId == null
+                ? redemptions.findTop200ByOrderByCreatedAtDesc()
+                : redemptions.findByUserIdOrderByCreatedAtDesc(userId);
+        return rows.stream().map(PointsService::toRedemptionView).toList();
+    }
+
+    private AuthApi.UserView requireUserByWallet(String wallet) {
+        if (wallet == null || wallet.isBlank()) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "wallet is required");
+        }
+        String normalized = wallet.trim().toLowerCase(Locale.ROOT);
+        return userApi.findByWallet(normalized)
+                .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_USER_NOT_FOUND,
+                        "user not found for wallet " + normalized));
+    }
+
+    private static PointsProductStatus parseStatus(String raw) {
+        try {
+            return PointsProductStatus.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            throw new BizException(PointsErrorCode.POINTS_STATUS_INVALID, "status must be ACTIVE or INACTIVE");
+        }
+    }
+
+    private static void requireUser(UUID userId) {
+        if (userId == null) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "userId is required");
+        }
+    }
+
+    private static ProductView toProductView(PointsProduct product) {
+        return new ProductView(product.getId(), product.getTitle(), product.getSubtitle(),
+                product.getCoverUrl(), product.getPointsPrice(), product.getStock(), product.getExchanged(),
+                product.getPerUserLimit(), product.getStatus().name(), product.getSort(),
+                product.getCreatedAt());
+    }
+
+    private static RedemptionView toRedemptionView(PointsRedemption redemption) {
+        return new RedemptionView(redemption.getId(), redemption.getProductId(),
+                redemption.getProductTitle(), redemption.getPointsCost(), redemption.getQuantity(),
+                redemption.getStatus().name(), redemption.getCreatedAt());
+    }
+
+    private static LedgerView toLedgerView(PointsLedger ledger) {
+        return new LedgerView(ledger.getId(), ledger.getType().name(), ledger.getDelta(),
+                ledger.getBalanceAfter(), ledger.getRefType(), ledger.getRefId(), ledger.getRemark(),
+                ledger.getCreatedAt());
+    }
+
+    private static PointsAdminView toAdminView(PointsAccount account, AuthApi.UserView user) {
+        return new PointsAdminView(user.id(), user.wallet(), user.nickname(), account.getBalance(),
+                account.getEarnedTotal(), account.getSpentTotal());
+    }
+}

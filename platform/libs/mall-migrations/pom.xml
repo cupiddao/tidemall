@@ -93,6 +93,12 @@
     </dependency>
     <dependency>
       <groupId>com.tidemall</groupId>
+      <artifactId>mall-points</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tidemall</groupId>
       <artifactId>mall-audit</artifactId>
       <version>0.1.0-SNAPSHOT</version>
       <scope>runtime</scope>

@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/points/products/{productId}:redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/orders": {
         parameters: {
             query?: never;
@@ -292,6 +308,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/points/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["redemptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/v1/points/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["products_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/v1/points/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/orders/{orderNo}": {
         parameters: {
             query?: never;
@@ -470,6 +534,26 @@ export interface components {
         };
         SelectRequest: {
             selected?: boolean;
+        };
+        ApiResponseRedemptionView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["RedemptionView"];
+            traceId?: string;
+        };
+        RedemptionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            productTitle?: string;
+            /** Format: int64 */
+            pointsCost?: number;
+            /** Format: int32 */
+            quantity?: number;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         CreateOrderCommand: {
             items?: components["schemas"]["OrderLine"][];
@@ -880,6 +964,54 @@ export interface components {
             /** Format: int32 */
             available?: number;
         };
+        ApiResponseListRedemptionView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["RedemptionView"][];
+            traceId?: string;
+        };
+        ApiResponseListProductView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["ProductView"][];
+            traceId?: string;
+        };
+        ProductView: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            subtitle?: string;
+            coverUrl?: string;
+            /** Format: int64 */
+            pointsPrice?: number;
+            /** Format: int32 */
+            stock?: number;
+            /** Format: int32 */
+            exchanged?: number;
+            /** Format: int32 */
+            perUserLimit?: number;
+            status?: string;
+            /** Format: int32 */
+            sort?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AccountView: {
+            /** Format: uuid */
+            userId?: string;
+            /** Format: int64 */
+            balance?: number;
+            /** Format: int64 */
+            earnedTotal?: number;
+            /** Format: int64 */
+            spentTotal?: number;
+        };
+        ApiResponseAccountView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["AccountView"];
+            traceId?: string;
+        };
         ApiResponsePageResultOrderSummary: {
             code?: string;
             message?: string;
@@ -1128,6 +1260,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseCartView"];
+                };
+            };
+        };
+    };
+    redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRedemptionView"];
                 };
             };
         };
@@ -1570,6 +1724,66 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseProductDetail"];
+                };
+            };
+        };
+    };
+    redemptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRedemptionView"];
+                };
+            };
+        };
+    };
+    products_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListProductView"];
+                };
+            };
+        };
+    };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAccountView"];
                 };
             };
         };

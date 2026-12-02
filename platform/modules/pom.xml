@@ -25,6 +25,7 @@
     <module>mall-review</module>
     <module>mall-marketing</module>
     <module>mall-notification</module>
+    <module>mall-points</module>
     <module>mall-audit</module>
   </modules>
 </project>

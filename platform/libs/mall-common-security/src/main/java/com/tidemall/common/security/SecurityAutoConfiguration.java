@@ -80,6 +80,7 @@ public class SecurityAutoConfiguration {
                                 "/api/app/v1/home",
                                 "/api/app/v1/categories", "/api/app/v1/categories/**",
                                 "/api/app/v1/products", "/api/app/v1/products/**",
+                                "/api/app/v1/points/products",
                                 "/api/app/v1/coupons").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

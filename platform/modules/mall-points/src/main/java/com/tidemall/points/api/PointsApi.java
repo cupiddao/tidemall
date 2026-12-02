@@ -1,0 +1,44 @@
+package com.tidemall.points.api;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public interface PointsApi {
+
+    AccountView account(UUID userId);
+
+    List<ProductView> products();
+
+    RedemptionView redeem(UUID userId, UUID productId);
+
+    List<RedemptionView> myRedemptions(UUID userId);
+
+    record AccountView(UUID userId,
+                       long balance,
+                       long earnedTotal,
+                       long spentTotal) {
+    }
+
+    record ProductView(UUID id,
+                       String title,
+                       String subtitle,
+                       String coverUrl,
+                       long pointsPrice,
+                       int stock,
+                       int exchanged,
+                       int perUserLimit,
+                       String status,
+                       int sort,
+                       Instant createdAt) {
+    }
+
+    record RedemptionView(UUID id,
+                          UUID productId,
+                          String productTitle,
+                          long pointsCost,
+                          int quantity,
+                          String status,
+                          Instant createdAt) {
+    }
+}

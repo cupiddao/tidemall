@@ -1,0 +1,179 @@
+package com.tidemall.points.app;
+
+import com.tidemall.common.core.BizException;
+import com.tidemall.identity.api.AuthApi;
+import com.tidemall.identity.api.UserApi;
+import com.tidemall.points.api.PointsAdminApi;
+import com.tidemall.points.api.PointsApi;
+import com.tidemall.points.api.PointsErrorCode;
+import com.tidemall.points.domain.PointsAccount;
+import com.tidemall.points.domain.PointsAccountRepository;
+import com.tidemall.points.domain.PointsLedger;
+import com.tidemall.points.domain.PointsLedgerRepository;
+import com.tidemall.points.domain.PointsProduct;
+import com.tidemall.points.domain.PointsProductRepository;
+import com.tidemall.points.domain.PointsRedemption;
+import com.tidemall.points.domain.PointsRedemptionRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PointsServiceTest {
+
+    @Mock
+    private PointsAccountRepository accounts;
+    @Mock
+    private PointsLedgerRepository ledgers;
+    @Mock
+    private PointsProductRepository products;
+    @Mock
+    private PointsRedemptionRepository redemptions;
+    @Mock
+    private UserApi userApi;
+
+    private PointsService service;
+    private final UUID userId = UUID.randomUUID();
+    private final String wallet = "0xabc0000000000000000000000000000000000001";
+
+    @BeforeEach
+    void setUp() {
+        service = new PointsService(accounts, ledgers, products, redemptions, userApi);
+    }
+
+    @Test
+    void grantOpensAccountAndWritesLedger() {
+        AuthApi.UserView user = new AuthApi.UserView(userId, wallet, "buyer", null, List.of("BUYER"));
+        when(userApi.findByWallet(wallet)).thenReturn(Optional.of(user));
+        when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.empty());
+        when(accounts.save(any(PointsAccount.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsAdminApi.PointsAdminView view = service.grant(
+                new PointsAdminApi.GrantCommand(wallet, 500, "活动补偿"));
+
+        assertThat(view.userId()).isEqualTo(userId);
+        assertThat(view.wallet()).isEqualTo(wallet);
+        assertThat(view.balance()).isEqualTo(500);
+        assertThat(view.earnedTotal()).isEqualTo(500);
+
+        ArgumentCaptor<PointsLedger> captor = ArgumentCaptor.forClass(PointsLedger.class);
+        verify(ledgers).save(captor.capture());
+        assertThat(captor.getValue().getType().name()).isEqualTo("GRANT");
+        assertThat(captor.getValue().getDelta()).isEqualTo(500);
+        assertThat(captor.getValue().getBalanceAfter()).isEqualTo(500);
+        assertThat(captor.getValue().getRemark()).isEqualTo("活动补偿");
+    }
+
+    @Test
+    void grantRejectsUnknownWallet() {
+        when(userApi.findByWallet(wallet)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.grant(new PointsAdminApi.GrantCommand(wallet, 100, null)))
+                .isInstanceOf(BizException.class)
+                .extracting(ex -> ((BizException) ex).errorCode())
+                .isEqualTo(PointsErrorCode.POINTS_USER_NOT_FOUND);
+        verify(accounts, never()).save(any());
+    }
+
+    @Test
+    void redeemDebitsPointsAndConsumesStock() {
+        PointsProduct product = PointsProduct.create("咖啡券", "中杯", "/icons/icon.svg", 120, 5, 1, 0);
+        PointsAccount account = PointsAccount.open(userId);
+        account.credit(500);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
+        when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.of(account));
+        when(accounts.save(any(PointsAccount.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(redemptions.save(any(PointsRedemption.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsApi.RedemptionView view = service.redeem(userId, product.getId());
+
+        assertThat(view.pointsCost()).isEqualTo(120);
+        assertThat(view.status()).isEqualTo("COMPLETED");
+        assertThat(account.getBalance()).isEqualTo(380);
+        assertThat(product.getExchanged()).isEqualTo(1);
+
+        ArgumentCaptor<PointsLedger> captor = ArgumentCaptor.forClass(PointsLedger.class);
+        verify(ledgers).save(captor.capture());
+        assertThat(captor.getValue().getDelta()).isEqualTo(-120);
+        assertThat(captor.getValue().getBalanceAfter()).isEqualTo(380);
+        assertThat(captor.getValue().getRefType()).isEqualTo("REDEMPTION");
+    }
+
+    @Test
+    void redeemRejectsInsufficientBalance() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 1, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
+        when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.redeem(userId, product.getId()))
+                .isInstanceOf(BizException.class)
+                .extracting(ex -> ((BizException) ex).errorCode())
+                .isEqualTo(PointsErrorCode.POINTS_INSUFFICIENT);
+        verify(redemptions, never()).save(any());
+    }
+
+    @Test
+    void redeemRejectsSoldOutProduct() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 0, 1, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> service.redeem(userId, product.getId()))
+                .isInstanceOf(BizException.class)
+                .extracting(ex -> ((BizException) ex).errorCode())
+                .isEqualTo(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT);
+    }
+
+    @Test
+    void redeemRejectsWhenPerUserLimitReached() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 1, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.redeem(userId, product.getId()))
+                .isInstanceOf(BizException.class)
+                .extracting(ex -> ((BizException) ex).errorCode())
+                .isEqualTo(PointsErrorCode.POINTS_LIMIT_REACHED);
+    }
+
+    @Test
+    void changeProductStatusLocksRowInsteadOfFullRowUpdate() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 1, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsApi.ProductView view = service.changeProductStatus(product.getId(),
+                new PointsAdminApi.ChangeStatusCommand("INACTIVE"));
+
+        assertThat(view.status()).isEqualTo("INACTIVE");
+        verify(products).findByIdForUpdate(product.getId());
+        verify(products, never()).findById(any());
+    }
+
+    @Test
+    void accountWithoutLedgerReturnsZeroBalance() {
+        when(accounts.findById(userId)).thenReturn(Optional.empty());
+
+        PointsApi.AccountView view = service.account(userId);
+
+        assertThat(view.balance()).isZero();
+        assertThat(view.earnedTotal()).isZero();
+        assertThat(view.spentTotal()).isZero();
+    }
+}
