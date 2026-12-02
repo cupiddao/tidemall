@@ -138,6 +138,8 @@ X-Chain-Id: 56
 | GET | `/api/admin/v1/points/products` | 积分商品列表（含已下架） |
 | POST | `/api/admin/v1/points/products` | 发布积分商品 |
 | POST | `/api/admin/v1/points/products/{id}:status` | 积分商品上架/下架 |
+| PUT | `/api/admin/v1/points/products/{id}` | 编辑积分商品（库存≥已兑） |
+| DELETE | `/api/admin/v1/points/products/{id}` | 逻辑删除积分商品（保留数据库记录） |
 | GET | `/api/admin/v1/points/users/{wallet}` | 按钱包查询积分账户 |
 | POST | `/api/admin/v1/points/grants` | 发放积分（写 GRANT 流水） |
 | GET | `/api/admin/v1/points/ledger?userId=` | 积分流水（最近 50 条） |

@@ -33,6 +33,8 @@
 | GET | `/products` | 全部积分商品（含已下架） |
 | POST | `/products` | 发布积分商品（默认上架） |
 | POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
+| PUT | `/products/{id}` | 编辑商品（名称/副标题/封面/所需积分/库存/每人限兑/排序）；库存不得低于已兑换份数 |
+| DELETE | `/products/{id}` | **逻辑删除**：只写 `deleted_at` 并置为下架，数据库不做物理删除；删除后前台不展示、不可兑换 |
 | GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
 | POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
@@ -49,6 +51,8 @@
 3.1 兑换前必须验证支付密码：未设置 409 `PAYMENT_PASSWORD_NOT_SET`、错误 422 `INVALID_PAYMENT_PASSWORD`、连续 5 次错误锁定 15 分钟（423）；错误次数在独立事务中累加，兑换失败回滚不会清零。
 4. 发放与兑换都会写入流水，后台可按用户追溯 `balance_after` 链路。
 5. 积分不支持透支；余额不足直接拒绝，不会产生负数账户。
+6. 后台可编辑在售商品；库存只能调高或调低到不低于已兑换份数，价格调整只影响之后的兑换。
+7. 删除为**逻辑删除**：`points.product.deleted_at` 置位、状态置为 `INACTIVE`，行数据保留；后台列表、移动端列表与兑换接口都会过滤已删除商品。
 
 ## 4. 前端入口
 
