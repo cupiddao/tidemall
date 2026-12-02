@@ -705,3 +705,81 @@ export function cancelPayout(payoutNo: string, reason: string): Promise<PayoutVi
     body: JSON.stringify({ reason }),
   });
 }
+
+// ---- points (v2.0) ----
+
+export interface PointsProductView {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  coverUrl: string;
+  pointsPrice: number;
+  stock: number;
+  exchanged: number;
+  perUserLimit: number;
+  status: string;
+  sort: number;
+  createdAt: string;
+}
+
+export interface PointsAccountView {
+  userId: string;
+  wallet: string;
+  nickname: string | null;
+  balance: number;
+  earnedTotal: number;
+  spentTotal: number;
+}
+
+export interface PointsLedgerView {
+  id: string;
+  type: string;
+  delta: number;
+  balanceAfter: number;
+  refType: string | null;
+  refId: string | null;
+  remark: string | null;
+  createdAt: string;
+}
+
+export interface PointsRedemptionView {
+  id: string;
+  productId: string;
+  productTitle: string;
+  pointsCost: number;
+  quantity: number;
+  status: string;
+  createdAt: string;
+}
+
+export function listPointsProducts(): Promise<PointsProductView[]> {
+  return request<PointsProductView[]>("/points/products");
+}
+
+export function createPointsProduct(body: Record<string, unknown>): Promise<PointsProductView> {
+  return request<PointsProductView>("/points/products", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function changePointsProductStatus(id: string, status: string): Promise<PointsProductView> {
+  return request<PointsProductView>(`/points/products/${id}:status`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function findPointsAccount(wallet: string): Promise<PointsAccountView> {
+  return request<PointsAccountView>(`/points/users/${encodeURIComponent(wallet)}`);
+}
+
+export function grantPoints(body: { wallet: string; points: number; remark?: string }): Promise<PointsAccountView> {
+  return request<PointsAccountView>("/points/grants", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function listPointsLedger(userId: string): Promise<PointsLedgerView[]> {
+  return request<PointsLedgerView[]>(`/points/ledger?userId=${encodeURIComponent(userId)}`);
+}
+
+export function listPointsRedemptions(userId?: string): Promise<PointsRedemptionView[]> {
+  const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
+  return request<PointsRedemptionView[]>(`/points/redemptions${query}`);
+}

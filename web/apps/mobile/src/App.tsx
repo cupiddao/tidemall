@@ -14,6 +14,7 @@ const Home = lazy(() => import("./pages/Home"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail"));
 const Orders = lazy(() => import("./pages/Orders"));
 const Pay = lazy(() => import("./pages/Pay"));
+const Points = lazy(() => import("./pages/Points"));
 const Product = lazy(() => import("./pages/Product"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Search = lazy(() => import("./pages/Search"));
@@ -52,6 +53,7 @@ export default function App() {
             <Route path={APP_ROUTES.category} element={<Category />} />
             <Route path={APP_ROUTES.search} element={<Search />} />
             <Route path={APP_ROUTES.cart} element={<Cart />} />
+            <Route path={APP_ROUTES.points} element={<Points />} />
             <Route path={APP_ROUTES.me} element={<Profile />} />
           </Route>
           <Route path={APP_ROUTES.product} element={<Product />} />

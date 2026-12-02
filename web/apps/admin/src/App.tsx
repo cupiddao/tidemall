@@ -6,6 +6,7 @@ import {
   SettingOutlined,
   ShopOutlined,
   ShoppingCartOutlined,
+  StarOutlined,
 } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -73,6 +74,7 @@ import {
 } from "./lib/api";
 import { clearRoles } from "./lib/permission";
 import { OrdersPage } from "./pages/orders/OrdersPage";
+import { PointsPage } from "./pages/points/PointsPage";
 import { FinancePage } from "./pages/finance/FinancePage";
 
 const { Header, Sider, Content } = Layout;
@@ -1122,6 +1124,7 @@ export default function App() {
           items={[
             { key: "dashboard", icon: <AppstoreOutlined />, label: "工作台" },
             { key: "marketing", icon: <GiftOutlined />, label: "营销运营" },
+            { key: "points", icon: <StarOutlined />, label: "积分管理" },
             { key: "merchants", icon: <ShopOutlined />, label: "商户审核" },
             { key: "categories", icon: <AppstoreOutlined />, label: "类目管理" },
             { key: "products", icon: <GiftOutlined />, label: "商品审核" },
@@ -1135,19 +1138,20 @@ export default function App() {
       <Layout>
         <Header style={{ background: "#fff", paddingInline: 24, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Typography.Title level={5} style={{ margin: 0 }}>
-            {active === "marketing" ? "营销运营" : "平台后台"}
+            {active === "marketing" ? "营销运营" : active === "points" ? "积分管理" : "平台后台"}
           </Typography.Title>
           <Button size="small" onClick={() => { clearToken(); clearRoles(); setToken(null); }}>退出登录</Button>
         </Header>
         <Content style={{ padding: 24 }}>
           {active === "marketing" ? <MarketingPage /> : null}
+          {active === "points" ? <PointsPage /> : null}
           {active === "merchants" ? <MerchantPage /> : null}
           {active === "categories" ? <CategoryPage /> : null}
           {active === "products" ? <ProductReviewPage /> : null}
           {active === "attributes" ? <AttributePage /> : null}
           {active === "orders" ? <OrdersPage /> : null}
           {active === "finance" ? <FinancePage /> : null}
-          {!["marketing", "merchants", "categories", "products", "attributes", "orders", "finance"].includes(active) ? (
+          {!["marketing", "points", "merchants", "categories", "products", "attributes", "orders", "finance"].includes(active) ? (
             <Card>
               <Alert type="info" showIcon message="该模块将在后续迭代接入。"
                 description="订单与仲裁、财务对账已上线，可从左侧导航进入。" />
