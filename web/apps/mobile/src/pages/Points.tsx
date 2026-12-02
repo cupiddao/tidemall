@@ -403,6 +403,21 @@ export default function Points() {
         )}
       </section>
 
+      {token ? (
+        <Link
+          to={APP_ROUTES.pointsTeam}
+          className="mt-5 flex items-center justify-between rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]"
+        >
+          <span>
+            <span className="block text-sm font-semibold">团队明细</span>
+            <span className="mt-0.5 block text-[11px] text-[var(--text-3)]">
+              查看团队成员的积分兑换记录
+            </span>
+          </span>
+          <span className="text-[var(--text-3)]">›</span>
+        </Link>
+      ) : null}
+
       <section className="mt-5">
         <h2 className="mb-2 text-sm font-semibold">我的兑换</h2>
         {!token ? (

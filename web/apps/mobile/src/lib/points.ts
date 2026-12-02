@@ -56,3 +56,28 @@ export function redeemPointsProduct(
 export function fetchMyPointsRedemptions(): Promise<PointsRedemptionView[]> {
   return api.get<PointsRedemptionView[]>("/points/redemptions");
 }
+
+export interface TeamRedemptionView {
+  id: string;
+  userId: string;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  productTitle: string;
+  pointsCost: number;
+  quantity: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface TeamRedemptionsView {
+  teamSize: number;
+  items: TeamRedemptionView[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+export function fetchTeamRedemptions(page: number, size: number): Promise<TeamRedemptionsView> {
+  return api.get<TeamRedemptionsView>(`/points/team/redemptions?page=${page}&size=${size}`);
+}

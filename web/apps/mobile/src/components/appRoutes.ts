@@ -9,6 +9,7 @@ export const APP_ROUTES = {
   search: "/search",
   cart: "/cart",
   points: "/points",
+  pointsTeam: "/points/team",
   me: "/me",
   login: "/login",
   product: "/product/:spuId",
