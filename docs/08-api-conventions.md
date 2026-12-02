@@ -136,9 +136,9 @@ X-Chain-Id: 56
 | POST | `/api/admin/v1/products/{id}:approve` | 商品审核通过（上架） |
 | POST | `/api/admin/v1/products/{id}:reject` | 商品审核驳回 |
 | GET | `/api/admin/v1/points/products` | 积分商品列表（含已下架） |
-| POST | `/api/admin/v1/points/products` | 发布积分商品 |
+| POST | `/api/admin/v1/points/products` | 发布积分商品（`coverImage` 支持 base64 data URL） |
 | POST | `/api/admin/v1/points/products/{id}:status` | 积分商品上架/下架 |
-| PUT | `/api/admin/v1/points/products/{id}` | 编辑积分商品（库存≥已兑） |
+| PUT | `/api/admin/v1/points/products/{id}` | 编辑积分商品（库存≥已兑；可替换 `coverImage`） |
 | DELETE | `/api/admin/v1/points/products/{id}` | 逻辑删除积分商品（保留数据库记录） |
 | GET | `/api/admin/v1/points/users/{wallet}` | 按钱包查询积分账户 |
 | POST | `/api/admin/v1/points/grants` | 发放积分（写 GRANT 流水） |

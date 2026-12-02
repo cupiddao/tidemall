@@ -31,9 +31,9 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/products` | 全部积分商品（含已下架） |
-| POST | `/products` | 发布积分商品（默认上架） |
+| POST | `/products` | 发布积分商品（默认上架）；可传 `coverImage`（data URL，≤200KB）上传封面 |
 | POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
-| PUT | `/products/{id}` | 编辑商品（名称/副标题/封面/所需积分/库存/每人限兑/排序）；库存不得低于已兑换份数 |
+| PUT | `/products/{id}` | 编辑商品（名称/副标题/封面/所需积分/库存/每人限兑/排序）；库存不得低于已兑换份数；可传新 `coverImage` 替换封面 |
 | DELETE | `/products/{id}` | **逻辑删除**：只写 `deleted_at` 并置为下架，数据库不做物理删除；删除后前台不展示、不可兑换 |
 | GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
 | POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
@@ -52,6 +52,7 @@
 4. 发放与兑换都会写入流水，后台可按用户追溯 `balance_after` 链路。
 5. 积分不支持透支；余额不足直接拒绝，不会产生负数账户。
 6. 后台可编辑在售商品；库存只能调高或调低到不低于已兑换份数，价格调整只影响之后的兑换。
+6.1 封面上传：前端把本地图片读成 `data:image/png;base64,...` 提交，后端校验类型（PNG/JPEG/WebP/GIF）与大小（≤200KB）后**原样存入 `points.product.cover_url`（TEXT）**，不再依赖对象存储；移动端直接用 `<img src="data:...">` 渲染。
 7. 删除为**逻辑删除**：`points.product.deleted_at` 置位、状态置为 `INACTIVE`，行数据保留；后台列表、移动端列表与兑换接口都会过滤已删除商品。
 
 ## 4. 前端入口
