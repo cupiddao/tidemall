@@ -3,9 +3,12 @@ package com.tidemall.app.mobile.web;
 import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.points.api.PointsApi;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,8 +36,14 @@ public class PointsController {
     }
 
     @PostMapping("/products/{productId}:redeem")
-    public ApiResponse<PointsApi.RedemptionView> redeem(@PathVariable UUID productId) {
-        return ApiResponse.ok(pointsApi.redeem(CurrentUser.requireId(), productId));
+    public ApiResponse<PointsApi.RedemptionView> redeem(
+            @PathVariable UUID productId,
+            @Valid @RequestBody RedeemRequest request) {
+        return ApiResponse.ok(pointsApi.redeem(CurrentUser.requireId(), productId,
+                request.paymentPassword()));
+    }
+
+    public record RedeemRequest(@NotBlank String paymentPassword) {
     }
 
     @GetMapping("/redemptions")

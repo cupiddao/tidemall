@@ -10,7 +10,7 @@ public interface PointsApi {
 
     List<ProductView> products();
 
-    RedemptionView redeem(UUID userId, UUID productId);
+    RedemptionView redeem(UUID userId, UUID productId, String paymentPassword);
 
     List<RedemptionView> myRedemptions(UUID userId);
 

@@ -3,6 +3,7 @@ package com.tidemall.points.app;
 import com.tidemall.common.core.BizException;
 import com.tidemall.common.core.CommonErrorCode;
 import com.tidemall.identity.api.AuthApi;
+import com.tidemall.identity.api.PaymentPasswordApi;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
@@ -33,15 +34,17 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsProductRepository products;
     private final PointsRedemptionRepository redemptions;
     private final UserApi userApi;
+    private final PaymentPasswordApi paymentPasswordApi;
 
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
-                         UserApi userApi) {
+                         UserApi userApi, PaymentPasswordApi paymentPasswordApi) {
         this.accounts = accounts;
         this.ledgers = ledgers;
         this.products = products;
         this.redemptions = redemptions;
         this.userApi = userApi;
+        this.paymentPasswordApi = paymentPasswordApi;
     }
 
     @Override
@@ -64,11 +67,13 @@ public class PointsService implements PointsApi, PointsAdminApi {
 
     @Override
     @Transactional
-    public RedemptionView redeem(UUID userId, UUID productId) {
+    public RedemptionView redeem(UUID userId, UUID productId, String paymentPassword) {
         requireUser(userId);
         if (productId == null) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED, "productId is required");
         }
+        // 积分属于资产型余额，消费前必须二次确认支付密码（未设置/锁定/错误会直接抛出）
+        paymentPasswordApi.verify(userId, paymentPassword);
         PointsProduct product = products.findByIdForUpdate(productId)
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
                         "points product not found"));

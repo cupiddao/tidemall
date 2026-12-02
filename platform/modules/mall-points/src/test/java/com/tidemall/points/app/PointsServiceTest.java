@@ -2,6 +2,7 @@ package com.tidemall.points.app;
 
 import com.tidemall.common.core.BizException;
 import com.tidemall.identity.api.AuthApi;
+import com.tidemall.identity.api.PaymentPasswordApi;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +47,8 @@ class PointsServiceTest {
     private PointsRedemptionRepository redemptions;
     @Mock
     private UserApi userApi;
+    @Mock
+    private PaymentPasswordApi paymentPasswordApi;
 
     private PointsService service;
     private final UUID userId = UUID.randomUUID();
@@ -52,7 +56,7 @@ class PointsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PointsService(accounts, ledgers, products, redemptions, userApi);
+        service = new PointsService(accounts, ledgers, products, redemptions, userApi, paymentPasswordApi);
     }
 
     @Test
@@ -101,7 +105,7 @@ class PointsServiceTest {
         when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
         when(redemptions.save(any(PointsRedemption.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        PointsApi.RedemptionView view = service.redeem(userId, product.getId());
+        PointsApi.RedemptionView view = service.redeem(userId, product.getId(), "123456");
 
         assertThat(view.pointsCost()).isEqualTo(120);
         assertThat(view.status()).isEqualTo("COMPLETED");
@@ -122,7 +126,7 @@ class PointsServiceTest {
         when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
         when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.redeem(userId, product.getId()))
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), "123456"))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_INSUFFICIENT);
@@ -134,7 +138,7 @@ class PointsServiceTest {
         PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 0, 1, 0);
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
 
-        assertThatThrownBy(() -> service.redeem(userId, product.getId()))
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), "123456"))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT);
@@ -146,10 +150,26 @@ class PointsServiceTest {
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
         when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(1L);
 
-        assertThatThrownBy(() -> service.redeem(userId, product.getId()))
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), "123456"))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_LIMIT_REACHED);
+    }
+
+    @Test
+    void redeemRejectsInvalidPaymentPasswordBeforeTouchingPoints() {
+        UUID productId = UUID.randomUUID();
+        doThrow(new BizException(com.tidemall.identity.api.AuthErrorCode.INVALID_PAYMENT_PASSWORD,
+                "支付密码错误")).when(paymentPasswordApi).verify(userId, "000000");
+
+        assertThatThrownBy(() -> service.redeem(userId, productId, "000000"))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.identity.api.AuthErrorCode.INVALID_PAYMENT_PASSWORD));
+
+        verify(paymentPasswordApi).verify(userId, "000000");
+        verify(products, never()).findByIdForUpdate(any());
+        verify(accounts, never()).save(any());
+        verify(redemptions, never()).save(any());
     }
 
     @Test
