@@ -82,9 +82,9 @@ X-Chain-Id: 56
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | POST | `/api/app/v1/auth/nonce` | 获取签名消息 |
-| POST | `/api/app/v1/auth/verify` | 校验签名，签发令牌 |
+| POST | `/api/app/v1/auth/verify` | 校验签名，签发令牌（首次登录创建账号时可选 `inviteCode`） |
 | POST | `/api/app/v1/auth/refresh` | 轮换 refresh |
-| POST | `/api/app/v1/auth/register` | 账号密码注册（默认 BUYER，成功即登录） |
+| POST | `/api/app/v1/auth/register` | 账号密码注册（默认 BUYER，成功即登录；可选 `inviteCode` 绑定上级） |
 | POST | `/api/app/v1/auth/login` | 账号密码登录 |
 | GET | `/api/app/v1/home` | 首页聚合（Banner/楼层/秒杀/优惠券/推荐，匿名可用） |
 | GET | `/api/app/v1/coupons` | 可领取优惠券 |
@@ -95,6 +95,7 @@ X-Chain-Id: 56
 | GET | `/api/app/v1/points/account` | 我的积分余额与累计获得/消耗 |
 | POST | `/api/app/v1/points/products/{productId}:redeem` | 兑换积分商品（body 带 `paymentPassword`；扣积分/扣库存/写流水） |
 | GET | `/api/app/v1/points/redemptions` | 我的兑换记录 |
+| GET | `/api/app/v1/referral` | 我的邀请码、已邀请人数与好友列表 |
 | GET | `/api/app/v1/payment-password` | 支付密码状态（是否已设置/是否锁定） |
 | POST | `/api/app/v1/payment-password` | 设置支付密码（6 位数字） |
 | PUT | `/api/app/v1/payment-password` | 修改支付密码（校验原密码） |

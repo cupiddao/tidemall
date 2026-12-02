@@ -71,7 +71,20 @@ Statement: Sign in to TideMall. This request will not trigger a blockchain trans
 | 锁定 | 连续 5 次错误锁定 15 分钟（423），成功校验清零；校验使用独立事务，兑换失败回滚不会重置错误次数 |
 | 前端 | 个人中心「支付密码」页（设置/修改）；兑换弹层输入 6 位密码，未设置时引导去设置 |
 
-### 1.6 安全清单
+### 1.6 邀请码与上下级关系
+
+每个用户拥有唯一邀请码（10 位大写十六进制，由用户 ID 派生），注册时可填写邀请码绑定上级。
+
+| 项 | 说明 |
+| --- | --- |
+| 邀请码 | `identity.app_user.invite_code`（NOT NULL，唯一索引）；新用户创建时生成，存量用户由 V19 迁移按同一算法回填 |
+| 绑定 | 账号密码注册 `POST /api/app/v1/auth/register` 与钱包首次登录 `POST /api/app/v1/auth/verify` 均可带可选 `inviteCode`；**只在创建账号时生效**，老用户传了也忽略 |
+| 关系 | `referrer_id` 指向邀请人，`invited_at` 记录绑定时间；绑定后不可更改 |
+| 无效码 | 422 `INVITE_CODE_INVALID`，注册/首次登录直接失败 |
+| 查询 | `GET /api/app/v1/referral` → 自己的邀请码、已邀请人数与最近 50 位好友（仅展示昵称/时间，不暴露钱包） |
+| 前端 | 「我的 → 邀请好友」页展示邀请码与邀请链接（`/login?invite=CODE` 自动预填）；登录页的钱包 Tab 与注册 Tab 均有邀请码输入 |
+
+### 1.7 安全清单
 
 - nonce 一次性 + 绑定 domain/chainId/过期时间；消息中必须含地址，防止跨地址重放。
 - 所有写接口校验 `Origin`/`Referer` + CSRF（cookie 模式）+ 限流（登录 10 次/分钟/IP）。
