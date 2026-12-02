@@ -95,6 +95,15 @@ public class AppUser {
         return invitedAt;
     }
 
+    /** 后台启停前端账号：仅允许 ACTIVE / FROZEN。 */
+    public void changeStatus(String status) {
+        if (!"ACTIVE".equals(status) && !"FROZEN".equals(status)) {
+            throw new IllegalArgumentException("unsupported status: " + status);
+        }
+        this.status = status;
+        this.updatedAt = Instant.now();
+    }
+
     public boolean hasWallet() {
         return primaryWallet != null;
     }

@@ -80,6 +80,9 @@ public class PasswordAuthService implements PasswordAuthApi {
         credentials.save(credential);
         AppUser user = users.findById(credential.getUserId())
                 .orElseThrow(() -> new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误"));
+        if (!"ACTIVE".equals(user.getStatus())) {
+            throw new BizException(AuthErrorCode.ACCOUNT_DISABLED, "账号已被停用，请联系平台客服");
+        }
         return tokenIssuer.issue(user, request.deviceId());
     }
 

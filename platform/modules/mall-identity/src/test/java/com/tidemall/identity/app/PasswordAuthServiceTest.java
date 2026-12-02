@@ -190,6 +190,23 @@ class PasswordAuthServiceTest {
     }
 
     @Test
+    void frozenAccountCannotLogin() {
+        UUID userId = UUID.randomUUID();
+        AppUser user = AppUser.passwordUser("alice");
+        user.changeStatus("FROZEN");
+        Credential credential = Credential.register(userId, "alice", "$2a$10$hash");
+        when(credentials.findByLoginName("alice")).thenReturn(Optional.of(credential));
+        when(hasher.matches("secret123", "$2a$10$hash")).thenReturn(true);
+        when(users.findById(userId)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.login(
+                new PasswordAuthApi.PasswordLoginRequest("alice", "secret123", "web")))
+                .isInstanceOfSatisfying(BizException.class,
+                        ex -> assertThat(ex.errorCode()).isEqualTo(AuthErrorCode.ACCOUNT_DISABLED));
+        verify(tokenIssuer, never()).issue(any(), any());
+    }
+
+    @Test
     void unknownAccountBurnsTimeAndRejects() {
         when(credentials.findByLoginName("ghost")).thenReturn(Optional.empty());
 

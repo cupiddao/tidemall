@@ -84,6 +84,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/system/users/{userId}:status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/system/users/{userId}:reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/system/users/{userId}:force-password-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forcePasswordChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/system/admins": {
         parameters: {
             query?: never;
@@ -109,7 +157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["resetPassword"];
+        post: operations["resetPassword_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -125,7 +173,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["forcePasswordChange"];
+        post: operations["forcePasswordChange_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -510,6 +558,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["approve_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/system/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -979,6 +1043,31 @@ export interface components {
             sort?: number;
             status?: string;
         };
+        UpdateStatusRequest: {
+            status?: string;
+        };
+        ApiResponseFrontUserView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["FrontUserView"];
+            traceId?: string;
+        };
+        FrontUserView: {
+            /** Format: uuid */
+            userId?: string;
+            wallet?: string;
+            loginName?: string;
+            nickname?: string;
+            roles?: string[];
+            status?: string;
+            inviteCode?: string;
+            mustChangePassword?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ResetPasswordCommand: {
+            password?: string;
+        };
         CreateAdminCommand: {
             username?: string;
             password?: string;
@@ -1001,9 +1090,6 @@ export interface components {
             message?: string;
             data?: components["schemas"]["AdminAccountView"];
             traceId?: string;
-        };
-        ResetPasswordCommand: {
-            password?: string;
         };
         ApiResponseReconReportView: {
             code?: string;
@@ -1390,6 +1476,21 @@ export interface components {
             requestedAt?: string;
             /** Format: date-time */
             refundedAt?: string;
+        };
+        ApiResponsePageResultFrontUserView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["PageResultFrontUserView"];
+            traceId?: string;
+        };
+        PageResultFrontUserView: {
+            items?: components["schemas"]["FrontUserView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         ApiResponseListAdminAccountView: {
             code?: string;
@@ -2072,6 +2173,80 @@ export interface operations {
             };
         };
     };
+    updateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFrontUserView"];
+                };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    forcePasswordChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: never;
@@ -2116,7 +2291,7 @@ export interface operations {
             };
         };
     };
-    resetPassword: {
+    resetPassword_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2142,7 +2317,7 @@ export interface operations {
             };
         };
     };
-    forcePasswordChange: {
+    forcePasswordChange_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2888,6 +3063,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDecisionResponse"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResultFrontUserView"];
                 };
             };
         };

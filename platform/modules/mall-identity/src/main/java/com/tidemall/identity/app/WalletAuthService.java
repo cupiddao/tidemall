@@ -84,6 +84,9 @@ public class WalletAuthService implements AuthApi {
         }
         AppUser user = users.findByPrimaryWallet(wallet).orElseGet(() -> createWalletUser(wallet,
                 request.inviteCode()));
+        if (!"ACTIVE".equals(user.getStatus())) {
+            throw new BizException(AuthErrorCode.ACCOUNT_DISABLED, "账号已被停用，请联系平台客服");
+        }
         return tokenIssuer.issue(user, request.deviceId());
     }
 
