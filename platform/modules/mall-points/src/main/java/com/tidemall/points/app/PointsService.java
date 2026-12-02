@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -272,22 +273,40 @@ public class PointsService implements PointsApi, PointsAdminApi {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<AdminRedemptionView> searchRedemptions(String keyword, UUID productId,
+    public PageResult<AdminRedemptionView> searchRedemptions(String keyword, String teamOf, UUID productId,
                                                              String status, Instant createdFrom,
                                                              Instant createdTo, int page, int size) {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), 100);
         PointsRedemptionStatus statusFilter = parseRedemptionStatus(status);
-        List<UUID> userIds = List.of();
-        boolean filterUsers = false;
+        List<UUID> userIds = null;
+        if (teamOf != null && !teamOf.isBlank()) {
+            AuthApi.UserView owner = findUserByIdentifier(teamOf)
+                    .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_USER_NOT_FOUND,
+                            "未找到团队所属用户：" + teamOf.trim()));
+            List<UUID> members = referralApi.teamMemberIds(owner.id());
+            if (members == null || members.isEmpty()) {
+                return new PageResult<>(List.of(), safePage, safeSize, 0);
+            }
+            userIds = members;
+        }
         if (keyword != null && !keyword.isBlank()) {
             List<AuthApi.UserView> matches = userApi.search(keyword, 100);
             if (matches.isEmpty()) {
                 return new PageResult<>(List.of(), safePage, safeSize, 0);
             }
-            userIds = matches.stream().map(AuthApi.UserView::id).toList();
-            filterUsers = true;
+            List<UUID> keywordIds = matches.stream().map(AuthApi.UserView::id).toList();
+            if (userIds == null) {
+                userIds = keywordIds;
+            } else {
+                java.util.Set<UUID> allowed = new java.util.HashSet<>(userIds);
+                userIds = keywordIds.stream().filter(allowed::contains).toList();
+                if (userIds.isEmpty()) {
+                    return new PageResult<>(List.of(), safePage, safeSize, 0);
+                }
+            }
         }
+        boolean filterUsers = userIds != null;
         Page<PointsRedemption> found = redemptionSearch.search(
                 RedemptionQuery.of(productId, statusFilter, createdFrom, createdTo,
                         filterUsers ? userIds : null),
@@ -308,6 +327,26 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 })
                 .toList();
         return new PageResult<>(items, safePage, safeSize, found.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TeamSummaryView teamSummary(String identifier) {
+        AuthApi.UserView owner = findUserByIdentifier(identifier)
+                .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_USER_NOT_FOUND,
+                        "未找到团队所属用户：" + (identifier == null ? "" : identifier.trim())));
+        List<UUID> members = referralApi.teamMemberIds(owner.id());
+        String loginName = userApi.findLoginNames(List.of(owner.id())).get(owner.id());
+        return new TeamSummaryView(owner.id(), owner.wallet(), loginName, owner.nickname(),
+                members == null ? 0 : members.size());
+    }
+
+    private Optional<AuthApi.UserView> findUserByIdentifier(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = identifier.trim().toLowerCase(Locale.ROOT);
+        return userApi.findByWallet(normalized).or(() -> userApi.findByLoginName(normalized));
     }
 
     private static PointsRedemptionStatus parseRedemptionStatus(String status) {

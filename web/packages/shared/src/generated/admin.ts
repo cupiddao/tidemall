@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/points/team-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["teamSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/points/redemptions": {
         parameters: {
             query?: never;
@@ -1411,6 +1427,21 @@ export interface components {
             status?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        ApiResponseTeamSummaryView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["TeamSummaryView"];
+            traceId?: string;
+        };
+        TeamSummaryView: {
+            /** Format: uuid */
+            ownerId?: string;
+            wallet?: string;
+            loginName?: string;
+            nickname?: string;
+            /** Format: int64 */
+            teamSize?: number;
         };
         AdminRedemptionView: {
             /** Format: uuid */
@@ -2911,10 +2942,33 @@ export interface operations {
             };
         };
     };
+    teamSummary: {
+        parameters: {
+            query: {
+                identifier: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamSummaryView"];
+                };
+            };
+        };
+    };
     redemptions: {
         parameters: {
             query?: {
                 keyword?: string;
+                teamOf?: string;
                 productId?: string;
                 status?: string;
                 createdFrom?: string;
@@ -2943,6 +2997,7 @@ export interface operations {
         parameters: {
             query?: {
                 keyword?: string;
+                teamOf?: string;
                 productId?: string;
                 status?: string;
                 createdFrom?: string;

@@ -31,12 +31,22 @@ public interface PointsAdminApi {
     List<LedgerView> ledger(UUID userId);
 
     PageResult<AdminRedemptionView> searchRedemptions(String keyword,
+                                                     String teamOf,
                                                      UUID productId,
                                                      String status,
                                                      Instant createdFrom,
                                                      Instant createdTo,
                                                      int page,
                                                      int size);
+
+    TeamSummaryView teamSummary(String identifier);
+
+    record TeamSummaryView(UUID ownerId,
+                           String wallet,
+                           String loginName,
+                           String nickname,
+                           long teamSize) {
+    }
 
     record CreateProductCommand(@NotBlank @Size(max = 120) String title,
                                 @Size(max = 200) String subtitle,

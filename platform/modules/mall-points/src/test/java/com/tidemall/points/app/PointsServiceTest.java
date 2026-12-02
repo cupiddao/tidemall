@@ -331,6 +331,57 @@ class PointsServiceTest {
     }
 
     @Test
+    void searchRedemptionsFiltersByTeamMembers() {
+        UUID ownerId = UUID.randomUUID();
+        UUID memberA = UUID.randomUUID();
+        UUID memberB = UUID.randomUUID();
+        AppUserProduct fixture = new AppUserProduct();
+        PointsRedemption redemption = PointsRedemption.complete(memberA, fixture.product, 1);
+        when(userApi.findByWallet("0xowner")).thenReturn(Optional.of(
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, "0xowner", "团长", null, List.of("BUYER"))));
+        when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of(memberA, memberB));
+        when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(memberA, memberB))),
+                eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
+        when(userApi.findByIds(List.of(memberA))).thenReturn(Map.of(memberA,
+                new com.tidemall.identity.api.AuthApi.UserView(memberA, null, "成员A", null, List.of("BUYER"))));
+        when(userApi.findLoginNames(List.of(memberA))).thenReturn(Map.of(memberA, "member.a"));
+
+        var page = service.searchRedemptions(null, "0xowner", null, null, null, null, 1, 10);
+
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items().get(0).nickname()).isEqualTo("成员A");
+        assertThat(page.items().get(0).loginName()).isEqualTo("member.a");
+    }
+
+    @Test
+    void searchRedemptionsReturnsEmptyWhenTeamHasNoMembers() {
+        UUID ownerId = UUID.randomUUID();
+        when(userApi.findByLoginName("owner.demo")).thenReturn(Optional.of(
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, "团长", null, List.of("BUYER"))));
+        when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of());
+
+        var page = service.searchRedemptions(null, "owner.demo", null, null, null, null, 1, 10);
+
+        assertThat(page.total()).isZero();
+        verify(redemptionSearch, never()).search(any(), any());
+    }
+
+    @Test
+    void teamSummaryReportsSizeAndOwner() {
+        UUID ownerId = UUID.randomUUID();
+        when(userApi.findByLoginName("owner.demo")).thenReturn(Optional.of(
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, "团长", null, List.of("BUYER"))));
+        when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of(UUID.randomUUID(), UUID.randomUUID()));
+        when(userApi.findLoginNames(List.of(ownerId))).thenReturn(Map.of(ownerId, "owner.demo"));
+
+        PointsAdminApi.TeamSummaryView summary = service.teamSummary("owner.demo");
+
+        assertThat(summary.ownerId()).isEqualTo(ownerId);
+        assertThat(summary.teamSize()).isEqualTo(2);
+        assertThat(summary.loginName()).isEqualTo("owner.demo");
+    }
+
+    @Test
     void searchRedemptionsFiltersByKeywordAndMapsUserInfo() {
         AppUserProduct fixture = new AppUserProduct();
         PointsProduct product = fixture.product;
@@ -343,7 +394,7 @@ class PointsServiceTest {
                 new com.tidemall.identity.api.AuthApi.UserView(userId, null, "爱丽丝", null, List.of("BUYER"))));
         when(userApi.findLoginNames(List.of(userId))).thenReturn(Map.of(userId, "alice.demo"));
 
-        var page = service.searchRedemptions("alice", null, null, null, null, 1, 10);
+        var page = service.searchRedemptions("alice", null, null, null, null, null, 1, 10);
 
         assertThat(page.total()).isEqualTo(1);
         assertThat(page.items()).hasSize(1);
@@ -360,7 +411,7 @@ class PointsServiceTest {
     void searchRedemptionsReturnsEmptyWhenKeywordHasNoMatch() {
         when(userApi.search("nobody", 100)).thenReturn(List.of());
 
-        var page = service.searchRedemptions("nobody", null, null, null, null, 1, 10);
+        var page = service.searchRedemptions("nobody", null, null, null, null, null, 1, 10);
 
         assertThat(page.total()).isZero();
         assertThat(page.items()).isEmpty();
@@ -369,7 +420,7 @@ class PointsServiceTest {
 
     @Test
     void searchRedemptionsRejectsUnknownStatus() {
-        assertThatThrownBy(() -> service.searchRedemptions(null, null, "UNKNOWN", null, null, 1, 10))
+        assertThatThrownBy(() -> service.searchRedemptions(null, null, null, "UNKNOWN", null, null, 1, 10))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
     }

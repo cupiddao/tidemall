@@ -91,22 +91,30 @@ public class PointsController {
         return ApiResponse.ok(pointsAdminApi.ledger(userId));
     }
 
+    @GetMapping("/team-summary")
+    public ApiResponse<PointsAdminApi.TeamSummaryView> teamSummary(
+            @RequestParam String identifier) {
+        return ApiResponse.ok(pointsAdminApi.teamSummary(identifier));
+    }
+
     @GetMapping("/redemptions")
     public ApiResponse<PageResult<PointsAdminApi.AdminRedemptionView>> redemptions(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String teamOf,
             @RequestParam(required = false) UUID productId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(pointsAdminApi.searchRedemptions(keyword, productId, status,
+        return ApiResponse.ok(pointsAdminApi.searchRedemptions(keyword, teamOf, productId, status,
                 createdFrom, createdTo, page, size));
     }
 
     @GetMapping("/redemptions/export")
     public ResponseEntity<byte[]> exportRedemptions(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String teamOf,
             @RequestParam(required = false) UUID productId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
@@ -115,7 +123,7 @@ public class PointsController {
         int page = 1;
         while (true) {
             PageResult<PointsAdminApi.AdminRedemptionView> result = pointsAdminApi.searchRedemptions(
-                    keyword, productId, status, createdFrom, createdTo, page, 200);
+                    keyword, teamOf, productId, status, createdFrom, createdTo, page, 200);
             items.addAll(result.items());
             if (result.items().isEmpty() || items.size() >= result.total()) {
                 break;
