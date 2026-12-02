@@ -22,9 +22,14 @@ import {
   clearPasswordChangeFlag,
   createAdminAccount,
   forceAdminPasswordChange,
+  forceFrontUserPasswordChange,
   listAdminAccounts,
+  listFrontUsers,
   resetAdminPassword,
+  resetFrontUserPassword,
+  updateFrontUserStatus,
   type AdminAccountView,
+  type FrontUserView,
 } from "../../lib/api";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -323,11 +328,235 @@ function AdminAccountsTab() {
   );
 }
 
+function FrontUsersTab() {
+  const queryClient = useQueryClient();
+  const [keyword, setKeyword] = useState("");
+  const [status, setStatus] = useState<string | undefined>();
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const [filters, setFilters] = useState<{ keyword?: string; status?: string }>({});
+  const [resetting, setResetting] = useState<FrontUserView | null>(null);
+  const [resetForm] = Form.useForm();
+
+  const users = useQuery({
+    queryKey: ["admin", "system", "front-users", filters, page, size],
+    queryFn: () => listFrontUsers({ ...filters, page, size }),
+  });
+  const statusMutation = useMutation({
+    mutationFn: ({ userId, next }: { userId: string; next: string }) =>
+      updateFrontUserStatus(userId, next),
+    onSuccess: (user) => {
+      message.success(`${user.nickname ?? user.loginName ?? "用户"} 已${user.status === "FROZEN" ? "冻结" : "启用"}`);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "system", "front-users"] });
+    },
+    onError: (error) => message.error(error instanceof Error ? error.message : "操作失败"),
+  });
+  const resetMutation = useMutation({
+    mutationFn: ({ userId, password }: { userId: string; password: string }) =>
+      resetFrontUserPassword(userId, password),
+    onSuccess: () => {
+      message.success("密码已重置，该账号下次登录需要修改密码");
+      setResetting(null);
+      resetForm.resetFields();
+      void queryClient.invalidateQueries({ queryKey: ["admin", "system", "front-users"] });
+    },
+    onError: (error) => message.error(error instanceof Error ? error.message : "重置失败"),
+  });
+  const forceMutation = useMutation({
+    mutationFn: forceFrontUserPasswordChange,
+    onSuccess: () => {
+      message.success("已设置强制改密，该账号下次登录必须修改密码");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "system", "front-users"] });
+    },
+    onError: (error) => message.error(error instanceof Error ? error.message : "操作失败"),
+  });
+
+  const columns: ColumnsType<FrontUserView> = [
+    {
+      title: "账号 / 钱包",
+      render: (_, row) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text strong>{row.loginName ?? "-"}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {row.wallet ?? "无钱包（账号密码登录）"}
+          </Typography.Text>
+        </Space>
+      ),
+    },
+    { title: "昵称", dataIndex: "nickname", width: 120, render: (value: string | null) => value ?? "-" },
+    {
+      title: "角色",
+      dataIndex: "roles",
+      width: 180,
+      render: (roles: string[]) => (
+        <Space wrap size={4}>
+          {roles.map((role) => (
+            <Tag key={role} color={role === "MERCHANT_OWNER" ? "gold" : "blue"}>
+              {ROLE_LABELS[role] ?? role}
+            </Tag>
+          ))}
+        </Space>
+      ),
+    },
+    {
+      title: "状态",
+      dataIndex: "status",
+      width: 100,
+      render: (value: string) =>
+        value === "ACTIVE" ? <Tag color="green">正常</Tag> : <Tag color="red">已冻结</Tag>,
+    },
+    {
+      title: "需改密",
+      dataIndex: "mustChangePassword",
+      width: 90,
+      render: (value: boolean) => (value ? <Tag color="orange">待修改</Tag> : <Tag>否</Tag>),
+    },
+    { title: "邀请码", dataIndex: "inviteCode", width: 140 },
+    {
+      title: "创建时间",
+      dataIndex: "createdAt",
+      width: 170,
+      render: (value: string) => (value ? new Date(value).toLocaleString("zh-CN") : "-"),
+    },
+    {
+      title: "操作",
+      width: 260,
+      render: (_, row) => (
+        <Space size={8}>
+          <Popconfirm
+            title={row.status === "ACTIVE" ? "冻结该账号？" : "启用该账号？"}
+            description={row.status === "ACTIVE" ? "冻结后该账号将无法登录移动端。" : "启用后该账号可正常登录。"}
+            okText="确认"
+            cancelText="取消"
+            onConfirm={() =>
+              statusMutation.mutate({ userId: row.userId, next: row.status === "ACTIVE" ? "FROZEN" : "ACTIVE" })
+            }
+          >
+            <Button size="small" danger={row.status === "ACTIVE"} loading={statusMutation.isPending}>
+              {row.status === "ACTIVE" ? "冻结" : "启用"}
+            </Button>
+          </Popconfirm>
+          <Button size="small" disabled={!row.loginName} onClick={() => setResetting(row)}>
+            重置密码
+          </Button>
+          <Popconfirm
+            title="强制该账号下次修改密码？"
+            okText="确认"
+            cancelText="取消"
+            onConfirm={() => forceMutation.mutate(row.userId)}
+          >
+            <Button size="small" disabled={!row.loginName} loading={forceMutation.isPending}>
+              强制改密
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <Card title="前端账号">
+      <Space wrap size={8} style={{ marginBottom: 16 }}>
+        <Input
+          value={keyword}
+          allowClear
+          placeholder="钱包地址 / 账号 / 昵称"
+          style={{ width: 220 }}
+          onChange={(event) => setKeyword(event.target.value)}
+          onPressEnter={() => {
+            setPage(1);
+            setFilters({ keyword: keyword.trim() || undefined, status });
+          }}
+        />
+        <Select
+          allowClear
+          value={status}
+          placeholder="全部状态"
+          style={{ width: 140 }}
+          options={[
+            { value: "ACTIVE", label: "正常" },
+            { value: "FROZEN", label: "已冻结" },
+          ]}
+          onChange={(value: string | undefined) => setStatus(value)}
+        />
+        <Button
+          type="primary"
+          onClick={() => {
+            setPage(1);
+            setFilters({ keyword: keyword.trim() || undefined, status });
+          }}
+        >
+          查询
+        </Button>
+        <Button
+          onClick={() => {
+            setKeyword("");
+            setStatus(undefined);
+            setPage(1);
+            setFilters({});
+          }}
+        >
+          重置
+        </Button>
+        <Typography.Text type="secondary">共 {users.data?.total ?? 0} 条</Typography.Text>
+      </Space>
+
+      <Table
+        rowKey="userId"
+        size="middle"
+        loading={users.isLoading}
+        dataSource={users.data?.items ?? []}
+        columns={columns}
+        pagination={{
+          current: page,
+          pageSize: size,
+          total: users.data?.total ?? 0,
+          showSizeChanger: true,
+          pageSizeOptions: [10, 20, 50, 100],
+          onChange: (nextPage, nextSize) => {
+            setPage(nextPage);
+            setSize(nextSize);
+          },
+          showTotal: (total) => `共 ${total} 条`,
+        }}
+      />
+
+      <Modal
+        title={resetting ? `重置密码 · ${resetting.loginName ?? ""}` : "重置密码"}
+        open={Boolean(resetting)}
+        onCancel={() => setResetting(null)}
+        okText="重置"
+        confirmLoading={resetMutation.isPending}
+        onOk={() => resetForm.submit()}
+        destroyOnHidden
+      >
+        <Form
+          form={resetForm}
+          layout="vertical"
+          onFinish={(values) =>
+            resetMutation.mutate({ userId: resetting!.userId, password: String(values.password) })
+          }
+        >
+          <Form.Item
+            name="password"
+            label="新密码"
+            rules={[{ required: true, message: "请输入新密码" }, { min: 8, max: 64 }]}
+            extra="重置后该账号下次登录必须修改密码"
+          >
+            <Input.Password placeholder="8-64 位新密码" autoComplete="new-password" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Card>
+  );
+}
+
 export function SystemPage() {
   return (
     <Tabs
       items={[
         { key: "admins", label: "后台账号", children: <AdminAccountsTab /> },
+        { key: "front-users", label: "前端账号", children: <FrontUsersTab /> },
         {
           key: "password",
           label: "修改登录密码",

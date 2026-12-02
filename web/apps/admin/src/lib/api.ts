@@ -903,3 +903,48 @@ export function changeLoginPassword(oldPassword: string, newPassword: string): P
     body: JSON.stringify({ oldPassword, newPassword }),
   });
 }
+
+// ---- 系统设置 / 前端账号（v2.0） ----
+
+export interface FrontUserView {
+  userId: string;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  roles: string[];
+  status: string;
+  inviteCode: string;
+  mustChangePassword: boolean;
+  createdAt: string;
+}
+
+export interface FrontUserQuery {
+  keyword?: string;
+  status?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listFrontUsers(query: FrontUserQuery = {}): Promise<PageData<FrontUserView>> {
+  return request<PageData<FrontUserView>>(
+    `/system/users${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function updateFrontUserStatus(userId: string, status: string): Promise<FrontUserView> {
+  return request<FrontUserView>(`/system/users/${userId}:status`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function resetFrontUserPassword(userId: string, password: string): Promise<void> {
+  return request<void>(`/system/users/${userId}:reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function forceFrontUserPasswordChange(userId: string): Promise<void> {
+  return request<void>(`/system/users/${userId}:force-password-change`, { method: "POST" });
+}
