@@ -22,13 +22,16 @@ public class PasswordAuthService implements PasswordAuthApi {
     private final CredentialRepository credentials;
     private final PasswordHasher hasher;
     private final TokenIssuer tokenIssuer;
+    private final ReferralService referralService;
 
     public PasswordAuthService(AppUserRepository users, CredentialRepository credentials,
-                               PasswordHasher hasher, TokenIssuer tokenIssuer) {
+                               PasswordHasher hasher, TokenIssuer tokenIssuer,
+                               ReferralService referralService) {
         this.users = users;
         this.credentials = credentials;
         this.hasher = hasher;
         this.tokenIssuer = tokenIssuer;
+        this.referralService = referralService;
     }
 
     @Override
@@ -42,7 +45,9 @@ public class PasswordAuthService implements PasswordAuthApi {
             throw new BizException(AuthErrorCode.LOGIN_NAME_TAKEN, "该账号已被注册");
         }
         try {
-            AppUser user = users.save(AppUser.passwordUser(nickname));
+            AppUser user = AppUser.passwordUser(nickname);
+            referralService.attachOnCreate(user, request.inviteCode());
+            user = users.save(user);
             Credential credential = credentials.save(Credential.register(
                     user.getId(), loginName, hasher.hash(request.password())));
             return tokenIssuer.issue(user, request.deviceId());

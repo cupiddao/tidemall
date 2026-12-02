@@ -49,13 +49,15 @@ class WalletAuthServiceTest {
 
     @Mock
     private TokenIssuer tokenIssuer;
+    @Mock
+    private ReferralService referralService;
 
     private WalletAuthService service;
 
     @BeforeEach
     void setUp() {
         service = new WalletAuthService(redis, new AuthProperties(), signatureVerifier, users,
-                refreshTokens, tokenIssuer);
+                refreshTokens, tokenIssuer, referralService);
     }
 
     @Test

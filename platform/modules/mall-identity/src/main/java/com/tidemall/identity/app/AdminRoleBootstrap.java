@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.tidemall.identity.domain.InviteCodes;
+
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -23,8 +25,8 @@ public class AdminRoleBootstrap implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(AdminRoleBootstrap.class);
     private static final Pattern ADDRESS = Pattern.compile("^0x[0-9a-f]{40}$");
     private static final String UPSERT_USER = """
-            INSERT INTO identity.app_user (id, primary_wallet, status, created_at, updated_at)
-            VALUES (?, ?, 'ACTIVE', now(), now())
+            INSERT INTO identity.app_user (id, primary_wallet, invite_code, status, created_at, updated_at)
+            VALUES (?, ?, ?, 'ACTIVE', now(), now())
             ON CONFLICT DO NOTHING
             """;
     private static final String GRANT_ROLE = """
@@ -53,7 +55,8 @@ public class AdminRoleBootstrap implements ApplicationRunner {
                 log.warn("ignoring invalid bootstrap admin wallet: {}", wallet);
                 continue;
             }
-            jdbc.update(UPSERT_USER, UUID.randomUUID(), wallet);
+            UUID userId = UUID.randomUUID();
+            jdbc.update(UPSERT_USER, userId, wallet, InviteCodes.of(userId));
             jdbc.update(GRANT_ROLE, wallet);
             log.info("granted PLATFORM_ADMIN to bootstrap wallet {}", wallet);
         }

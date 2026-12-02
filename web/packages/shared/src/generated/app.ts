@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["referral"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/products": {
         parameters: {
             query?: never;
@@ -879,6 +895,7 @@ export interface components {
             chainId?: number;
             signature?: string;
             nonce?: string;
+            inviteCode?: string;
             deviceId?: string;
         };
         ApiResponseTokenResponse: {
@@ -906,6 +923,7 @@ export interface components {
             username?: string;
             password?: string;
             nickname?: string;
+            inviteCode?: string;
             deviceId?: string;
         };
         RefreshRequest: {
@@ -959,6 +977,23 @@ export interface components {
             message?: string;
             data?: components["schemas"]["AfterSaleView"];
             traceId?: string;
+        };
+        ApiResponseReferralView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["ReferralView"];
+            traceId?: string;
+        };
+        InviteeView: {
+            displayName?: string;
+            /** Format: date-time */
+            invitedAt?: string;
+        };
+        ReferralView: {
+            inviteCode?: string;
+            /** Format: int64 */
+            invitedCount?: number;
+            invitees?: components["schemas"]["InviteeView"][];
         };
         ApiResponsePageResultProductSummary: {
             code?: string;
@@ -1877,6 +1912,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAfterSaleView"];
+                };
+            };
+        };
+    };
+    referral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReferralView"];
                 };
             };
         };

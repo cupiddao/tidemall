@@ -1,6 +1,7 @@
 package com.tidemall.identity.api;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +28,7 @@ public interface AuthApi {
             long chainId,
             @NotBlank String signature,
             @NotBlank String nonce,
+            @Size(max = 16) String inviteCode,
             String deviceId) {
     }
 

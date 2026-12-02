@@ -38,12 +38,14 @@ class PasswordAuthServiceTest {
     private PasswordHasher hasher;
     @Mock
     private TokenIssuer tokenIssuer;
+    @Mock
+    private ReferralService referralService;
 
     private PasswordAuthService service;
 
     @BeforeEach
     void setUp() {
-        service = new PasswordAuthService(users, credentials, hasher, tokenIssuer);
+        service = new PasswordAuthService(users, credentials, hasher, tokenIssuer, referralService);
     }
 
     @Test
@@ -57,7 +59,7 @@ class PasswordAuthServiceTest {
         when(tokenIssuer.issue(any(AppUser.class), any())).thenReturn(issued);
 
         AuthApi.TokenResponse response = service.register(
-                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, "web"));
+                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, null, "web"));
 
         assertThat(response).isSameAs(issued);
         ArgumentCaptor<Credential> captor = ArgumentCaptor.forClass(Credential.class);
@@ -66,6 +68,7 @@ class PasswordAuthServiceTest {
         assertThat(captor.getValue().getPasswordHash()).isEqualTo("$2a$10$hash");
         assertThat(captor.getValue().getUserId()).isEqualTo(user.getId());
         verify(tokenIssuer).issue(user, "web");
+        verify(referralService).attachOnCreate(any(AppUser.class), any());
     }
 
     @Test
@@ -73,11 +76,25 @@ class PasswordAuthServiceTest {
         when(credentials.existsByLoginName("alice")).thenReturn(true);
 
         assertThatThrownBy(() -> service.register(
-                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, "web")))
+                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, null, "web")))
                 .isInstanceOfSatisfying(BizException.class,
                         ex -> assertThat(ex.errorCode()).isEqualTo(AuthErrorCode.LOGIN_NAME_TAKEN));
 
         verify(users, never()).save(any());
+    }
+
+    @Test
+    void registerPassesInviteCodeToReferralBinding() {
+        AppUser user = AppUser.passwordUser("carol");
+        when(credentials.existsByLoginName("carol")).thenReturn(false);
+        when(users.save(any(AppUser.class))).thenReturn(user);
+        when(hasher.hash("secret123")).thenReturn("$2a$10$hash");
+        when(credentials.save(any(Credential.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tokenIssuer.issue(any(AppUser.class), any())).thenReturn(response(user));
+
+        service.register(new PasswordAuthApi.RegisterRequest("carol", "secret123", null, "INVITE01", "web"));
+
+        verify(referralService).attachOnCreate(any(AppUser.class), org.mockito.ArgumentMatchers.eq("INVITE01"));
     }
 
     @Test

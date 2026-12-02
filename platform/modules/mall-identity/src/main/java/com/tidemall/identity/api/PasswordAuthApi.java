@@ -21,6 +21,7 @@ public interface PasswordAuthApi {
             @NotBlank @Size(min = 8, max = 64, message = "密码长度需在 8-64 位之间")
             String password,
             @Size(max = 40) String nickname,
+            @Size(max = 16) String inviteCode,
             String deviceId) {
     }
 

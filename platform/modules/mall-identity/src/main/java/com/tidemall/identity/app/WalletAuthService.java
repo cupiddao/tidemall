@@ -35,19 +35,22 @@ public class WalletAuthService implements AuthApi {
     private final AppUserRepository users;
     private final RefreshTokenRepository refreshTokens;
     private final TokenIssuer tokenIssuer;
+    private final ReferralService referralService;
 
     public WalletAuthService(StringRedisTemplate redis,
                              AuthProperties authProperties,
                              WalletSignatureVerifier signatureVerifier,
                              AppUserRepository users,
                              RefreshTokenRepository refreshTokens,
-                             TokenIssuer tokenIssuer) {
+                             TokenIssuer tokenIssuer,
+                             ReferralService referralService) {
         this.redis = redis;
         this.authProperties = authProperties;
         this.signatureVerifier = signatureVerifier;
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.tokenIssuer = tokenIssuer;
+        this.referralService = referralService;
     }
 
     @Override
@@ -79,7 +82,8 @@ public class WalletAuthService implements AuthApi {
         if (!recovered.equalsIgnoreCase(wallet)) {
             throw new BizException(AuthErrorCode.WALLET_MISMATCH, "signature does not match the claimed wallet");
         }
-        AppUser user = users.findByPrimaryWallet(wallet).orElseGet(() -> users.save(AppUser.create(wallet)));
+        AppUser user = users.findByPrimaryWallet(wallet).orElseGet(() -> createWalletUser(wallet,
+                request.inviteCode()));
         return tokenIssuer.issue(user, request.deviceId());
     }
 
@@ -112,6 +116,12 @@ public class WalletAuthService implements AuthApi {
     @Transactional
     public void logout(String refreshToken) {
         refreshTokens.findByTokenHash(sha256(refreshToken)).ifPresent(RefreshToken::revoke);
+    }
+
+    private AppUser createWalletUser(String wallet, String inviteCode) {
+        AppUser user = AppUser.create(wallet);
+        referralService.attachOnCreate(user, inviteCode);
+        return users.save(user);
     }
 
     private String normalize(String address) {

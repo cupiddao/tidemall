@@ -15,6 +15,7 @@ public enum AuthErrorCode implements ErrorCode {
     PAYMENT_PASSWORD_ALREADY_SET(409),
     INVALID_PAYMENT_PASSWORD(422),
     PAYMENT_PASSWORD_LOCKED(423),
+    INVITE_CODE_INVALID(422),
     USER_NOT_FOUND(404);
 
     private final int httpStatus;

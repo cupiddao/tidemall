@@ -29,6 +29,15 @@ public class AppUser {
     @Column(name = "avatar_url")
     private String avatarUrl;
 
+    @Column(name = "invite_code", nullable = false)
+    private String inviteCode;
+
+    @Column(name = "referrer_id")
+    private UUID referrerId;
+
+    @Column(name = "invited_at")
+    private Instant invitedAt;
+
     @Column(nullable = false)
     private String status;
 
@@ -49,6 +58,7 @@ public class AppUser {
     private AppUser(UUID id, String primaryWallet) {
         this.id = id;
         this.primaryWallet = primaryWallet;
+        this.inviteCode = InviteCodes.of(id);
         this.status = "ACTIVE";
         this.roles = new HashSet<>(Set.of("BUYER"));
         this.createdAt = Instant.now();
@@ -64,6 +74,25 @@ public class AppUser {
         AppUser user = new AppUser(UUID.randomUUID(), null);
         user.nickname = nickname;
         return user;
+    }
+
+    /** 注册时绑定邀请人；只在创建阶段调用一次。 */
+    public void bindReferrer(UUID referrerId, Instant invitedAt) {
+        this.referrerId = referrerId;
+        this.invitedAt = invitedAt;
+        this.updatedAt = Instant.now();
+    }
+
+    public String getInviteCode() {
+        return inviteCode;
+    }
+
+    public UUID getReferrerId() {
+        return referrerId;
+    }
+
+    public Instant getInvitedAt() {
+        return invitedAt;
     }
 
     public boolean hasWallet() {
