@@ -57,7 +57,21 @@ Statement: Sign in to TideMall. This request will not trigger a blockchain trans
 
 > 账号密码只用于登录，不持有私钥；USDT 支付、提现与佣金同步仍需连接钱包签名。后台的积分发放既支持钱包地址，也支持账号密码用户的登录名。
 
-### 1.5 安全清单
+### 1.5 支付密码（站内消费二次确认）
+
+积分兑换等站内消费需要 6 位数字支付密码，与登录密码相互独立；钱包用户同样需要设置。
+
+| 项 | 说明 |
+| --- | --- |
+| 状态 | `GET /api/app/v1/payment-password` → `{set, locked, lockedUntil}` |
+| 设置 | `POST /api/app/v1/payment-password`，body `{password}`（6 位数字）；已设置返回 409 `PAYMENT_PASSWORD_ALREADY_SET` |
+| 修改 | `PUT /api/app/v1/payment-password`，body `{oldPassword,newPassword}`；原密码错误 422，未设置 409 |
+| 校验 | 兑换接口 `POST /api/app/v1/points/products/{id}:redeem` 必须带 `{paymentPassword}`，服务端 BCrypt 校验通过后才扣积分；错误返回 422（用 401 会被前端 token 刷新重试，导致一次输入记两次失败） |
+| 存储 | `identity.payment_password(user_id, password_hash, failed_attempts, locked_until)`，BCrypt(10) |
+| 锁定 | 连续 5 次错误锁定 15 分钟（423），成功校验清零；校验使用独立事务，兑换失败回滚不会重置错误次数 |
+| 前端 | 个人中心「支付密码」页（设置/修改）；兑换弹层输入 6 位密码，未设置时引导去设置 |
+
+### 1.6 安全清单
 
 - nonce 一次性 + 绑定 domain/chainId/过期时间；消息中必须含地址，防止跨地址重放。
 - 所有写接口校验 `Origin`/`Referer` + CSRF（cookie 模式）+ 限流（登录 10 次/分钟/IP）。

@@ -4,12 +4,12 @@
 
 | 检查项 | 命令 | 状态 |
 | --- | --- | --- |
-| 后端回归 | `mvn -f platform/pom.xml verify` | ✅ 223 tests（含 points 8 条、账号密码 8 条；4 个 Testcontainers 用例本机无 Docker 时跳过，CI 执行） |
+| 后端回归 | `mvn -f platform/pom.xml verify` | ✅ 233 tests（含 points 9 条、账号密码 8 条、支付密码 9 条；4 个 Testcontainers 用例本机无 Docker 时跳过，CI 执行） |
 | 前端回归 | `pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build` | ✅ |
 | 端到端回归 | `pnpm --dir web test:e2e` | ✅ 19 个 Playwright 用例（移动端首页/加购/个人中心、平台后台检索/审核/订单钱包查询/仲裁/财务导出、商户订单工作台/订单号服务端搜索/物流查询/收款地址轮换、入驻申请/驳回重提、类目/属性编辑、商户佣金、三端登录自动续期） |
 | 本地链闭环 | `./scripts/e2e-anvil.sh` | ✅ Anvil 真实合约支付，意图 CONFIRMED、订单 PAID |
 | 合约测试 | `forge test --root contracts` | ✅ 16 passed（Foundry 1.9.0） |
-| Flyway 兼容 | 启动时 `flyway validate` | ✅ V1–V17 |
+| Flyway 兼容 | 启动时 `flyway validate` | ✅ V1–V18 |
 | OpenAPI 同步 | `./scripts/export-openapi.sh` + `pnpm --dir web gen:api` | ✅ 快照已提交，CI 校验无 diff |
 | 对账差异 | `POST /api/admin/v1/recon:run` | ✅ 本地 0 差异 |
 | 安全审计 | Security Auditor | ✅ 6 项发现已全部修复（0 CRITICAL / 0 HIGH） |
