@@ -82,6 +82,7 @@ Statement: Sign in to TideMall. This request will not trigger a blockchain trans
 | 关系 | `referrer_id` 指向邀请人，`invited_at` 记录绑定时间；绑定后不可更改 |
 | 无效码 | 422 `INVITE_CODE_INVALID`，注册/首次登录直接失败 |
 | 查询 | `GET /api/app/v1/referral` → 自己的邀请码、已邀请人数与最近 50 位好友（仅展示昵称/时间，不暴露钱包） |
+| 团队 | 团队 = 通过邀请关系递归得到的全部下级（多级），移动端「积分兑换 → 团队明细」查看下级兑换记录 |
 | 前端 | 「我的 → 邀请好友」页展示邀请码与邀请链接（`/login?invite=CODE` 自动预填）；登录页的钱包 Tab 与注册 Tab 均有邀请码输入 |
 
 ### 1.7 安全清单
