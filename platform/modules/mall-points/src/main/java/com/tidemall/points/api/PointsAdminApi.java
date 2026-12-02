@@ -18,6 +18,11 @@ public interface PointsAdminApi {
 
     PointsApi.ProductView changeProductStatus(UUID productId, ChangeStatusCommand command);
 
+    PointsApi.ProductView updateProduct(UUID productId, UpdateProductCommand command);
+
+    /** 逻辑删除：仅置 deleted_at，不物理删除。 */
+    void deleteProduct(UUID productId);
+
     PointsAdminView account(String wallet);
 
     PointsAdminView grant(GrantCommand command);
@@ -36,6 +41,15 @@ public interface PointsAdminApi {
     }
 
     record ChangeStatusCommand(@NotBlank String status) {
+    }
+
+    record UpdateProductCommand(@NotBlank @Size(max = 120) String title,
+                                @Size(max = 200) String subtitle,
+                                @NotBlank @Size(max = 512) String coverUrl,
+                                @Min(1) long pointsPrice,
+                                @NotNull @Min(0) Integer stock,
+                                @Min(1) Integer perUserLimit,
+                                Integer sort) {
     }
 
     record GrantCommand(@NotBlank String wallet,

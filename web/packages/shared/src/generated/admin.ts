@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/admin/v1/points/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateProduct"];
+        post?: never;
+        delete: operations["deleteProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/merchants/{merchantId}/commission": {
         parameters: {
             query?: never;
@@ -728,6 +744,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateProductCommand: {
+            title?: string;
+            subtitle?: string;
+            coverUrl?: string;
+            /** Format: int64 */
+            pointsPrice?: number;
+            /** Format: int32 */
+            stock: number;
+            /** Format: int32 */
+            perUserLimit?: number;
+            /** Format: int32 */
+            sort?: number;
+        };
+        ApiResponseProductView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["ProductView"];
+            traceId?: string;
+        };
+        ProductView: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            subtitle?: string;
+            coverUrl?: string;
+            /** Format: int64 */
+            pointsPrice?: number;
+            /** Format: int32 */
+            stock?: number;
+            /** Format: int32 */
+            exchanged?: number;
+            /** Format: int32 */
+            perUserLimit?: number;
+            status?: string;
+            /** Format: int32 */
+            sort?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            redeemedByMe?: number;
+        };
         CommissionRequest: {
             /** Format: int32 */
             commissionBps: number;
@@ -840,51 +897,6 @@ export interface components {
         };
         ReviewRequest: {
             reason?: string;
-        };
-        ApiResponseProductView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["ProductView"];
-            traceId?: string;
-        };
-        ProductView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            merchantId?: string;
-            /** Format: uuid */
-            categoryId?: string;
-            title?: string;
-            subtitle?: string;
-            description?: string;
-            coverUrl?: string;
-            status?: string;
-            attrs?: {
-                [key: string]: Record<string, never>;
-            };
-            rejectReason?: string;
-            skus?: components["schemas"]["SkuView"][];
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        SkuView: {
-            /** Format: uuid */
-            id?: string;
-            skuCode?: string;
-            title?: string;
-            attrs?: {
-                [key: string]: Record<string, never>;
-            };
-            imageUrl?: string;
-            /** Format: int64 */
-            priceMinor?: number;
-            /** Format: int64 */
-            originalPriceMinor?: number;
-            status?: string;
-            /** Format: int32 */
-            available?: number;
         };
         CreateProductCommand: {
             title?: string;
@@ -1138,6 +1150,7 @@ export interface components {
             chainId?: number;
             signature?: string;
             nonce?: string;
+            inviteCode?: string;
             deviceId?: string;
         };
         ApiResponseTokenResponse: {
@@ -1701,6 +1714,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseProductView"];
+                };
+            };
+        };
+    };
+    deleteProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
     commission: {
         parameters: {
             query?: never;

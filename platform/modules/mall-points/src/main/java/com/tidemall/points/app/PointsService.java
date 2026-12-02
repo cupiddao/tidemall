@@ -20,6 +20,7 @@ import com.tidemall.points.domain.PointsRedemptionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -60,7 +61,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     @Override
     @Transactional(readOnly = true)
     public List<ProductView> products(UUID userIdOrNull) {
-        return products.findByStatusOrderBySortAsc(PointsProductStatus.ACTIVE).stream()
+        return products.findByStatusAndDeletedAtIsNullOrderBySortAsc(PointsProductStatus.ACTIVE).stream()
                 .map(product -> toProductView(product, userIdOrNull))
                 .toList();
     }
@@ -79,6 +80,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         // 积分属于资产型余额，消费前必须二次确认支付密码（未设置/锁定/错误会直接抛出）
         paymentPasswordApi.verify(userId, paymentPassword);
         PointsProduct product = products.findByIdForUpdate(productId)
+                .filter(candidate -> !candidate.isDeleted())
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
                         "积分商品不存在"));
         if (!product.isActive()) {
@@ -122,7 +124,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     @Override
     @Transactional(readOnly = true)
     public List<ProductView> listProducts() {
-        return products.findAllByOrderByCreatedAtDesc().stream()
+        return products.findAllByDeletedAtIsNullOrderByCreatedAtDesc().stream()
                 .map(product -> toProductView(product, null))
                 .toList();
     }
@@ -145,10 +147,45 @@ public class PointsService implements PointsApi, PointsAdminApi {
     public ProductView changeProductStatus(UUID productId, ChangeStatusCommand command) {
         // 与兑换同一把行锁：否则 Hibernate 的全列 UPDATE 会把并发兑换写入的 exchanged 覆盖回旧值（超兑）
         PointsProduct product = products.findByIdForUpdate(productId)
+                .filter(candidate -> !candidate.isDeleted())
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
                         "积分商品不存在"));
         product.changeStatus(parseStatus(command.status()));
         return toProductView(products.save(product), null);
+    }
+
+    @Override
+    @Transactional
+    public ProductView updateProduct(UUID productId, UpdateProductCommand command) {
+        PointsProduct product = products.findByIdForUpdate(productId)
+                .filter(candidate -> !candidate.isDeleted())
+                .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
+                        "积分商品不存在"));
+        try {
+            product.update(command.title().trim(),
+                    command.subtitle() == null ? null : command.subtitle().trim(),
+                    command.coverUrl().trim(),
+                    command.pointsPrice(),
+                    command.stock(),
+                    command.perUserLimit() == null ? product.getPerUserLimit() : command.perUserLimit(),
+                    command.sort() == null ? product.getSort() : command.sort());
+        } catch (IllegalStateException ex) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "库存不能低于已兑换 " + product.getExchanged() + " 份");
+        }
+        return toProductView(products.save(product), null);
+    }
+
+    @Override
+    @Transactional
+    public void deleteProduct(UUID productId) {
+        PointsProduct product = products.findByIdForUpdate(productId)
+                .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
+                        "积分商品不存在"));
+        if (product.isDeleted()) {
+            return;
+        }
+        product.softDelete(Instant.now());
+        products.save(product);
     }
 
     @Override

@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -44,6 +45,9 @@ public class PointsProduct extends BaseEntity {
     @Column(nullable = false)
     private int sort;
 
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     protected PointsProduct() {
     }
 
@@ -70,6 +74,43 @@ public class PointsProduct extends BaseEntity {
         product.status = PointsProductStatus.ACTIVE;
         product.sort = sort;
         return product;
+    }
+
+    /** 后台编辑：库存不可低于已兑换份数，价格与限兑必须为正。 */
+    public void update(String title, String subtitle, String coverUrl, long pointsPrice,
+                       int stock, int perUserLimit, int sort) {
+        if (pointsPrice <= 0) {
+            throw new IllegalArgumentException("pointsPrice must be positive");
+        }
+        if (stock < exchanged) {
+            throw new IllegalStateException("stock cannot be lower than exchanged");
+        }
+        if (perUserLimit <= 0) {
+            throw new IllegalArgumentException("perUserLimit must be positive");
+        }
+        this.title = title;
+        this.subtitle = subtitle;
+        this.coverUrl = coverUrl;
+        this.pointsPrice = pointsPrice;
+        this.stock = stock;
+        this.perUserLimit = perUserLimit;
+        this.sort = sort;
+    }
+
+    /** 逻辑删除：只写 deleted_at，不物理删除行。 */
+    public void softDelete(Instant when) {
+        if (deletedAt == null) {
+            this.deletedAt = when;
+        }
+        this.status = PointsProductStatus.INACTIVE;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
     }
 
     public boolean isActive() {

@@ -26,8 +26,8 @@ public interface JpaPointsProductRepository extends JpaRepository<PointsProduct,
     Optional<PointsProduct> findByIdForUpdate(@Param("id") UUID id);
 
     @Override
-    List<PointsProduct> findByStatusOrderBySortAsc(PointsProductStatus status);
+    List<PointsProduct> findByStatusAndDeletedAtIsNullOrderBySortAsc(PointsProductStatus status);
 
     @Override
-    List<PointsProduct> findAllByOrderByCreatedAtDesc();
+    List<PointsProduct> findAllByDeletedAtIsNullOrderByCreatedAtDesc();
 }

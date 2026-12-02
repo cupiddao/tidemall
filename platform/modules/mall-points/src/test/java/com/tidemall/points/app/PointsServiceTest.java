@@ -13,6 +13,7 @@ import com.tidemall.points.domain.PointsLedger;
 import com.tidemall.points.domain.PointsLedgerRepository;
 import com.tidemall.points.domain.PointsProduct;
 import com.tidemall.points.domain.PointsProductRepository;
+import com.tidemall.points.domain.PointsProductStatus;
 import com.tidemall.points.domain.PointsRedemption;
 import com.tidemall.points.domain.PointsRedemptionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -225,6 +228,64 @@ class PointsServiceTest {
         verify(products, never()).findByIdForUpdate(any());
         verify(accounts, never()).save(any());
         verify(redemptions, never()).save(any());
+    }
+
+    @Test
+    void updateProductChangesEditableFields() {
+        PointsProduct product = PointsProduct.create("旧名称", "旧副标题", "/icons/icon.svg", 100, 10, 2, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsApi.ProductView view = service.updateProduct(product.getId(),
+                new PointsAdminApi.UpdateProductCommand("新名称", "新副标题", "/icons/icon.svg", 250, 8, 3, 5));
+
+        assertThat(view.title()).isEqualTo("新名称");
+        assertThat(view.pointsPrice()).isEqualTo(250);
+        assertThat(view.stock()).isEqualTo(8);
+        assertThat(view.perUserLimit()).isEqualTo(3);
+        assertThat(view.sort()).isEqualTo(5);
+    }
+
+    @Test
+    void updateProductRejectsStockBelowExchanged() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 2, 0);
+        product.exchange(3);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> service.updateProduct(product.getId(),
+                new PointsAdminApi.UpdateProductCommand("咖啡券", null, "/icons/icon.svg", 120, 2, 2, 0)))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+        verify(products, never()).save(any());
+    }
+
+    @Test
+    void deleteProductIsLogicalAndIdempotent() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 2, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.deleteProduct(product.getId());
+
+        assertThat(product.isDeleted()).isTrue();
+        assertThat(product.getDeletedAt()).isNotNull();
+        assertThat(product.getStatus()).isEqualTo(PointsProductStatus.INACTIVE);
+        verify(products, times(1)).save(product);
+
+        service.deleteProduct(product.getId());
+        verify(products, times(1)).save(product);
+    }
+
+    @Test
+    void redeemRejectsDeletedProduct() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 2, 0);
+        product.softDelete(Instant.now());
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), 1, "123456"))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND));
+        verify(accounts, never()).save(any());
     }
 
     @Test

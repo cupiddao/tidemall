@@ -12,7 +12,7 @@ public interface PointsProductRepository {
 
     Optional<PointsProduct> findByIdForUpdate(UUID id);
 
-    List<PointsProduct> findByStatusOrderBySortAsc(PointsProductStatus status);
+    List<PointsProduct> findByStatusAndDeletedAtIsNullOrderBySortAsc(PointsProductStatus status);
 
-    List<PointsProduct> findAllByOrderByCreatedAtDesc();
+    List<PointsProduct> findAllByDeletedAtIsNullOrderByCreatedAtDesc();
 }
