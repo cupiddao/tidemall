@@ -11,6 +11,7 @@ import {
   InputNumber,
   Modal,
   Row,
+  Segmented,
   Space,
   Statistic,
   Table,
@@ -201,14 +202,16 @@ function pointsAccountLabel(account: PointsAccountView): string {
 
 function GrantTab() {
   const queryClient = useQueryClient();
+  const [mode, setMode] = useState<"wallet" | "account">("wallet");
   const [identifier, setIdentifier] = useState("");
   const [resolved, setResolved] = useState<string | null>(null);
   const [grantForm] = Form.useForm();
 
+  const identifierValue = resolved ? resolved.slice(resolved.indexOf(":") + 1) : null;
   const accountQuery = useQuery({
     queryKey: ["admin", "points", "account", resolved],
-    queryFn: () => findPointsAccount(resolved as string),
-    enabled: Boolean(resolved),
+    queryFn: () => findPointsAccount(identifierValue as string),
+    enabled: Boolean(identifierValue),
     retry: false,
   });
   const account = accountQuery.data;
@@ -255,16 +258,24 @@ function GrantTab() {
   function search() {
     const value = identifier.trim().toLowerCase();
     if (!value) {
-      message.warning("请输入钱包地址或账号");
+      message.warning(mode === "wallet" ? "请输入钱包地址" : "请输入账号登录名");
       return;
     }
-    setResolved(value);
+    if (mode === "wallet" && !/^0x[0-9a-f]{40}$/.test(value)) {
+      message.warning("钱包地址格式不正确：需为 0x 开头的 40 位十六进制地址");
+      return;
+    }
+    if (mode === "account" && !/^[a-z0-9][a-z0-9._@-]{3,63}$/.test(value)) {
+      message.warning("账号格式不正确：需为注册时使用的账号（登录名）");
+      return;
+    }
+    setResolved(`${mode}:${value}`);
   }
 
   function submitGrant(values: { points: number; remark?: string }) {
-    if (!resolved) return;
+    if (!identifierValue) return;
     grantMutation.mutate({
-      wallet: resolved,
+      wallet: identifierValue,
       points: Number(values.points),
       remark: values.remark ? String(values.remark) : undefined,
     });
@@ -272,11 +283,31 @@ function GrantTab() {
 
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
-      <Card title="按钱包或账号查询用户">
+      <Card
+        title="查询用户"
+        extra={
+          <Segmented
+            value={mode}
+            onChange={(value: string | number) => {
+              setMode(value as "wallet" | "account");
+              setIdentifier("");
+              setResolved(null);
+            }}
+            options={[
+              { label: "按钱包", value: "wallet" },
+              { label: "按账号", value: "account" },
+            ]}
+          />
+        }
+      >
         <Space.Compact style={{ width: "100%" }}>
           <Input
             value={identifier}
-            placeholder="0x... 钱包地址，或账号密码登录名（如 alice.demo）"
+            placeholder={
+              mode === "wallet"
+                ? "0x 开头的 40 位钱包地址"
+                : "账号密码登录名（如 alice.demo）"
+            }
             allowClear
             onChange={(event) => {
               setIdentifier(event.target.value);
@@ -285,7 +316,7 @@ function GrantTab() {
             onPressEnter={search}
           />
           <Button type="primary" onClick={search}>
-            查询
+            查询用户
           </Button>
         </Space.Compact>
         {accountQuery.isError ? (
@@ -322,9 +353,11 @@ function GrantTab() {
         title="发放积分"
         extra={
           account ? (
-            <Tag color="blue">发放给 {pointsAccountLabel(account)}</Tag>
+            <Tag color="blue">
+              发放给 {pointsAccountLabel(account)}（{mode === "wallet" ? "钱包" : "账号"}）
+            </Tag>
           ) : (
-            <Tag>请先查询用户</Tag>
+            <Tag>请先按{mode === "wallet" ? "钱包" : "账号"}查询用户</Tag>
           )
         }
       >
