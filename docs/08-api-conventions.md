@@ -58,7 +58,7 @@ X-Chain-Id: 56
 | merchant | 钱包签名 | `@RequireMerchantScope`（路径 / 头 `X-Merchant-Id` 必须属于当前用户） |
 
 商户端写接口统一携带 `X-Merchant-Id`，BFF 会校验当前 JWT 用户是否为该商户的 `ACTIVE` 成员（`merchant.merchant_staff`）；
-公共商品浏览（`GET /api/app/v1/categories*`、`GET /api/app/v1/products*`）无需登录。
+公共商品浏览（`GET /api/app/v1/categories*`、`GET /api/app/v1/products*`、`GET /api/app/v1/points/products`）无需登录。
 
 ## 6. 限流
 
@@ -88,6 +88,10 @@ X-Chain-Id: 56
 | GET | `/api/app/v1/coupons/mine?status=UNUSED` | 我的优惠券 |
 | POST | `/api/app/v1/coupons/{id}:claim` | 领取优惠券 |
 | POST | `/api/app/v1/coupons/apply` | 校验并试算优惠券 |
+| GET | `/api/app/v1/points/products` | 积分商品列表（匿名可用） |
+| GET | `/api/app/v1/points/account` | 我的积分余额与累计获得/消耗 |
+| POST | `/api/app/v1/points/products/{productId}:redeem` | 兑换积分商品（扣积分/扣库存/写流水） |
+| GET | `/api/app/v1/points/redemptions` | 我的兑换记录 |
 | GET | `/api/app/v1/categories` | 类目树（仅上架/启用） |
 | GET | `/api/app/v1/products?keyword=&categoryId=&includeDescendants=&page=&size=` | 搜索/列表（`includeDescendants` 默认 true，按类目子树聚合） |
 | GET | `/api/app/v1/products/{spuId}` | 详情（含 SKU 与可售库存） |
@@ -123,6 +127,13 @@ X-Chain-Id: 56
 | GET | `/api/admin/v1/products?keyword=&merchantId=&categoryId=&status=&includeDescendants=&page=&size=` | 商品审核分页检索（类目默认含子树） |
 | POST | `/api/admin/v1/products/{id}:approve` | 商品审核通过（上架） |
 | POST | `/api/admin/v1/products/{id}:reject` | 商品审核驳回 |
+| GET | `/api/admin/v1/points/products` | 积分商品列表（含已下架） |
+| POST | `/api/admin/v1/points/products` | 发布积分商品 |
+| POST | `/api/admin/v1/points/products/{id}:status` | 积分商品上架/下架 |
+| GET | `/api/admin/v1/points/users/{wallet}` | 按钱包查询积分账户 |
+| POST | `/api/admin/v1/points/grants` | 发放积分（写 GRANT 流水） |
+| GET | `/api/admin/v1/points/ledger?userId=` | 积分流水（最近 50 条） |
+| GET | `/api/admin/v1/points/redemptions?userId=` | 兑换记录（不传 userId 查全部，最多 200 条） |
 | POST | `/api/admin/v1/recon:run?date=YYYY-MM-DD` | 触发当日/指定日对账（默认 T-1）；按 UTC 日窗口统计，可幂等重跑 |
 | GET | `/api/admin/v1/orders?status=&orderNo=&merchantId=&buyerId=&walletAddress=&createdFrom=&createdTo=&page=&size=` | 平台订单全局查询（只读，`walletAddress` 按买家主钱包过滤） |
 | GET | `/api/admin/v1/orders/{no}` | 订单详情：`{order, payment, shipment, timeline}` |

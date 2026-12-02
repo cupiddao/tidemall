@@ -1,0 +1,62 @@
+# 11 · 积分域（v2.0）
+
+积分是独立领域模块 `mall-points`（schema `points`），与 USDT 主交易链路解耦：
+**后台发放积分 → 用户在前端「积分兑换」Tab 兑换积分商品**，不涉及链上资产与结算。
+
+## 1. 数据模型
+
+| 表 | 说明 |
+| --- | --- |
+| `points.account` | 每用户一行，`balance` 可用余额，`earned_total` / `spent_total` 累计值与累计消耗 |
+| `points.ledger` | 变动流水，`delta` 带符号（发放 +，兑换 -），`balance_after` 记录变动后余额，`ref_id` 关联兑换单 |
+| `points.product` | 积分商品：所需积分、库存、已兑数量、每人限兑、上下架状态 |
+| `points.redemption` | 兑换记录，`product_title` 为兑换时快照 |
+
+约束：余额不可为负（DB CHECK + 领域方法）、`stock >= exchanged`、`per_user_limit > 0`。
+并发控制：兑换时对商品行与账户行加 `PESSIMISTIC_WRITE`，避免超兑与负余额。
+
+## 2. 接口
+
+### 移动端（`/api/app/v1/points`）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/products` | 公开 | 上架中的积分商品列表（按 `sort` 升序） |
+| GET | `/account` | 登录 | 当前用户余额、累计获得/消耗 |
+| POST | `/products/{productId}:redeem` | 登录 | 兑换 1 份，扣积分/扣库存/写流水与兑换单 |
+| GET | `/redemptions` | 登录 | 我的兑换记录 |
+
+### 平台后台（`/api/admin/v1/points`，`PLATFORM_ADMIN`）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/products` | 全部积分商品（含已下架） |
+| POST | `/products` | 发布积分商品（默认上架） |
+| POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
+| GET | `/users/{wallet}` | 按钱包查询积分账户（不存在返回 404） |
+| POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}` |
+| GET | `/ledger?userId=` | 最近 50 条积分流水 |
+| GET | `/redemptions?userId=` | 兑换记录（不传 `userId` 查全部） |
+
+错误码：`POINTS_PRODUCT_NOT_FOUND`、`POINTS_PRODUCT_INACTIVE`、`POINTS_PRODUCT_SOLD_OUT`、
+`POINTS_INSUFFICIENT`、`POINTS_LIMIT_REACHED`、`POINTS_USER_NOT_FOUND`、`POINTS_STATUS_INVALID`。
+
+## 3. 业务规则
+
+1. **只有存在 identity 档案的钱包才能被发放积分**：用户需先用钱包签名登录一次（后台按钱包查询时 404 即提示）。
+2. 兑换按 1 份/次，受 `per_user_limit` 限制；重复超出返回 `POINTS_LIMIT_REACHED`。
+3. 下架商品不出现在移动端列表，且不可兑换（`POINTS_PRODUCT_INACTIVE`）。
+4. 发放与兑换都会写入流水，后台可按用户追溯 `balance_after` 链路。
+5. 积分不支持透支；余额不足直接拒绝，不会产生负数账户。
+
+## 4. 前端入口
+
+- 移动端底部 Tab：`首页 / 分类 / 积分 / 购物车 / 我的`；`/points` 页展示余额卡、积分好物网格与「我的兑换」。
+- 平台后台左侧「积分管理」：积分商品（发布/上下架）、积分发放（按钱包查询 + 发放 + 流水）、兑换记录。
+- 未登录时移动端仍可浏览积分商品，点击兑换提示先登录。
+
+## 5. 后续可扩展
+
+- 下单/评价返积分（`points.ledger` 增加 `EARN_ORDER` 类型 + 订单事件监听）
+- 积分有效期与过期批次
+- 兑换实物商品时生成履约单，接入 `mall-fulfillment` 发货流程

@@ -37,6 +37,7 @@ com.tidemall.<module>
 | `review` | 评价与审核 | `ReviewApi` |
 | `marketing` | Banner、秒杀、公告、首页楼层（CMS） | `MarketingApi` |
 | `notification` | 站内信/推送/回调 | `NotificationApi` |
+| `points` | 积分账户、后台发放、积分商品兑换 | `PointsApi` |
 | `audit` | 操作审计、登录审计 | `AuditApi` |
 
 ### 1.3 依赖规则（ArchUnit 会强制）

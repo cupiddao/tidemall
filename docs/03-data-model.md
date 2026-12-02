@@ -2,13 +2,13 @@
 
 ## 1. 约定
 
-- 每个模块独立 schema：`identity`、`merchant`、`catalog`、`inventory`、`pricing`、`cart`、`orders`、`payment`、`settlement`、`fulfillment`、`review`、`marketing`、`notification`、`audit`。
+- 每个模块独立 schema：`identity`、`merchant`、`catalog`、`inventory`、`pricing`、`cart`、`orders`、`payment`、`settlement`、`fulfillment`、`review`、`marketing`、`points`、`notification`、`audit`。
 - 主键：`UUID`（应用侧生成，避免分布式迁移时的序列冲突）；业务单号另设 `*_no` 唯一列。
 - 金额：`BIGINT` 最小单位（USDT 6 位小数），列名 `*_minor`；`currency CHAR(8)` 固定 `USDT`。
 - 审计列：`created_at / updated_at / created_by / updated_by`（`mall-common-persistence` 自动填充）。
 - 软删：`deleted_at TIMESTAMPTZ`；账本类表只追加，禁止 UPDATE 金额。
 - 扩展字段：`attrs JSONB`，需建 GIN 索引的才建。
-- Flyway 版本号在单体中**全局递增**，目录按模块分：`identity` V1、`merchant` V2、`catalog` V3、`inventory` V4、`cart` V5、`orders` V6、`payment` V7/V10、`fulfillment` V8、`settlement` V9、`orders` V11、`marketing` V12/V13；新增模块继续取当前最大版本 +1，不改历史脚本。所有进程通过 `mall-migrations` 聚合依赖获得同一份迁移历史。
+- Flyway 版本号在单体中**全局递增**，目录按模块分：`identity` V1、`merchant` V2、`catalog` V3、`inventory` V4、`cart` V5、`orders` V6、`payment` V7/V10、`fulfillment` V8、`settlement` V9、`orders` V11、`marketing` V12/V13、`catalog` V14、`merchant` V15、`points` V16；新增模块继续取当前最大版本 +1，不改历史脚本。所有进程通过 `mall-migrations` 聚合依赖获得同一份迁移历史。
 
 ## 2. 核心 ER（简化）
 
@@ -282,7 +282,7 @@ CREATE TABLE marketing.coupon_claim (
 ```
 
 > 实际 Flyway：V6 订单主表与佣金快照；V8 `fulfillment.shipment`；V9 `settlement.ledger_entry` / `payout`；
-> V10 支付退款字段与状态；V11 售后审批字段；V12 营销（banner / home_floor / flash_sale / coupon / coupon_claim）；V13 优惠券每人限领索引调整；V14 属性模板；V15 收款地址变更审计。
+> V10 支付退款字段与状态；V11 售后审批字段；V12 营销（banner / home_floor / flash_sale / coupon / coupon_claim）；V13 优惠券每人限领索引调整；V14 属性模板；V15 收款地址变更审计；V16 积分域（account / ledger / product / redemption）。
 > 以上节选仅保留核心字段，最终以迁移脚本为准。
 
 ## 4. 订单状态机

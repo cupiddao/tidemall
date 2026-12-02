@@ -38,6 +38,7 @@ platform/
 │   ├── mall-fulfillment/                # 发货与物流
 │   ├── mall-review/                     # 评价
 │   ├── mall-marketing/                  # Banner/秒杀/公告/首页楼层
+│   ├── mall-points/                     # 积分账户/发放/积分商品兑换
 │   ├── mall-notification/               # 站内信/推送
 │   └── mall-audit/                      # 审计日志
 └── apps/                                # 可独立部署的 Spring Boot 进程
