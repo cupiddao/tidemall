@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | GET | `/products` | 公开 | 上架中的积分商品列表（按 `sort` 升序） |
 | GET | `/account` | 登录 | 当前用户余额、累计获得/消耗 |
-| POST | `/products/{productId}:redeem` | 登录 | 兑换 1 份，**body 需带 `paymentPassword`（6 位支付密码）**，校验通过后扣积分/扣库存/写流水与兑换单 |
+| POST | `/products/{productId}:redeem` | 登录 | 兑换 **1-99 份**，body `{quantity, paymentPassword}`；校验支付密码与库存/限兑后按份扣积分、扣库存并写一条兑换单与流水 |
 | GET | `/redemptions` | 登录 | 我的兑换记录 |
 
 ### 平台后台（`/api/admin/v1/points`，`PLATFORM_ADMIN`）
@@ -44,7 +44,7 @@
 ## 3. 业务规则
 
 1. **只有存在 identity 档案的用户才能被发放积分**：用户需先用钱包签名或账号密码登录/注册一次（后台查询返回 404 即提示）。
-2. 兑换按 1 份/次，受 `per_user_limit` 限制；重复超出返回 `POINTS_LIMIT_REACHED`。
+2. 兑换支持一次多份（1-99），按 `单价 × 份数` 扣积分；每人累计兑换份数（含历史）不得超过 `per_user_limit`，超出返回 `POINTS_LIMIT_REACHED`；份数超过剩余库存返回 `POINTS_PRODUCT_SOLD_OUT`。
 3. 下架商品不出现在移动端列表，且不可兑换（`POINTS_PRODUCT_INACTIVE`）。
 3.1 兑换前必须验证支付密码：未设置 409 `PAYMENT_PASSWORD_NOT_SET`、错误 422 `INVALID_PAYMENT_PASSWORD`、连续 5 次错误锁定 15 分钟（423）；错误次数在独立事务中累加，兑换失败回滚不会清零。
 4. 发放与兑换都会写入流水，后台可按用户追溯 `balance_after` 链路。

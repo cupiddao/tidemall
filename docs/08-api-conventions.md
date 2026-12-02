@@ -93,7 +93,7 @@ X-Chain-Id: 56
 | POST | `/api/app/v1/coupons/apply` | 校验并试算优惠券 |
 | GET | `/api/app/v1/points/products` | 积分商品列表（匿名可用） |
 | GET | `/api/app/v1/points/account` | 我的积分余额与累计获得/消耗 |
-| POST | `/api/app/v1/points/products/{productId}:redeem` | 兑换积分商品（body 带 `paymentPassword`；扣积分/扣库存/写流水） |
+| POST | `/api/app/v1/points/products/{productId}:redeem` | 兑换积分商品（body `{quantity:1-99, paymentPassword}`；扣积分/扣库存/写流水） |
 | GET | `/api/app/v1/points/redemptions` | 我的兑换记录 |
 | GET | `/api/app/v1/referral` | 我的邀请码、已邀请人数与好友列表 |
 | GET | `/api/app/v1/payment-password` | 支付密码状态（是否已设置/是否锁定） |
