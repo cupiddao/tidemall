@@ -39,8 +39,14 @@ export function fetchPointsProducts(): Promise<PointsProductView[]> {
   return api.get<PointsProductView[]>("/points/products");
 }
 
-export function redeemPointsProduct(productId: string): Promise<PointsRedemptionView> {
-  return api.post<PointsRedemptionView>(`/points/products/${productId}:redeem`);
+/** POST /points/products/{productId}:redeem — 兑换 1 份，消费前校验支付密码。 */
+export function redeemPointsProduct(
+  productId: string,
+  paymentPassword: string,
+): Promise<PointsRedemptionView> {
+  return api.post<PointsRedemptionView>(`/points/products/${productId}:redeem`, {
+    paymentPassword,
+  });
 }
 
 export function fetchMyPointsRedemptions(): Promise<PointsRedemptionView[]> {

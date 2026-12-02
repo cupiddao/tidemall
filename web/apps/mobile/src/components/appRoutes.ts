@@ -19,6 +19,7 @@ export const APP_ROUTES = {
   pay: "/pay/:orderNo",
   help: "/help",
   settings: "/settings",
+  paymentPassword: "/payment-password",
   merchantApply: "/merchant-apply",
 } as const;
 

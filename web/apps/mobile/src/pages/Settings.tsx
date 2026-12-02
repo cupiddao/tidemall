@@ -127,6 +127,14 @@ export default function Settings() {
         ) : null}
       </section>
 
+      <Link
+        to={APP_ROUTES.paymentPassword}
+        className="mt-3 flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 text-sm shadow-[var(--shadow-card)] active:bg-black/[0.02]"
+      >
+        <span>支付密码</span>
+        <span className="text-[var(--text-3)]">›</span>
+      </Link>
+
       <p className="mt-3 px-1 text-[11px] leading-5 text-[var(--text-3)]">
         需要帮助？
         <Link to={APP_ROUTES.help} className="ml-1 text-brand underline">

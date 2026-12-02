@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@tidemall/shared";
 import { assetUrl } from "../lib/assets";
+import {
+  fetchPaymentPasswordStatus,
+  isValidPaymentPassword,
+  type PaymentPasswordStatus,
+} from "../lib/payment-password";
 import {
   fetchMyPointsRedemptions,
   fetchPointsAccount,
@@ -12,6 +18,16 @@ import {
 import { useSessionToken } from "../lib/session";
 import { APP_ROUTES } from "../components/appRoutes";
 
+const PAYMENT_PASSWORD_ERROR_CODES = new Set([
+  "PAYMENT_PASSWORD_NOT_SET",
+  "INVALID_PAYMENT_PASSWORD",
+  "PAYMENT_PASSWORD_LOCKED",
+]);
+
+function isPaymentPasswordError(error: unknown): boolean {
+  return error instanceof ApiError && PAYMENT_PASSWORD_ERROR_CODES.has(error.code);
+}
+
 function formatPoints(value: number): string {
   return value.toLocaleString("zh-CN");
 }
@@ -21,6 +37,12 @@ function RedeemSheet({
   balance,
   pending,
   error,
+  pin,
+  onPinChange,
+  paymentStatus,
+  paymentStatusLoading,
+  paymentStatusError,
+  onRetryPaymentStatus,
   onCancel,
   onConfirm,
 }: {
@@ -28,10 +50,21 @@ function RedeemSheet({
   balance: number;
   pending: boolean;
   error: string | null;
+  pin: string;
+  onPinChange: (next: string) => void;
+  paymentStatus: PaymentPasswordStatus | undefined;
+  paymentStatusLoading: boolean;
+  paymentStatusError: boolean;
+  onRetryPaymentStatus: () => void;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const after = balance - product.pointsPrice;
+  const passwordSet = paymentStatus?.set === true;
+  const passwordMissing = paymentStatus?.set === false;
+  const pinReady = isValidPaymentPassword(pin);
+  const canConfirm = passwordSet && pinReady && !pending;
+
   return (
     <div className="fixed inset-0 z-40 flex items-end bg-black/40" onClick={onCancel}>
       <div
@@ -63,6 +96,48 @@ function RedeemSheet({
             <dd className="font-num">{after >= 0 ? formatPoints(after) : "积分不足"}</dd>
           </div>
         </dl>
+        {paymentStatusLoading ? (
+          <p className="mt-3 text-center text-[11px] text-[var(--text-3)]">支付密码状态加载中…</p>
+        ) : paymentStatusError ? (
+          <p className="mt-3 text-center text-[11px] text-red-500">
+            支付密码状态加载失败
+            <button type="button" className="ml-1 underline" onClick={onRetryPaymentStatus}>
+              重试
+            </button>
+          </p>
+        ) : passwordMissing ? (
+          <div className="mt-3 rounded-xl bg-orange-50 p-3 text-[11px] text-[var(--text-2)]">
+            <p>积分消费需先设置支付密码</p>
+            <Link
+              to={APP_ROUTES.paymentPassword}
+              state={{ from: APP_ROUTES.points }}
+              className="mt-1 inline-block font-semibold text-brand underline"
+            >
+              去设置
+            </Link>
+          </div>
+        ) : passwordSet ? (
+          <div className="mt-3">
+            <label className="text-[11px] text-[var(--text-2)]" htmlFor="redeem-password">
+              支付密码
+            </label>
+            <input
+              id="redeem-password"
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              autoComplete="off"
+              value={pin}
+              onChange={(event) => onPinChange(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="请输入 6 位数字支付密码"
+              className="mt-1.5 w-full rounded-xl border border-black/10 bg-[var(--bg-muted,#f7f7f9)] px-3 py-2.5 text-center font-num text-base tracking-[0.4em] outline-none placeholder:font-sans placeholder:text-sm placeholder:tracking-normal focus:border-brand"
+            />
+            {paymentStatus?.locked ? (
+              <p className="mt-1.5 text-[11px] text-red-500">支付密码已锁定，请 15 分钟后再试</p>
+            ) : null}
+          </div>
+        ) : null}
         {error ? <p className="mt-2 text-center text-[11px] text-red-500">{error}</p> : null}
         <div className="mt-4 flex gap-3">
           <button
@@ -72,14 +147,24 @@ function RedeemSheet({
           >
             再想想
           </button>
-          <button
-            type="button"
-            disabled={pending || after < 0}
-            onClick={onConfirm}
-            className="flex-1 rounded-full bg-brand-gradient py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {pending ? "兑换中…" : "确认兑换"}
-          </button>
+          {passwordMissing ? (
+            <Link
+              to={APP_ROUTES.paymentPassword}
+              state={{ from: APP_ROUTES.points }}
+              className="flex-1 rounded-full bg-brand-gradient py-2.5 text-center text-sm font-semibold text-white"
+            >
+              去设置支付密码
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={!canConfirm}
+              onClick={onConfirm}
+              className="flex-1 rounded-full bg-brand-gradient py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {pending ? "兑换中…" : "确认兑换"}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -91,6 +176,7 @@ export default function Points() {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<PointsProductView | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
 
   const accountQuery = useQuery({
     queryKey: ["points", "account"],
@@ -103,20 +189,45 @@ export default function Points() {
     queryFn: fetchMyPointsRedemptions,
     enabled: Boolean(token),
   });
+  const passwordStatusQuery = useQuery({
+    queryKey: ["payment-password"],
+    queryFn: fetchPaymentPasswordStatus,
+    enabled: Boolean(token),
+  });
   const redeemMutation = useMutation({
-    mutationFn: redeemPointsProduct,
+    mutationFn: (vars: { id: string; pin: string }) => redeemPointsProduct(vars.id, vars.pin),
     onSuccess: (redemption) => {
+      setPin("");
       setConfirming(null);
       setFeedback(`已兑换「${redemption.productTitle}」，扣除 ${formatPoints(redemption.pointsCost)} 积分`);
       void queryClient.invalidateQueries({ queryKey: ["points"] });
     },
-    onError: () => {
+    onError: (error) => {
+      // 兑换失败后清空密码输入、保留弹层，并按后端 message 展示错误。
+      setPin("");
       // 售罄/限兑/余额不足都可能来自过期数据，失败后刷新列表与余额
       void queryClient.invalidateQueries({ queryKey: ["points"] });
+      // 未设置/密码错误/锁定后，密码状态（含 locked/lockedUntil）可能已变化
+      if (isPaymentPasswordError(error)) {
+        void passwordStatusQuery.refetch();
+      }
     },
   });
 
   const balance = accountQuery.data?.balance ?? 0;
+
+  const openRedeemSheet = (product: PointsProductView) => {
+    setFeedback(null);
+    setPin("");
+    redeemMutation.reset();
+    setConfirming(product);
+  };
+
+  const closeRedeemSheet = () => {
+    redeemMutation.reset();
+    setPin("");
+    setConfirming(null);
+  };
 
   return (
     <div className="px-3 pb-28 pt-4">
@@ -233,10 +344,7 @@ export default function Points() {
                     <button
                       type="button"
                       disabled={!token || soldOut}
-                      onClick={() => {
-                        setFeedback(null);
-                        setConfirming(product);
-                      }}
+                      onClick={() => openRedeemSheet(product)}
                       className="mt-2 w-full rounded-full bg-brand-gradient py-1.5 text-[11px] font-semibold text-white disabled:opacity-40"
                     >
                       {soldOut ? "已兑完" : token ? "立即兑换" : "登录后兑换"}
@@ -303,11 +411,17 @@ export default function Points() {
               ? redeemMutation.error.message
               : null
           }
-          onCancel={() => {
-            redeemMutation.reset();
-            setConfirming(null);
+          pin={pin}
+          onPinChange={setPin}
+          paymentStatus={passwordStatusQuery.data}
+          paymentStatusLoading={passwordStatusQuery.isLoading}
+          paymentStatusError={passwordStatusQuery.isError}
+          onRetryPaymentStatus={() => void passwordStatusQuery.refetch()}
+          onCancel={closeRedeemSheet}
+          onConfirm={() => {
+            if (!isValidPaymentPassword(pin)) return;
+            redeemMutation.mutate({ id: confirming.id, pin });
           }}
-          onConfirm={() => redeemMutation.mutate(confirming.id)}
         />
       ) : null}
     </div>

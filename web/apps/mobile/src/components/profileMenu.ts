@@ -28,6 +28,7 @@ export const PROFILE_MENU: readonly ProfileMenuEntry[] = [
   },
   { label: "申请成为商户", to: "/merchant-apply" },
   { label: "帮助与客服", to: "/help" },
+  { label: "支付密码", to: "/payment-password" },
   { label: "设置", to: "/settings" },
 ];
 
