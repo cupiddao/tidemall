@@ -20,6 +20,7 @@ export interface ProfileMenuEntry {
 export const PROFILE_MENU: readonly ProfileMenuEntry[] = [
   { label: "我的订单", to: "/orders" },
   { label: "优惠券", to: "/coupons" },
+  { label: "邀请好友", to: "/invite" },
   {
     label: "收货地址",
     to: null,

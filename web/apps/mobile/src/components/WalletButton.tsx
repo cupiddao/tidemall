@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useAccount, useConnect, useSignMessage } from "wagmi";
-import { shortenAddress } from "@tidemall/shared";
+import { ApiError, shortenAddress } from "@tidemall/shared";
 import { api, saveSession, type Session } from "../lib/api";
+import { normalizeInviteCode } from "../lib/referral";
 import { useSessionToken } from "../lib/session";
 import { useSignOut } from "./useSignOut";
 
@@ -12,6 +13,10 @@ interface NonceResponse {
 }
 
 function describeLoginError(cause: unknown): string {
+  // 422 INVITE_CODE_INVALID 的 message（如「邀请码无效」）由后端给出，原样展示。
+  if (cause instanceof ApiError && cause.code === "INVITE_CODE_INVALID") {
+    return cause.message || "邀请码无效";
+  }
   const message = cause instanceof Error ? cause.message : "";
   if (/user rejected|user denied|rejected the request/i.test(message)) return "你取消了签名，可重新连接";
   if (/insufficient funds/i.test(message)) return "钱包余额不足，无法完成签名";
@@ -20,7 +25,14 @@ function describeLoginError(cause: unknown): string {
   return message || "登录失败，请重试";
 }
 
-export function WalletButton({ compact = false }: { compact?: boolean }) {
+export function WalletButton({
+  compact = false,
+  inviteCode,
+}: {
+  compact?: boolean;
+  /** 可选邀请码，仅首次通过钱包登录自动注册时生效；老用户会被后端忽略。 */
+  inviteCode?: string;
+}) {
   const { address, isConnected, chainId } = useAccount();
   const { connectors, connectAsync } = useConnect();
   const { signMessageAsync } = useSignMessage();
@@ -43,12 +55,14 @@ export function WalletButton({ compact = false }: { compact?: boolean }) {
       if (!account) throw new Error("钱包未返回地址");
       const nonce = await api.post<NonceResponse>("/auth/nonce", { address: account, chainId: chainId ?? 56 });
       const signature = await signMessageAsync({ message: nonce.message });
+      const normalizedInviteCode = normalizeInviteCode(inviteCode ?? "");
       const session = await api.post<Session>("/auth/verify", {
         address: account,
         chainId: chainId ?? 56,
         signature,
         nonce: nonce.nonce,
         deviceId: "web",
+        ...(normalizedInviteCode ? { inviteCode: normalizedInviteCode } : {}),
       });
       saveSession(session);
     } catch (cause) {

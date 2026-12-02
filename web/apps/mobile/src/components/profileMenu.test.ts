@@ -18,6 +18,7 @@ describe("profile menu", () => {
     expect(enabled.map((entry) => entry.label)).toEqual([
       "我的订单",
       "优惠券",
+      "邀请好友",
       "申请成为商户",
       "帮助与客服",
       "支付密码",

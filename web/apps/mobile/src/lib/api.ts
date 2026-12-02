@@ -1,4 +1,5 @@
 import { createApiClient } from "@tidemall/shared";
+import { normalizeInviteCode } from "./referral";
 import { clearStoredSession, getAccessToken, getRefreshToken, persistSession } from "./session";
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/app/v1";
@@ -69,11 +70,21 @@ export function loginWithPassword(username: string, password: string): Promise<S
   return api.post<Session>("/auth/login", { username, password, deviceId: "web" });
 }
 
-/** POST /auth/register — 账号密码注册（匿名接口）。调用方负责 `saveSession`。 */
-export function registerAccount(username: string, password: string, nickname?: string): Promise<Session> {
+/**
+ * POST /auth/register — 账号密码注册（匿名接口）。调用方负责 `saveSession`。
+ * `inviteCode` 为可选的邀请人邀请码：归一化后非空才随请求发送，后端据此绑定上级。
+ */
+export function registerAccount(
+  username: string,
+  password: string,
+  nickname?: string,
+  inviteCode?: string,
+): Promise<Session> {
   const body: Record<string, string> = { username, password, deviceId: "web" };
   const trimmedNickname = nickname?.trim();
   if (trimmedNickname) body.nickname = trimmedNickname;
+  const normalizedInviteCode = normalizeInviteCode(inviteCode ?? "");
+  if (normalizedInviteCode) body.inviteCode = normalizedInviteCode;
   return api.post<Session>("/auth/register", body);
 }
 

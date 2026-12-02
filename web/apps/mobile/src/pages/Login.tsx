@@ -5,11 +5,14 @@ import { ApiError } from "@tidemall/shared";
 import { APP_ROUTES } from "../components/appRoutes";
 import { WalletButton } from "../components/WalletButton";
 import { loginWithPassword, registerAccount, saveSession } from "../lib/api";
+import { isValidInviteCodeFormat, normalizeInviteCode } from "../lib/referral";
 import { useSessionToken } from "../lib/session";
 
 type Tab = "wallet" | "login" | "register";
 
 const USERNAME_HINT = "4-64 位，字母或数字开头，可含字母、数字、. _ @ -";
+
+const INVITE_CODE_HINT = "邀请码为 4-16 位字母或数字，不填则视为无邀请人。";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-black/10 bg-[var(--bg-page)] px-3 py-2.5 text-sm text-[var(--text-1)] outline-none placeholder:text-[var(--text-3)] focus:border-brand/60";
@@ -27,9 +30,15 @@ export default function Login() {
   const location = useLocation();
   const token = useSessionToken();
 
-  const state = location.state as { from?: string } | null;
+  const state = location.state as { from?: string; invite?: string } | null;
   const returnTo = state?.from && state.from.startsWith("/") ? state.from : APP_ROUTES.me;
 
+  // 邀请链接 `/login?invite=CODE` 预填邀请码（兼容通过 state.invite 跳转），
+  // 初始化后立即转大写，与后端归一化规则保持一致。
+  const [inviteCode, setInviteCode] = useState(() => {
+    const fromQuery = new URLSearchParams(location.search).get("invite");
+    return normalizeInviteCode(fromQuery ?? state?.invite ?? "");
+  });
   const [tab, setTab] = useState<Tab>("login");
   const [nickname, setNickname] = useState("");
   const [username, setUsername] = useState("");
@@ -60,6 +69,10 @@ export default function Login() {
         setError("两次输入的密码不一致");
         return;
       }
+      if (!isValidInviteCodeFormat(inviteCode)) {
+        setError("邀请码格式不正确，请输入 4-16 位字母或数字");
+        return;
+      }
     }
 
     setPending(true);
@@ -67,7 +80,7 @@ export default function Login() {
     try {
       const session =
         tab === "register"
-          ? await registerAccount(account, password, nickname)
+          ? await registerAccount(account, password, nickname, inviteCode)
           : await loginWithPassword(account, password);
       saveSession(session);
       navigate(returnTo, { replace: true });
@@ -136,8 +149,25 @@ export default function Login() {
           <p className="mt-2 text-[11px] leading-5 text-[var(--text-2)]">
             连接钱包并签名即可登录，只做身份验证，不发起链上交易、不消耗 Gas。已注册的账号也可在「账号密码」Tab 登录。
           </p>
+          <label className="mt-4 block text-xs text-[var(--text-2)]">
+            邀请码（选填）
+            <input
+              type="text"
+              value={inviteCode}
+              onChange={(event) => setInviteCode(event.target.value.toUpperCase())}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={16}
+              placeholder="填写邀请人邀请码，可不填"
+              className={inputClass}
+            />
+          </label>
+          <p className="mt-1 text-[10px] leading-4 text-[var(--text-3)]">
+            首次通过钱包登录会自动注册，填写邀请码可绑定邀请人。
+          </p>
           <div className="mt-4 flex justify-center">
-            <WalletButton />
+            <WalletButton inviteCode={inviteCode} />
           </div>
           {token ? (
             <p role="status" className="mt-4 text-center text-[11px] text-[var(--text-2)]">
@@ -176,6 +206,26 @@ export default function Login() {
                 className={inputClass}
               />
             </label>
+          ) : null}
+
+          {tab === "register" ? (
+            <>
+              <label className="mt-4 block text-xs text-[var(--text-2)]">
+                邀请码（选填）
+                <input
+                  type="text"
+                  value={inviteCode}
+                  onChange={(event) => setInviteCode(event.target.value.toUpperCase())}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={16}
+                  placeholder="填写邀请人邀请码，可不填"
+                  className={inputClass}
+                />
+              </label>
+              <p className="mt-1 text-[10px] leading-4 text-[var(--text-3)]">{INVITE_CODE_HINT}</p>
+            </>
           ) : null}
 
           <label className="mt-4 block text-xs text-[var(--text-2)]">

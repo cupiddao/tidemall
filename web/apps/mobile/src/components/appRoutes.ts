@@ -14,6 +14,7 @@ export const APP_ROUTES = {
   product: "/product/:spuId",
   checkout: "/checkout",
   coupons: "/coupons",
+  invite: "/invite",
   orders: "/orders",
   orderDetail: "/orders/:orderNo",
   pay: "/pay/:orderNo",
