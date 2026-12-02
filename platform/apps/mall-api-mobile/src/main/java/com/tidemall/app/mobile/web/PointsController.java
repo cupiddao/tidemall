@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -47,6 +48,13 @@ public class PointsController {
     }
 
     public record RedeemRequest(@Min(1) @Max(99) Integer quantity, @NotBlank String paymentPassword) {
+    }
+
+    @GetMapping("/team/redemptions")
+    public ApiResponse<PointsApi.TeamRedemptionsView> teamRedemptions(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.ok(pointsApi.teamRedemptions(CurrentUser.requireId(), page, size));
     }
 
     @GetMapping("/redemptions")

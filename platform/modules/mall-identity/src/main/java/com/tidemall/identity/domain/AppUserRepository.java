@@ -23,5 +23,7 @@ public interface AppUserRepository {
 
     List<AppUser> search(String keywordPattern, Pageable pageable);
 
+    List<UUID> findTeamMemberIds(UUID userId);
+
     AppUser save(AppUser user);
 }

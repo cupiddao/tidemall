@@ -5,6 +5,7 @@ import com.tidemall.common.core.PageResult;
 import com.tidemall.common.core.CommonErrorCode;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.PaymentPasswordApi;
+import com.tidemall.identity.api.ReferralApi;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
@@ -47,11 +48,12 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsRedemptionSearchRepository redemptionSearch;
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
+    private final ReferralApi referralApi;
 
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
                          PointsRedemptionSearchRepository redemptionSearch, UserApi userApi,
-                         PaymentPasswordApi paymentPasswordApi) {
+                         PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi) {
         this.accounts = accounts;
         this.ledgers = ledgers;
         this.products = products;
@@ -59,6 +61,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         this.redemptionSearch = redemptionSearch;
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
+        this.referralApi = referralApi;
     }
 
     @Override
@@ -123,6 +126,36 @@ public class PointsService implements PointsApi, PointsAdminApi {
         ledgers.save(PointsLedger.redeem(userId, cost, account.getBalance(),
                 redemption.getId(), "兑换 " + product.getTitle() + " ×" + quantity));
         return toRedemptionView(redemption);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TeamRedemptionsView teamRedemptions(UUID userId, int page, int size) {
+        requireUser(userId);
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        List<UUID> members = referralApi.teamMemberIds(userId);
+        if (members == null || members.isEmpty()) {
+            return new TeamRedemptionsView(0, List.of(), safePage, safeSize, 0);
+        }
+        Page<PointsRedemption> found = redemptionSearch.search(
+                RedemptionQuery.of(null, null, null, null, members),
+                PageRequest.of(safePage - 1, safeSize));
+        List<UUID> rowUserIds = found.getContent().stream().map(PointsRedemption::getUserId).distinct().toList();
+        Map<UUID, AuthApi.UserView> usersById = userApi.findByIds(rowUserIds);
+        Map<UUID, String> loginNames = userApi.findLoginNames(rowUserIds);
+        List<TeamRedemptionView> items = found.getContent().stream()
+                .map(redemption -> {
+                    AuthApi.UserView member = usersById.get(redemption.getUserId());
+                    return new TeamRedemptionView(redemption.getId(), redemption.getUserId(),
+                            member == null ? null : member.wallet(),
+                            loginNames.get(redemption.getUserId()),
+                            member == null ? null : member.nickname(),
+                            redemption.getProductTitle(), redemption.getPointsCost(),
+                            redemption.getQuantity(), redemption.getStatus().name(), redemption.getCreatedAt());
+                })
+                .toList();
+        return new TeamRedemptionsView(members.size(), items, safePage, safeSize, found.getTotalElements());
     }
 
     @Override

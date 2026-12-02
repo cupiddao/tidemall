@@ -11,6 +11,9 @@ public interface ReferralApi {
 
     ReferralView referral(UUID userId);
 
+    /** 团队（多级下级）用户 ID 集合，不含自己。 */
+    List<UUID> teamMemberIds(UUID userId);
+
     record ReferralView(String inviteCode, long invitedCount, List<InviteeView> invitees) {
     }
 

@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/points/team/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["teamRedemptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/points/redemptions": {
         parameters: {
             query?: never;
@@ -1069,6 +1085,40 @@ export interface components {
             status?: string;
             /** Format: int32 */
             available?: number;
+        };
+        ApiResponseTeamRedemptionsView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["TeamRedemptionsView"];
+            traceId?: string;
+        };
+        TeamRedemptionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            wallet?: string;
+            loginName?: string;
+            nickname?: string;
+            productTitle?: string;
+            /** Format: int64 */
+            pointsCost?: number;
+            /** Format: int32 */
+            quantity?: number;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        TeamRedemptionsView: {
+            /** Format: int64 */
+            teamSize?: number;
+            items?: components["schemas"]["TeamRedemptionView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         ApiResponseListRedemptionView: {
             code?: string;
@@ -1984,6 +2034,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseProductDetail"];
+                };
+            };
+        };
+    };
+    teamRedemptions: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeamRedemptionsView"];
                 };
             };
         };

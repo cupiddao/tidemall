@@ -36,4 +36,16 @@ public interface JpaAppUserRepository extends JpaRepository<AppUser, UUID>, AppU
     @Query("select u from AppUser u where lower(coalesce(u.primaryWallet, '')) like :keyword "
             + "or lower(coalesce(u.nickname, '')) like :keyword")
     List<AppUser> search(@Param("keyword") String keywordPattern, Pageable pageable);
+
+    @Override
+    @Query(value = """
+            with recursive team as (
+                select id from identity.app_user where referrer_id = :userId
+                union all
+                select u.id from identity.app_user u
+                join team t on u.referrer_id = t.id
+            )
+            select id from team
+            """, nativeQuery = true)
+    List<UUID> findTeamMemberIds(@Param("userId") UUID userId);
 }

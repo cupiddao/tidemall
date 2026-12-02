@@ -31,6 +31,8 @@ class ReferralServiceTest {
 
     private ReferralService service;
 
+    private final UUID userId = UUID.randomUUID();
+
     @BeforeEach
     void setUp() {
         service = new ReferralService(users);
@@ -65,6 +67,14 @@ class ReferralServiceTest {
 
         assertThat(user.getReferrerId()).isNull();
         verify(users, never()).findByInviteCode(any());
+    }
+
+    @Test
+    void teamMemberIdsDelegatesToRecursiveQuery() {
+        List<UUID> members = List.of(UUID.randomUUID(), UUID.randomUUID());
+        when(users.findTeamMemberIds(userId)).thenReturn(members);
+
+        assertThat(service.teamMemberIds(userId)).containsExactlyElementsOf(members);
     }
 
     @Test

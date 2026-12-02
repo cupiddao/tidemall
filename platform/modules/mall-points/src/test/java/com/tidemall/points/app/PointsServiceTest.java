@@ -3,6 +3,7 @@ package com.tidemall.points.app;
 import com.tidemall.common.core.BizException;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.PaymentPasswordApi;
+import com.tidemall.identity.api.ReferralApi;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
@@ -63,6 +64,8 @@ class PointsServiceTest {
     private UserApi userApi;
     @Mock
     private PaymentPasswordApi paymentPasswordApi;
+    @Mock
+    private ReferralApi referralApi;
 
     private PointsService service;
     private final UUID userId = UUID.randomUUID();
@@ -70,7 +73,7 @@ class PointsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, userApi, paymentPasswordApi);
+        service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, userApi, paymentPasswordApi, referralApi);
     }
 
     @Test
@@ -287,6 +290,44 @@ class PointsServiceTest {
                 "封面", null, null, null, 100, 10, 1, 0)))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+    }
+
+    @Test
+    void teamRedemptionsReturnsEmptyWhenNoTeamMembers() {
+        when(referralApi.teamMemberIds(userId)).thenReturn(List.of());
+
+        PointsApi.TeamRedemptionsView view = service.teamRedemptions(userId, 1, 10);
+
+        assertThat(view.teamSize()).isZero();
+        assertThat(view.items()).isEmpty();
+        assertThat(view.total()).isZero();
+        verify(redemptionSearch, never()).search(any(), any());
+    }
+
+    @Test
+    void teamRedemptionsMapsMemberIdentityAndProduct() {
+        UUID memberId = UUID.randomUUID();
+        PointsProduct product = PointsProduct.create("团队商品", null, "/icons/icon.svg", 80, 10, 5, 0);
+        PointsRedemption redemption = PointsRedemption.complete(memberId, product, 2);
+        when(referralApi.teamMemberIds(userId)).thenReturn(List.of(memberId));
+        when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(memberId))),
+                eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
+        when(userApi.findByIds(List.of(memberId))).thenReturn(Map.of(memberId,
+                new com.tidemall.identity.api.AuthApi.UserView(memberId, null, "团队成员", null, List.of("BUYER"))));
+        when(userApi.findLoginNames(List.of(memberId))).thenReturn(Map.of(memberId, "member.demo"));
+
+        PointsApi.TeamRedemptionsView view = service.teamRedemptions(userId, 1, 10);
+
+        assertThat(view.teamSize()).isEqualTo(1);
+        assertThat(view.total()).isEqualTo(1);
+        assertThat(view.items()).hasSize(1);
+        var item = view.items().get(0);
+        assertThat(item.userId()).isEqualTo(memberId);
+        assertThat(item.loginName()).isEqualTo("member.demo");
+        assertThat(item.nickname()).isEqualTo("团队成员");
+        assertThat(item.productTitle()).isEqualTo("团队商品");
+        assertThat(item.quantity()).isEqualTo(2);
+        assertThat(item.pointsCost()).isEqualTo(160);
     }
 
     @Test

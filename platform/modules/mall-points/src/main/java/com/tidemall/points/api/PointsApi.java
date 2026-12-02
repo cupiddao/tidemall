@@ -14,6 +14,8 @@ public interface PointsApi {
 
     List<RedemptionView> myRedemptions(UUID userId);
 
+    TeamRedemptionsView teamRedemptions(UUID userId, int page, int size);
+
     record AccountView(UUID userId,
                        long balance,
                        long earnedTotal,
@@ -32,6 +34,25 @@ public interface PointsApi {
                        int sort,
                        Instant createdAt,
                        int redeemedByMe) {
+    }
+
+    record TeamRedemptionView(UUID id,
+                              UUID userId,
+                              String wallet,
+                              String loginName,
+                              String nickname,
+                              String productTitle,
+                              long pointsCost,
+                              int quantity,
+                              String status,
+                              Instant createdAt) {
+    }
+
+    record TeamRedemptionsView(long teamSize,
+                               List<TeamRedemptionView> items,
+                               int page,
+                               int size,
+                               long total) {
     }
 
     record RedemptionView(UUID id,

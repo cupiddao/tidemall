@@ -40,6 +40,15 @@ public class ReferralService implements ReferralApi {
 
     @Override
     @Transactional(readOnly = true)
+    public List<UUID> teamMemberIds(UUID userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        return users.findTeamMemberIds(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public ReferralView referral(UUID userId) {
         AppUser user = users.findById(userId)
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "user not found"));
