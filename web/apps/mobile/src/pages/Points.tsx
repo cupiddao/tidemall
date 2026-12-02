@@ -39,6 +39,9 @@ function RedeemSheet({
   error,
   pin,
   onPinChange,
+  quantity,
+  maxQuantity,
+  onQuantityChange,
   paymentStatus,
   paymentStatusLoading,
   paymentStatusError,
@@ -52,6 +55,9 @@ function RedeemSheet({
   error: string | null;
   pin: string;
   onPinChange: (next: string) => void;
+  quantity: number;
+  maxQuantity: number;
+  onQuantityChange: (next: number) => void;
   paymentStatus: PaymentPasswordStatus | undefined;
   paymentStatusLoading: boolean;
   paymentStatusError: boolean;
@@ -59,11 +65,12 @@ function RedeemSheet({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const after = balance - product.pointsPrice;
+  const totalPoints = product.pointsPrice * quantity;
+  const after = balance - totalPoints;
   const passwordSet = paymentStatus?.set === true;
   const passwordMissing = paymentStatus?.set === false;
   const pinReady = isValidPaymentPassword(pin);
-  const canConfirm = passwordSet && pinReady && !pending;
+  const canConfirm = passwordSet && pinReady && !pending && maxQuantity > 0;
 
   return (
     <div className="fixed inset-0 z-40 flex items-end bg-black/40" onClick={onCancel}>
@@ -82,14 +89,47 @@ function RedeemSheet({
             <p className="text-sm font-medium">{product.title}</p>
             <p className="mt-1 text-[11px] text-[var(--text-3)]">{product.subtitle ?? "积分好物"}</p>
           </div>
-          <p className="font-num text-sm font-bold text-price">
-            {formatPoints(product.pointsPrice)} 积分
-          </p>
+          <div className="text-right">
+            <p className="font-num text-sm font-bold text-price">{formatPoints(product.pointsPrice)} 积分/份</p>
+            <p className="mt-0.5 text-[10px] text-[var(--text-3)]">每人限兑 {product.perUserLimit} 份</p>
+          </div>
         </div>
-        <dl className="mt-4 space-y-1 rounded-xl bg-[var(--bg-muted,#f7f7f9)] p-3 text-[11px] text-[var(--text-2)]">
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-[var(--bg-muted,#f7f7f9)] px-3 py-2">
+          <span className="text-[11px] text-[var(--text-2)]">
+            兑换数量（剩余可兑 {Math.max(maxQuantity, 0)} 份）
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="减少数量"
+              disabled={quantity <= 1}
+              onClick={() => onQuantityChange(quantity - 1)}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-white text-base leading-none text-[var(--text-2)] disabled:opacity-40"
+            >
+              −
+            </button>
+            <span className="font-num w-6 text-center text-sm font-semibold">{quantity}</span>
+            <button
+              type="button"
+              aria-label="增加数量"
+              disabled={quantity >= maxQuantity}
+              onClick={() => onQuantityChange(quantity + 1)}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-white text-base leading-none text-[var(--text-2)] disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <dl className="mt-3 space-y-1 rounded-xl bg-[var(--bg-muted,#f7f7f9)] p-3 text-[11px] text-[var(--text-2)]">
           <div className="flex justify-between">
             <dt>当前积分</dt>
             <dd className="font-num">{formatPoints(balance)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>合计消耗</dt>
+            <dd className="font-num text-price">
+              {formatPoints(totalPoints)}（{quantity} 份）
+            </dd>
           </div>
           <div className="flex justify-between">
             <dt>兑换后剩余</dt>
@@ -177,6 +217,7 @@ export default function Points() {
   const [confirming, setConfirming] = useState<PointsProductView | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [quantity, setQuantity] = useState(1);
 
   const accountQuery = useQuery({
     queryKey: ["points", "account"],
@@ -195,11 +236,14 @@ export default function Points() {
     enabled: Boolean(token),
   });
   const redeemMutation = useMutation({
-    mutationFn: (vars: { id: string; pin: string }) => redeemPointsProduct(vars.id, vars.pin),
+    mutationFn: (vars: { id: string; quantity: number; pin: string }) =>
+      redeemPointsProduct(vars.id, vars.quantity, vars.pin),
     onSuccess: (redemption) => {
       setPin("");
       setConfirming(null);
-      setFeedback(`已兑换「${redemption.productTitle}」，扣除 ${formatPoints(redemption.pointsCost)} 积分`);
+      setFeedback(
+        `已兑换「${redemption.productTitle}」×${redemption.quantity}，扣除 ${formatPoints(redemption.pointsCost)} 积分`,
+      );
       void queryClient.invalidateQueries({ queryKey: ["points"] });
     },
     onError: (error) => {
@@ -219,6 +263,7 @@ export default function Points() {
   const openRedeemSheet = (product: PointsProductView) => {
     setFeedback(null);
     setPin("");
+    setQuantity(1);
     redeemMutation.reset();
     setConfirming(product);
   };
@@ -226,6 +271,7 @@ export default function Points() {
   const closeRedeemSheet = () => {
     redeemMutation.reset();
     setPin("");
+    setQuantity(1);
     setConfirming(null);
   };
 
@@ -339,7 +385,7 @@ export default function Points() {
                       />
                     </div>
                     <p className="mt-1 text-[10px] text-[var(--text-3)]">
-                      已兑 {product.exchanged}/{product.stock}
+                      已兑 {product.exchanged}/{product.stock} · 每人限 {product.perUserLimit} 份
                     </p>
                     <button
                       type="button"
@@ -413,6 +459,12 @@ export default function Points() {
           }
           pin={pin}
           onPinChange={setPin}
+          quantity={quantity}
+          maxQuantity={Math.min(
+            Math.max(confirming.stock - confirming.exchanged, 0),
+            Math.max(confirming.perUserLimit - confirming.redeemedByMe, 0),
+          )}
+          onQuantityChange={setQuantity}
           paymentStatus={passwordStatusQuery.data}
           paymentStatusLoading={passwordStatusQuery.isLoading}
           paymentStatusError={passwordStatusQuery.isError}
@@ -420,7 +472,7 @@ export default function Points() {
           onCancel={closeRedeemSheet}
           onConfirm={() => {
             if (!isValidPaymentPassword(pin)) return;
-            redeemMutation.mutate({ id: confirming.id, pin });
+            redeemMutation.mutate({ id: confirming.id, quantity, pin });
           }}
         />
       ) : null}

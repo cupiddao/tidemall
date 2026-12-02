@@ -19,6 +19,8 @@ export interface PointsProductView {
   status: string;
   sort: number;
   createdAt: string;
+  /** 当前登录用户（匿名时为 0）在该商品上已兑换的份数。 */
+  redeemedByMe: number;
 }
 
 export interface PointsRedemptionView {
@@ -42,9 +44,11 @@ export function fetchPointsProducts(): Promise<PointsProductView[]> {
 /** POST /points/products/{productId}:redeem — 兑换 1 份，消费前校验支付密码。 */
 export function redeemPointsProduct(
   productId: string,
+  quantity: number,
   paymentPassword: string,
 ): Promise<PointsRedemptionView> {
   return api.post<PointsRedemptionView>(`/points/products/${productId}:redeem`, {
+    quantity,
     paymentPassword,
   });
 }
