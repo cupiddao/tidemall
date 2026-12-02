@@ -19,6 +19,9 @@ import java.util.UUID;
 public interface JpaCredentialRepository extends JpaRepository<Credential, UUID>, CredentialRepository {
 
     @Override
+    Optional<Credential> findById(UUID userId);
+
+    @Override
     Optional<Credential> findByLoginName(String loginName);
 
     @Override

@@ -64,7 +64,7 @@ class WalletAuthServiceTest {
     void rotatesTokenAndInheritsDeviceWhenRequestDoesNotSpecifyOne() {
         AppUser user = AppUser.create(WALLET);
         RefreshToken stored = activeToken(user.getId(), "device-a");
-        TokenResponse issued = new TokenResponse("access-token", "refresh-token", 900L, view(user));
+        TokenResponse issued = new TokenResponse("access-token", "refresh-token", 900L, view(user), false);
         when(refreshTokens.findByTokenHash(any(byte[].class))).thenReturn(Optional.of(stored));
         when(refreshTokens.revokeIfActive(eq(stored.getId()), any(Instant.class))).thenReturn(true);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
@@ -86,7 +86,7 @@ class WalletAuthServiceTest {
         when(refreshTokens.revokeIfActive(eq(stored.getId()), any(Instant.class))).thenReturn(true);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
         when(tokenIssuer.issue(any(AppUser.class), eq("device-b")))
-                .thenReturn(new TokenResponse("access", "refresh", 900L, view(user)));
+                .thenReturn(new TokenResponse("access", "refresh", 900L, view(user), false));
 
         service.refresh("raw-refresh-token", "device-b");
 

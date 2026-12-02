@@ -32,7 +32,8 @@ public interface AuthApi {
             String deviceId) {
     }
 
-    record TokenResponse(String accessToken, String refreshToken, long expiresInSeconds, UserView user) {
+    record TokenResponse(String accessToken, String refreshToken, long expiresInSeconds,
+                         UserView user, boolean mustChangePassword) {
     }
 
     record UserView(UUID id, String wallet, String nickname, String avatarUrl, List<String> roles) {

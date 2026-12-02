@@ -1,11 +1,13 @@
 package com.tidemall.app.mobile.web;
 
+import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.PasswordAuthApi;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,6 +49,13 @@ public class AuthController {
     public ApiResponse<AuthApi.TokenResponse> login(
             @Valid @RequestBody PasswordAuthApi.PasswordLoginRequest request) {
         return ApiResponse.ok(passwordAuthApi.login(request));
+    }
+
+    @PutMapping("/password")
+    public ApiResponse<Void> changePassword(
+            @Valid @RequestBody PasswordAuthApi.ChangePasswordCommand command) {
+        passwordAuthApi.changePassword(CurrentUser.requireId(), command);
+        return ApiResponse.ok(null);
     }
 
     @PostMapping("/logout")

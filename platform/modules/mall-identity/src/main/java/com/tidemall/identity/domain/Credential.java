@@ -36,6 +36,9 @@ public class Credential extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
     protected Credential() {
     }
 
@@ -66,6 +69,29 @@ public class Credential extends BaseEntity {
         this.failedAttempts = 0;
         this.lockedUntil = null;
         this.lastLoginAt = now;
+    }
+
+    /** 管理员重置密码 / 强制改密：写入新哈希并要求下次登录修改。 */
+    public void resetPassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.failedAttempts = 0;
+        this.lockedUntil = null;
+        this.mustChangePassword = true;
+    }
+
+    public void requirePasswordChange() {
+        this.mustChangePassword = true;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.failedAttempts = 0;
+        this.lockedUntil = null;
+        this.mustChangePassword = false;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
     }
 
     public UUID getUserId() {

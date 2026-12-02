@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class PasswordAuthService implements PasswordAuthApi {
@@ -80,6 +81,27 @@ public class PasswordAuthService implements PasswordAuthApi {
         AppUser user = users.findById(credential.getUserId())
                 .orElseThrow(() -> new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误"));
         return tokenIssuer.issue(user, request.deviceId());
+    }
+
+    @Override
+    @Transactional(noRollbackFor = BizException.class)
+    public void changePassword(UUID userId, ChangePasswordCommand command) {
+        if (userId == null) {
+            throw new BizException(AuthErrorCode.USER_NOT_FOUND, "user not found");
+        }
+        Instant now = Instant.now();
+        Credential credential = credentials.findByIdForUpdate(userId)
+                .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该账号未设置登录密码"));
+        if (credential.isLocked(now)) {
+            throw new BizException(AuthErrorCode.ACCOUNT_LOCKED, "登录失败次数过多，请 15 分钟后再试");
+        }
+        if (!hasher.matches(command.oldPassword(), credential.getPasswordHash())) {
+            credential.recordFailure(now);
+            credentials.save(credential);
+            throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "原密码错误");
+        }
+        credential.changePassword(hasher.hash(command.newPassword()));
+        credentials.save(credential);
     }
 
     private static String normalize(String username) {

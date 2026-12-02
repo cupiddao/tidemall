@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/points/products/{productId}:redeem": {
         parameters: {
             query?: never;
@@ -625,6 +641,10 @@ export interface components {
         SelectRequest: {
             selected?: boolean;
         };
+        ChangePasswordCommand: {
+            oldPassword?: string;
+            newPassword?: string;
+        };
         RedeemRequest: {
             /** Format: int32 */
             quantity?: number;
@@ -928,6 +948,7 @@ export interface components {
             /** Format: int64 */
             expiresInSeconds?: number;
             user?: components["schemas"]["UserView"];
+            mustChangePassword?: boolean;
         };
         UserView: {
             /** Format: uuid */
@@ -1498,6 +1519,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseCartView"];
+                };
+            };
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };

@@ -9,6 +9,8 @@ import java.util.UUID;
 
 public interface CredentialRepository {
 
+    Optional<Credential> findById(UUID userId);
+
     Optional<Credential> findByLoginName(String loginName);
 
     Optional<Credential> findByIdForUpdate(UUID userId);

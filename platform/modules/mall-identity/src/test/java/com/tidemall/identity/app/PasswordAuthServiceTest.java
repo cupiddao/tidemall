@@ -157,6 +157,39 @@ class PasswordAuthServiceTest {
     }
 
     @Test
+    void changePasswordVerifiesOldPasswordAndClearsForcedFlag() {
+        UUID userId = UUID.randomUUID();
+        Credential credential = Credential.register(userId, "alice", "$2a$10$old");
+        credential.requirePasswordChange();
+        when(credentials.findByIdForUpdate(userId)).thenReturn(Optional.of(credential));
+        when(hasher.matches("secret123", "$2a$10$old")).thenReturn(true);
+        when(hasher.hash("newSecret1")).thenReturn("$2a$10$new");
+        when(credentials.save(any(Credential.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.changePassword(userId, new PasswordAuthApi.ChangePasswordCommand("secret123", "newSecret1"));
+
+        assertThat(credential.getPasswordHash()).isEqualTo("$2a$10$new");
+        assertThat(credential.isMustChangePassword()).isFalse();
+        verify(credentials).save(credential);
+    }
+
+    @Test
+    void changePasswordRejectsWrongOldPassword() {
+        UUID userId = UUID.randomUUID();
+        Credential credential = Credential.register(userId, "alice", "$2a$10$old");
+        when(credentials.findByIdForUpdate(userId)).thenReturn(Optional.of(credential));
+        when(hasher.matches("wrong-old", "$2a$10$old")).thenReturn(false);
+        when(credentials.save(any(Credential.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThatThrownBy(() -> service.changePassword(userId,
+                new PasswordAuthApi.ChangePasswordCommand("wrong-old", "newSecret1")))
+                .isInstanceOfSatisfying(BizException.class,
+                        ex -> assertThat(ex.errorCode()).isEqualTo(AuthErrorCode.INVALID_CREDENTIALS));
+        assertThat(credential.getPasswordHash()).isEqualTo("$2a$10$old");
+        assertThat(credential.getFailedAttempts()).isEqualTo(1);
+    }
+
+    @Test
     void unknownAccountBurnsTimeAndRejects() {
         when(credentials.findByLoginName("ghost")).thenReturn(Optional.empty());
 
@@ -171,6 +204,6 @@ class PasswordAuthServiceTest {
 
     private static AuthApi.TokenResponse response(AppUser user) {
         return new AuthApi.TokenResponse("access", "refresh", 900L,
-                new AuthApi.UserView(user.getId(), null, user.getNickname(), null, List.of("BUYER")));
+                new AuthApi.UserView(user.getId(), null, user.getNickname(), null, List.of("BUYER")), false);
     }
 }

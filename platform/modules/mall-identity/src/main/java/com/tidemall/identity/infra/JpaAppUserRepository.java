@@ -38,6 +38,10 @@ public interface JpaAppUserRepository extends JpaRepository<AppUser, UUID>, AppU
     List<AppUser> search(@Param("keyword") String keywordPattern, Pageable pageable);
 
     @Override
+    @Query("select distinct u from AppUser u join u.roles r where r in :roles order by u.createdAt desc")
+    List<AppUser> findByRoleIn(@Param("roles") Collection<String> roles);
+
+    @Override
     @Query(value = """
             with recursive team as (
                 select id from identity.app_user where referrer_id = :userId

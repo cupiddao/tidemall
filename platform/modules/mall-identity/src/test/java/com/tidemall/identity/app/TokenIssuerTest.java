@@ -5,6 +5,7 @@ import com.tidemall.common.security.JwtService;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.RefreshToken;
+import com.tidemall.identity.domain.CredentialRepository;
 import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,8 @@ class TokenIssuerTest {
 
     @Mock
     private RefreshTokenRepository refreshTokens;
+    @Mock
+    private CredentialRepository credentials;
 
     private TokenIssuer issuer;
 
@@ -42,7 +45,7 @@ class TokenIssuerTest {
     void setUp() {
         JwtProperties properties = new JwtProperties();
         properties.setRefreshTtl(Duration.ofDays(30));
-        issuer = new TokenIssuer(jwtService, properties, refreshTokens);
+        issuer = new TokenIssuer(jwtService, properties, refreshTokens, credentials);
     }
 
     @Test

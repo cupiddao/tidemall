@@ -119,6 +119,10 @@ public class AppUser {
         return status;
     }
 
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public Set<String> getRoles() {
         return Set.copyOf(roles);
     }

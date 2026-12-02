@@ -4,6 +4,7 @@ import com.tidemall.common.security.JwtProperties;
 import com.tidemall.common.security.JwtService;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.domain.AppUser;
+import com.tidemall.identity.domain.CredentialRepository;
 import com.tidemall.identity.domain.RefreshToken;
 import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.springframework.stereotype.Component;
@@ -27,12 +28,14 @@ public class TokenIssuer {
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokens;
+    private final CredentialRepository credentials;
 
     public TokenIssuer(JwtService jwtService, JwtProperties jwtProperties,
-                       RefreshTokenRepository refreshTokens) {
+                       RefreshTokenRepository refreshTokens, CredentialRepository credentials) {
         this.jwtService = jwtService;
         this.jwtProperties = jwtProperties;
         this.refreshTokens = refreshTokens;
+        this.credentials = credentials;
     }
 
     public AuthApi.TokenResponse issue(AppUser user, String deviceId) {
@@ -41,8 +44,11 @@ public class TokenIssuer {
         String rawRefreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes(32));
         refreshTokens.save(RefreshToken.issue(
                 user.getId(), sha256(rawRefreshToken), deviceId, jwtProperties.getRefreshTtl()));
+        boolean mustChangePassword = credentials.findById(user.getId())
+                .map(credential -> credential.isMustChangePassword())
+                .orElse(false);
         return new AuthApi.TokenResponse(accessToken, rawRefreshToken, jwtService.accessTtlSeconds(),
-                toView(user));
+                toView(user), mustChangePassword);
     }
 
     private static AuthApi.UserView toView(AppUser user) {

@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.UUID;
+
 /**
  * 账号密码注册与登录。与钱包签名登录（{@link AuthApi}）并列，签发同样的令牌。
  */
@@ -12,6 +14,8 @@ public interface PasswordAuthApi {
     AuthApi.TokenResponse register(RegisterRequest request);
 
     AuthApi.TokenResponse login(PasswordLoginRequest request);
+
+    void changePassword(UUID userId, ChangePasswordCommand command);
 
     record RegisterRequest(
             @NotBlank
@@ -23,6 +27,11 @@ public interface PasswordAuthApi {
             @Size(max = 40) String nickname,
             @Size(max = 16) String inviteCode,
             String deviceId) {
+    }
+
+    record ChangePasswordCommand(@NotBlank String oldPassword,
+                                 @NotBlank @Size(min = 8, max = 64, message = "密码长度需在 8-64 位之间")
+                                 String newPassword) {
     }
 
     record PasswordLoginRequest(@NotBlank String username,

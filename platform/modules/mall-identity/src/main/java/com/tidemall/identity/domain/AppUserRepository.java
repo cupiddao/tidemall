@@ -25,5 +25,7 @@ public interface AppUserRepository {
 
     List<UUID> findTeamMemberIds(UUID userId);
 
+    List<AppUser> findByRoleIn(Collection<String> roles);
+
     AppUser save(AppUser user);
 }
