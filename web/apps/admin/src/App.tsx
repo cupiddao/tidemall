@@ -80,6 +80,23 @@ import { FinancePage } from "./pages/finance/FinancePage";
 
 const { Header, Sider, Content } = Layout;
 
+function describeWalletError(cause: unknown): string {
+  const message = cause instanceof Error ? cause.message : "";
+  if (/provider not found|no provider|provider undefined|未检测到浏览器钱包/i.test(message)) {
+    return "未检测到浏览器钱包：请安装 MetaMask 等钱包插件，或用手机钱包 App 的 DApp 浏览器打开本页；也可以切换到「账号密码」登录。";
+  }
+  if (/user rejected|user denied|rejected the request/i.test(message)) return "你取消了签名，可重新登录";
+  if (/already pending/i.test(message)) return "钱包中有未完成的请求，请先在钱包内处理";
+  if (/network|fetch|timeout|failed to fetch/i.test(message)) return "网络错误，请稍后重试";
+  return message || "登录失败";
+}
+
+function hasInjectedWallet(): boolean {
+  if (typeof window === "undefined") return false;
+  const injected = (window as unknown as { ethereum?: { request?: unknown } }).ethereum;
+  return Boolean(injected && typeof injected.request === "function");
+}
+
 function LoginPanel({ onLogin }: { onLogin: () => void }) {
   const { address, isConnected, chainId } = useAccount();
   const { connectors, connectAsync } = useConnect();
@@ -95,6 +112,9 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
     try {
       let account = address;
       if (!isConnected) {
+        if (!hasInjectedWallet()) {
+          throw new Error("未检测到浏览器钱包");
+        }
         const connector = connectors[0];
         if (!connector) throw new Error("未检测到浏览器钱包");
         const result = await connectAsync({ connector });
@@ -107,7 +127,7 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
       saveSession(session);
       onLogin();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "登录失败");
+      setError(describeWalletError(cause));
     } finally {
       setBusy(false);
     }

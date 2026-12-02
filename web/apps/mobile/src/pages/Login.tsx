@@ -45,6 +45,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -130,6 +131,7 @@ export default function Login() {
             onClick={() => {
               setTab(item.key);
               setError(null);
+              setWalletError(null);
             }}
             aria-pressed={tab === item.key}
             className={`rounded-full py-2 text-xs font-medium transition-colors ${
@@ -167,8 +169,13 @@ export default function Login() {
             首次通过钱包登录会自动注册，填写邀请码可绑定邀请人。
           </p>
           <div className="mt-4 flex justify-center">
-            <WalletButton inviteCode={inviteCode} />
+            <WalletButton inviteCode={inviteCode} onError={setWalletError} />
           </div>
+          {walletError ? (
+            <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[11px] leading-5 text-red-500">
+              {walletError}
+            </p>
+          ) : null}
           {token ? (
             <p role="status" className="mt-4 text-center text-[11px] text-[var(--text-2)]">
               已登录，
