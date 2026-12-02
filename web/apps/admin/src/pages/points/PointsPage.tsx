@@ -33,6 +33,7 @@ import {
   listPointsProducts,
   listPointsRedemptions,
   exportPointsRedemptions,
+  getPointsTeamSummary,
   deletePointsProduct,
   updatePointsProduct,
   type PointsAccountView,
@@ -542,6 +543,7 @@ function GrantTab() {
 
 function RedemptionsTab() {
   const [keyword, setKeyword] = useState("");
+  const [teamOfInput, setTeamOfInput] = useState("");
   const [productId, setProductId] = useState<string | undefined>();
   const [status, setStatus] = useState<string | undefined>();
   const [createdFrom, setCreatedFrom] = useState("");
@@ -559,6 +561,12 @@ function RedemptionsTab() {
     queryKey: ["admin", "points", "redemptions", filters, page, size],
     queryFn: () => listPointsRedemptions({ ...filters, page, size }),
   });
+  const teamSummaryQuery = useQuery({
+    queryKey: ["admin", "points", "team-summary", filters.teamOf],
+    queryFn: () => getPointsTeamSummary(filters.teamOf as string),
+    enabled: Boolean(filters.teamOf),
+    retry: false,
+  });
 
   function toIso(value: string): string | undefined {
     if (!value) return undefined;
@@ -570,6 +578,7 @@ function RedemptionsTab() {
     setPage(1);
     setFilters({
       keyword: keyword.trim() || undefined,
+      teamOf: teamOfInput.trim() || undefined,
       productId,
       status,
       createdFrom: toIso(createdFrom),
@@ -579,6 +588,7 @@ function RedemptionsTab() {
 
   function reset() {
     setKeyword("");
+    setTeamOfInput("");
     setProductId(undefined);
     setStatus(undefined);
     setCreatedFrom("");
@@ -653,8 +663,16 @@ function RedemptionsTab() {
           value={keyword}
           allowClear
           placeholder="钱包地址 / 账号 / 昵称"
-          style={{ width: 220 }}
+          style={{ width: 200 }}
           onChange={(event) => setKeyword(event.target.value)}
+          onPressEnter={search}
+        />
+        <Input
+          value={teamOfInput}
+          allowClear
+          placeholder="按团队：上级钱包 / 账号"
+          style={{ width: 200 }}
+          onChange={(event) => setTeamOfInput(event.target.value)}
           onPressEnter={search}
         />
         <Select
@@ -697,6 +715,20 @@ function RedemptionsTab() {
         </Button>
         <Button onClick={reset}>重置</Button>
       </Space>
+      {filters.teamOf ? (
+        <Alert
+          style={{ marginBottom: 12 }}
+          type={teamSummaryQuery.isError ? "warning" : "info"}
+          showIcon
+          message={
+            teamSummaryQuery.isError
+              ? "未找到该团队所属用户，已按空结果展示"
+              : teamSummaryQuery.data
+                ? `团队：${teamSummaryQuery.data.nickname ?? teamSummaryQuery.data.loginName ?? teamSummaryQuery.data.wallet ?? teamSummaryQuery.data.ownerId.slice(0, 8)}（${teamSummaryQuery.data.teamSize} 人）`
+                : "团队信息加载中…"
+          }
+        />
+      ) : null}
       <Table
         rowKey="id"
         size="middle"

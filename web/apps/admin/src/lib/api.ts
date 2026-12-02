@@ -790,6 +790,7 @@ export interface PointsRedemptionAdminView extends PointsRedemptionView {
 
 export interface PointsRedemptionQuery {
   keyword?: string;
+  teamOf?: string;
   productId?: string;
   status?: string;
   createdFrom?: string;
@@ -842,6 +843,18 @@ export function listPointsRedemptions(
   return request<PageData<PointsRedemptionAdminView>>(
     `/points/redemptions${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
   );
+}
+
+export interface PointsTeamSummary {
+  ownerId: string;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  teamSize: number;
+}
+
+export function getPointsTeamSummary(identifier: string): Promise<PointsTeamSummary> {
+  return request<PointsTeamSummary>(`/points/team-summary?identifier=${encodeURIComponent(identifier)}`);
 }
 
 export function exportPointsRedemptions(query: PointsRedemptionQuery = {}): Promise<void> {
