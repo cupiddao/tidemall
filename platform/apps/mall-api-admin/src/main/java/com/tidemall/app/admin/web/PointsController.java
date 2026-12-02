@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +31,8 @@ import java.util.UUID;
 @RequestMapping("/api/admin/v1/points")
 @RequireRole("PLATFORM_ADMIN")
 public class PointsController {
+
+    private static final DateTimeFormatter EXPORT_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final PointsAdminApi pointsAdminApi;
 
@@ -129,13 +133,14 @@ public class PointsController {
             row.add(item.productTitle());
             row.add(item.pointsCost());
             row.add(item.quantity());
-            row.add(item.status());
-            row.add(item.createdAt() == null ? "" : item.createdAt());
+            row.add("COMPLETED".equals(item.status()) ? "兑换成功" : "已取消");
+            row.add(item.createdAt() == null ? ""
+                    : EXPORT_TIME.format(item.createdAt().atZone(ZoneId.of("Asia/Shanghai"))));
             rows.add(row);
         }
-        return CsvExport.csv("points-redemptions.csv",
-                List.of("redemption_id", "user_id", "wallet", "login_name", "nickname",
-                        "product", "points_cost", "quantity", "status", "created_at"),
+        return CsvExport.csv("积分兑换记录.csv",
+                List.of("兑换单号", "用户ID", "钱包地址", "登录账号", "昵称",
+                        "商品名称", "消耗积分", "兑换份数", "状态", "兑换时间"),
                 rows);
     }
 }

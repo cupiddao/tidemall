@@ -34,7 +34,7 @@ final class CsvExport {
             }
             builder.append(escape(values.get(index)));
         }
-        builder.append('\n');
+        builder.append("\r\n");
     }
 
     private static String escape(Object value) {

@@ -65,8 +65,8 @@ public class FinanceAdminController {
             rows.add(Arrays.asList(report.reportDate(), report.chainId(), report.totalIntents(),
                     report.confirmedIntents(), report.mismatches(), report.createdAt()));
         }
-        return CsvExport.csv("recon-reports.csv",
-                List.of("report_date", "chain_id", "total_intents", "confirmed_intents", "mismatches", "created_at"),
+        return CsvExport.csv("对账报告.csv",
+                List.of("对账日期", "链ID", "支付意图数", "确认意图数", "差异数", "生成时间"),
                 rows);
     }
 
@@ -95,9 +95,9 @@ public class FinanceAdminController {
                     intent.feeBps(), intent.feeAmountMinor(), intent.merchantAddress(), intent.txHash(),
                     intent.confirmations(), intent.confirmedAt()));
         }
-        return CsvExport.csv("payments.csv",
-                List.of("order_no", "status", "chain_id", "amount_minor", "fee_bps", "fee_amount_minor",
-                        "merchant_address", "tx_hash", "confirmations", "confirmed_at"), rows);
+        return CsvExport.csv("支付流水.csv",
+                List.of("订单号", "状态", "链ID", "金额(最小单位)", "手续费率(bps)", "手续费(最小单位)",
+                        "商户地址", "交易哈希", "确认数", "确认时间"), rows);
     }
 
     @GetMapping("/ledger")
@@ -130,8 +130,8 @@ public class FinanceAdminController {
             rows.add(Arrays.asList(entry.id(), entry.orderId(), entry.entryType(), entry.amountMinor(),
                     entry.status(), entry.availableAt(), entry.createdAt()));
         }
-        return CsvExport.csv("ledger-entries.csv",
-                List.of("id", "order_id", "entry_type", "amount_minor", "status", "available_at", "created_at"),
+        return CsvExport.csv("结算账本.csv",
+                List.of("账本ID", "订单ID", "记账类型", "金额(最小单位)", "状态", "可结算时间", "创建时间"),
                 rows);
     }
 
@@ -160,9 +160,9 @@ public class FinanceAdminController {
                     payout.amountMinor(), payout.status(), payout.txHash(), payout.submittedAt(),
                     payout.confirmedAt(), payout.createdAt()));
         }
-        return CsvExport.csv("payouts.csv",
-                List.of("payout_no", "merchant_id", "payout_address", "amount_minor", "status", "tx_hash",
-                        "submitted_at", "confirmed_at", "created_at"), rows);
+        return CsvExport.csv("提现记录.csv",
+                List.of("提现单号", "商户ID", "收款地址", "金额(最小单位)", "状态", "交易哈希",
+                        "提交时间", "确认时间", "创建时间"), rows);
     }
 
     @PostMapping("/payouts/{payoutNo}:cancel")

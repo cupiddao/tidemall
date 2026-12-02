@@ -40,7 +40,7 @@
 | POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
 | GET | `/redemptions?keyword=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 可匹配钱包地址、账号登录名或昵称，`size` ≤ 100 |
-| GET | `/redemptions/export?keyword=&productId=&status=&createdFrom=&createdTo=` | 按相同条件导出 CSV（含兑换单号、用户、商品、积分、数量、状态、时间） |
+| GET | `/redemptions/export?keyword=&productId=&status=&createdFrom=&createdTo=` | 按相同条件导出 CSV：中文表头、UTF-8 BOM + CRLF（Excel 直接打开不乱码），状态与时间已本地化 |
 
 错误码：`POINTS_PRODUCT_NOT_FOUND`、`POINTS_PRODUCT_INACTIVE`、`POINTS_PRODUCT_SOLD_OUT`、
 `POINTS_INSUFFICIENT`、`POINTS_LIMIT_REACHED`、`POINTS_USER_NOT_FOUND`、`POINTS_STATUS_INVALID`。
