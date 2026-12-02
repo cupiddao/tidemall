@@ -2,8 +2,6 @@ package com.tidemall.identity.app;
 
 import com.tidemall.common.core.BizException;
 import com.tidemall.common.core.CommonErrorCode;
-import com.tidemall.common.security.JwtProperties;
-import com.tidemall.common.security.JwtService;
 import com.tidemall.common.security.WalletSignatureVerifier;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.AuthErrorCode;
@@ -21,9 +19,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -35,26 +31,23 @@ public class WalletAuthService implements AuthApi {
 
     private final StringRedisTemplate redis;
     private final AuthProperties authProperties;
-    private final JwtProperties jwtProperties;
-    private final JwtService jwtService;
     private final WalletSignatureVerifier signatureVerifier;
     private final AppUserRepository users;
     private final RefreshTokenRepository refreshTokens;
+    private final TokenIssuer tokenIssuer;
 
     public WalletAuthService(StringRedisTemplate redis,
                              AuthProperties authProperties,
-                             JwtProperties jwtProperties,
-                             JwtService jwtService,
                              WalletSignatureVerifier signatureVerifier,
                              AppUserRepository users,
-                             RefreshTokenRepository refreshTokens) {
+                             RefreshTokenRepository refreshTokens,
+                             TokenIssuer tokenIssuer) {
         this.redis = redis;
         this.authProperties = authProperties;
-        this.jwtProperties = jwtProperties;
-        this.jwtService = jwtService;
         this.signatureVerifier = signatureVerifier;
         this.users = users;
         this.refreshTokens = refreshTokens;
+        this.tokenIssuer = tokenIssuer;
     }
 
     @Override
@@ -87,7 +80,7 @@ public class WalletAuthService implements AuthApi {
             throw new BizException(AuthErrorCode.WALLET_MISMATCH, "signature does not match the claimed wallet");
         }
         AppUser user = users.findByPrimaryWallet(wallet).orElseGet(() -> users.save(AppUser.create(wallet)));
-        return issueTokens(user, request.deviceId());
+        return tokenIssuer.issue(user, request.deviceId());
     }
 
     @Override
@@ -112,27 +105,13 @@ public class WalletAuthService implements AuthApi {
         AppUser user = users.findById(stored.getUserId())
                 .orElseThrow(() -> new BizException(AuthErrorCode.TOKEN_INVALID, "user not found"));
         String effectiveDevice = deviceId != null ? deviceId : stored.getDeviceId();
-        return issueTokens(user, effectiveDevice);
+        return tokenIssuer.issue(user, effectiveDevice);
     }
 
     @Override
     @Transactional
     public void logout(String refreshToken) {
         refreshTokens.findByTokenHash(sha256(refreshToken)).ifPresent(RefreshToken::revoke);
-    }
-
-    private TokenResponse issueTokens(AppUser user, String deviceId) {
-        String accessToken = jwtService.issueAccessToken(
-                user.getId().toString(), user.getPrimaryWallet(), List.copyOf(user.getRoles()), null);
-        String rawRefreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes(32));
-        refreshTokens.save(RefreshToken.issue(
-                user.getId(), sha256(rawRefreshToken), deviceId, jwtProperties.getRefreshTtl()));
-        return new TokenResponse(accessToken, rawRefreshToken, jwtService.accessTtlSeconds(), toView(user));
-    }
-
-    private UserView toView(AppUser user) {
-        return new UserView(user.getId(), user.getPrimaryWallet(), user.getNickname(),
-                user.getAvatarUrl(), List.copyOf(user.getRoles()));
     }
 
     private String normalize(String address) {

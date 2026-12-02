@@ -1,9 +1,8 @@
 package com.tidemall.identity.app;
 
 import com.tidemall.common.core.BizException;
-import com.tidemall.common.security.JwtProperties;
-import com.tidemall.common.security.JwtService;
 import com.tidemall.common.security.WalletSignatureVerifier;
+import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.AuthApi.TokenResponse;
 import com.tidemall.identity.api.AuthErrorCode;
 import com.tidemall.identity.domain.AppUser;
@@ -13,22 +12,19 @@ import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -43,9 +39,6 @@ class WalletAuthServiceTest {
     private StringRedisTemplate redis;
 
     @Mock
-    private JwtService jwtService;
-
-    @Mock
     private WalletSignatureVerifier signatureVerifier;
 
     @Mock
@@ -54,39 +47,33 @@ class WalletAuthServiceTest {
     @Mock
     private RefreshTokenRepository refreshTokens;
 
+    @Mock
+    private TokenIssuer tokenIssuer;
+
     private WalletAuthService service;
 
     @BeforeEach
     void setUp() {
-        AuthProperties authProperties = new AuthProperties();
-        JwtProperties jwtProperties = new JwtProperties();
-        jwtProperties.setRefreshTtl(Duration.ofDays(30));
-        service = new WalletAuthService(redis, authProperties, jwtProperties, jwtService,
-                signatureVerifier, users, refreshTokens);
+        service = new WalletAuthService(redis, new AuthProperties(), signatureVerifier, users,
+                refreshTokens, tokenIssuer);
     }
 
     @Test
     void rotatesTokenAndInheritsDeviceWhenRequestDoesNotSpecifyOne() {
         AppUser user = AppUser.create(WALLET);
         RefreshToken stored = activeToken(user.getId(), "device-a");
+        TokenResponse issued = new TokenResponse("access-token", "refresh-token", 900L, view(user));
         when(refreshTokens.findByTokenHash(any(byte[].class))).thenReturn(Optional.of(stored));
         when(refreshTokens.revokeIfActive(eq(stored.getId()), any(Instant.class))).thenReturn(true);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
-        when(jwtService.issueAccessToken(anyString(), anyString(), anyList(), any())).thenReturn("access-token");
-        when(jwtService.accessTtlSeconds()).thenReturn(900L);
+        when(tokenIssuer.issue(user, "device-a")).thenReturn(issued);
 
         TokenResponse response = service.refresh("raw-refresh-token", null);
 
-        assertThat(response.accessToken()).isEqualTo("access-token");
-        assertThat(response.refreshToken()).isNotBlank().isNotEqualTo("raw-refresh-token");
-        assertThat(response.expiresInSeconds()).isEqualTo(900L);
+        assertThat(response).isSameAs(issued);
         verify(refreshTokens).revokeIfActive(eq(stored.getId()), any(Instant.class));
-
-        RefreshToken rotated = captureSavedToken();
-        assertThat(rotated.getDeviceId()).isEqualTo("device-a");
-        assertThat(rotated.getUserId()).isEqualTo(user.getId());
-        assertThat(rotated.isRevoked()).isFalse();
-        assertThat(Arrays.equals(rotated.getTokenHash(), stored.getTokenHash())).isFalse();
+        verify(tokenIssuer).issue(user, "device-a");
+        assertThat(stored.isRevoked()).isFalse();
     }
 
     @Test
@@ -96,12 +83,12 @@ class WalletAuthServiceTest {
         when(refreshTokens.findByTokenHash(any(byte[].class))).thenReturn(Optional.of(stored));
         when(refreshTokens.revokeIfActive(eq(stored.getId()), any(Instant.class))).thenReturn(true);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
-        when(jwtService.issueAccessToken(anyString(), anyString(), anyList(), any())).thenReturn("access-token");
-        when(jwtService.accessTtlSeconds()).thenReturn(900L);
+        when(tokenIssuer.issue(any(AppUser.class), eq("device-b")))
+                .thenReturn(new TokenResponse("access", "refresh", 900L, view(user)));
 
         service.refresh("raw-refresh-token", "device-b");
 
-        assertThat(captureSavedToken().getDeviceId()).isEqualTo("device-b");
+        verify(tokenIssuer).issue(user, "device-b");
     }
 
     @Test
@@ -117,7 +104,7 @@ class WalletAuthServiceTest {
 
         verify(refreshTokens).revokeAllForUser(eq(user.getId()), any(Instant.class));
         verify(refreshTokens, never()).revokeIfActive(any(), any());
-        verify(refreshTokens, never()).save(any());
+        verify(tokenIssuer, never()).issue(any(), any());
         verify(users, never()).findById(any());
     }
 
@@ -134,7 +121,7 @@ class WalletAuthServiceTest {
 
         verify(refreshTokens).revokeIfActive(eq(stored.getId()), any(Instant.class));
         verify(refreshTokens).revokeAllForUser(eq(user.getId()), any(Instant.class));
-        verify(refreshTokens, never()).save(any());
+        verify(tokenIssuer, never()).issue(any(), any());
         verify(users, never()).findById(any());
     }
 
@@ -150,7 +137,7 @@ class WalletAuthServiceTest {
 
         verify(refreshTokens, never()).revokeIfActive(any(), any());
         verify(refreshTokens, never()).revokeAllForUser(any(), any());
-        verify(refreshTokens, never()).save(any());
+        verify(tokenIssuer, never()).issue(any(), any());
         verify(users, never()).findById(any());
     }
 
@@ -158,9 +145,8 @@ class WalletAuthServiceTest {
         return RefreshToken.issue(userId, new byte[]{1, 2, 3}, deviceId, Duration.ofDays(1));
     }
 
-    private RefreshToken captureSavedToken() {
-        ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
-        verify(refreshTokens).save(captor.capture());
-        return captor.getValue();
+    private static AuthApi.UserView view(AppUser user) {
+        return new AuthApi.UserView(user.getId(), user.getPrimaryWallet(), user.getNickname(),
+                user.getAvatarUrl(), List.copyOf(user.getRoles()));
     }
 }

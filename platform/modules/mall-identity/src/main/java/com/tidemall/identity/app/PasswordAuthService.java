@@ -1,0 +1,86 @@
+package com.tidemall.identity.app;
+
+import com.tidemall.common.core.BizException;
+import com.tidemall.identity.api.AuthApi;
+import com.tidemall.identity.api.AuthErrorCode;
+import com.tidemall.identity.api.PasswordAuthApi;
+import com.tidemall.identity.domain.AppUser;
+import com.tidemall.identity.domain.AppUserRepository;
+import com.tidemall.identity.domain.Credential;
+import com.tidemall.identity.domain.CredentialRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Locale;
+
+@Service
+public class PasswordAuthService implements PasswordAuthApi {
+
+    private final AppUserRepository users;
+    private final CredentialRepository credentials;
+    private final PasswordHasher hasher;
+    private final TokenIssuer tokenIssuer;
+
+    public PasswordAuthService(AppUserRepository users, CredentialRepository credentials,
+                               PasswordHasher hasher, TokenIssuer tokenIssuer) {
+        this.users = users;
+        this.credentials = credentials;
+        this.hasher = hasher;
+        this.tokenIssuer = tokenIssuer;
+    }
+
+    @Override
+    @Transactional
+    public AuthApi.TokenResponse register(RegisterRequest request) {
+        String loginName = normalize(request.username());
+        String nickname = request.nickname() == null || request.nickname().isBlank()
+                ? loginName
+                : request.nickname().trim();
+        if (credentials.existsByLoginName(loginName)) {
+            throw new BizException(AuthErrorCode.LOGIN_NAME_TAKEN, "该账号已被注册");
+        }
+        try {
+            AppUser user = users.save(AppUser.passwordUser(nickname));
+            Credential credential = credentials.save(Credential.register(
+                    user.getId(), loginName, hasher.hash(request.password())));
+            return tokenIssuer.issue(user, request.deviceId());
+        } catch (DataIntegrityViolationException ex) {
+            // 并发注册同一账号时由唯一索引兜底
+            throw new BizException(AuthErrorCode.LOGIN_NAME_TAKEN, "该账号已被注册");
+        }
+    }
+
+    @Override
+    @Transactional(noRollbackFor = BizException.class)
+    public AuthApi.TokenResponse login(PasswordLoginRequest request) {
+        String loginName = normalize(request.username());
+        Instant now = Instant.now();
+        Credential credential = credentials.findByLoginName(loginName).orElse(null);
+        if (credential == null) {
+            hasher.burnTime(request.password());
+            throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误");
+        }
+        if (credential.isLocked(now)) {
+            throw new BizException(AuthErrorCode.ACCOUNT_LOCKED, "登录失败次数过多，请 15 分钟后再试");
+        }
+        if (!hasher.matches(request.password(), credential.getPasswordHash())) {
+            credential.recordFailure(now);
+            credentials.save(credential);
+            throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误");
+        }
+        credential.recordSuccess(now);
+        credentials.save(credential);
+        AppUser user = users.findById(credential.getUserId())
+                .orElseThrow(() -> new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误"));
+        return tokenIssuer.issue(user, request.deviceId());
+    }
+
+    private static String normalize(String username) {
+        if (username == null || username.isBlank()) {
+            throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误");
+        }
+        return username.trim().toLowerCase(Locale.ROOT);
+    }
+}

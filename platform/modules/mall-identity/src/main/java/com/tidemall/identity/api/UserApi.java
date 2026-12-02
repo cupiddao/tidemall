@@ -9,6 +9,8 @@ public interface UserApi {
 
     Optional<AuthApi.UserView> findByWallet(String wallet);
 
+    Optional<AuthApi.UserView> findByLoginName(String loginName);
+
     AuthApi.UserView get(UUID userId);
 
     boolean hasRole(UUID userId, Role role);

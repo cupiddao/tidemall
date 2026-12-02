@@ -8,6 +8,9 @@ public enum AuthErrorCode implements ErrorCode {
     WALLET_MISMATCH(401),
     TOKEN_INVALID(401),
     TOKEN_REUSED(401),
+    INVALID_CREDENTIALS(401),
+    ACCOUNT_LOCKED(423),
+    LOGIN_NAME_TAKEN(409),
     USER_NOT_FOUND(404);
 
     private final int httpStatus;

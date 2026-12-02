@@ -182,14 +182,18 @@ public class PointsService implements PointsApi, PointsAdminApi {
         return rows.stream().map(PointsService::toRedemptionView).toList();
     }
 
-    private AuthApi.UserView requireUserByWallet(String wallet) {
-        if (wallet == null || wallet.isBlank()) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "wallet is required");
+    /**
+     * 后台发放/查询既支持钱包地址，也支持账号密码注册用户的登录名。
+     */
+    private AuthApi.UserView requireUserByWallet(String walletOrLoginName) {
+        if (walletOrLoginName == null || walletOrLoginName.isBlank()) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "wallet or login name is required");
         }
-        String normalized = wallet.trim().toLowerCase(Locale.ROOT);
+        String normalized = walletOrLoginName.trim().toLowerCase(Locale.ROOT);
         return userApi.findByWallet(normalized)
+                .or(() -> userApi.findByLoginName(normalized))
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_USER_NOT_FOUND,
-                        "user not found for wallet " + normalized));
+                        "user not found for wallet or login name " + normalized));
     }
 
     private static PointsProductStatus parseStatus(String raw) {

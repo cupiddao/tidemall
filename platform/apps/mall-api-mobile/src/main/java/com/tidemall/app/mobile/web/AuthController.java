@@ -2,6 +2,7 @@ package com.tidemall.app.mobile.web;
 
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.identity.api.AuthApi;
+import com.tidemall.identity.api.PasswordAuthApi;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,9 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthApi authApi;
+    private final PasswordAuthApi passwordAuthApi;
 
-    public AuthController(AuthApi authApi) {
+    public AuthController(AuthApi authApi, PasswordAuthApi passwordAuthApi) {
         this.authApi = authApi;
+        this.passwordAuthApi = passwordAuthApi;
     }
 
     @PostMapping("/nonce")
@@ -32,6 +35,18 @@ public class AuthController {
     @PostMapping("/refresh")
     public ApiResponse<AuthApi.TokenResponse> refresh(@Valid @RequestBody RefreshRequest request) {
         return ApiResponse.ok(authApi.refresh(request.refreshToken(), request.deviceId()));
+    }
+
+    @PostMapping("/register")
+    public ApiResponse<AuthApi.TokenResponse> register(
+            @Valid @RequestBody PasswordAuthApi.RegisterRequest request) {
+        return ApiResponse.ok(passwordAuthApi.register(request));
+    }
+
+    @PostMapping("/login")
+    public ApiResponse<AuthApi.TokenResponse> login(
+            @Valid @RequestBody PasswordAuthApi.PasswordLoginRequest request) {
+        return ApiResponse.ok(passwordAuthApi.login(request));
     }
 
     @PostMapping("/logout")

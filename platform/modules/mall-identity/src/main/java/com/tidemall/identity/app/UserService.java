@@ -7,6 +7,7 @@ import com.tidemall.identity.api.Role;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.AppUserRepository;
+import com.tidemall.identity.domain.CredentialRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +20,11 @@ import java.util.UUID;
 public class UserService implements UserApi {
 
     private final AppUserRepository users;
+    private final CredentialRepository credentials;
 
-    public UserService(AppUserRepository users) {
+    public UserService(AppUserRepository users, CredentialRepository credentials) {
         this.users = users;
+        this.credentials = credentials;
     }
 
     @Override
@@ -35,6 +38,16 @@ public class UserService implements UserApi {
             return Optional.empty();
         }
         return users.findByPrimaryWallet(wallet.trim().toLowerCase(Locale.ROOT)).map(UserService::toView);
+    }
+
+    @Override
+    public Optional<AuthApi.UserView> findByLoginName(String loginName) {
+        if (loginName == null || loginName.isBlank()) {
+            return Optional.empty();
+        }
+        return credentials.findByLoginName(loginName.trim().toLowerCase(Locale.ROOT))
+                .flatMap(credential -> users.findById(credential.getUserId()))
+                .map(UserService::toView);
     }
 
     @Override

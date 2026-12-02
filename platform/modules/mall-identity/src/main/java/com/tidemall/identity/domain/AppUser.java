@@ -21,7 +21,7 @@ public class AppUser {
     @Id
     private UUID id;
 
-    @Column(name = "primary_wallet", nullable = false, unique = true)
+    @Column(name = "primary_wallet")
     private String primaryWallet;
 
     private String nickname;
@@ -57,6 +57,17 @@ public class AppUser {
 
     public static AppUser create(String wallet) {
         return new AppUser(UUID.randomUUID(), wallet);
+    }
+
+    /** 账号密码注册的用户没有钱包，后续可在钱包登录时绑定。 */
+    public static AppUser passwordUser(String nickname) {
+        AppUser user = new AppUser(UUID.randomUUID(), null);
+        user.nickname = nickname;
+        return user;
+    }
+
+    public boolean hasWallet() {
+        return primaryWallet != null;
     }
 
     public UUID getId() {

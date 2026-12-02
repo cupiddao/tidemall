@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/attributes": {
         parameters: {
             query?: never;
@@ -877,7 +893,7 @@ export interface components {
             /** Format: int64 */
             pointsPrice?: number;
             /** Format: int32 */
-            stock?: number;
+            stock: number;
             /** Format: int32 */
             perUserLimit?: number;
             /** Format: int32 */
@@ -1174,6 +1190,11 @@ export interface components {
             message?: string;
             data?: Record<string, never>;
             traceId?: string;
+        };
+        PasswordLoginRequest: {
+            username?: string;
+            password?: string;
+            deviceId?: string;
         };
         CreateCommand: {
             /** Format: uuid */
@@ -2404,6 +2425,30 @@ export interface operations {
             };
         };
     };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTokenResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -2580,8 +2625,8 @@ export interface operations {
     };
     ledger: {
         parameters: {
-            query: {
-                userId: string;
+            query?: {
+                userId?: string;
             };
             header?: never;
             path?: never;

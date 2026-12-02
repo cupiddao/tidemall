@@ -41,8 +41,10 @@ public class JwtService {
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(properties.getAccessTtl())))
                 .id(UUID.randomUUID().toString())
-                .claim("wallet", wallet)
                 .claim("roles", roles);
+        if (wallet != null) {
+            builder.claim("wallet", wallet);
+        }
         if (merchantId != null) {
             builder.claim("merchantId", merchantId);
         }

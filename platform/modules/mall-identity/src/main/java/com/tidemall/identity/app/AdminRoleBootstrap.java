@@ -25,7 +25,7 @@ public class AdminRoleBootstrap implements ApplicationRunner {
     private static final String UPSERT_USER = """
             INSERT INTO identity.app_user (id, primary_wallet, status, created_at, updated_at)
             VALUES (?, ?, 'ACTIVE', now(), now())
-            ON CONFLICT (primary_wallet) DO NOTHING
+            ON CONFLICT DO NOTHING
             """;
     private static final String GRANT_ROLE = """
             INSERT INTO identity.user_role (user_id, role)
