@@ -7,8 +7,7 @@ import { WalletButton } from "../components/WalletButton";
 import { loginWithPassword, registerAccount, saveSession } from "../lib/api";
 import { useSessionToken } from "../lib/session";
 
-type Tab = "wallet" | "password";
-type Mode = "login" | "register";
+type Tab = "wallet" | "login" | "register";
 
 const USERNAME_HINT = "4-64 位，字母或数字开头，可含字母、数字、. _ @ -";
 
@@ -31,20 +30,13 @@ export default function Login() {
   const state = location.state as { from?: string } | null;
   const returnTo = state?.from && state.from.startsWith("/") ? state.from : APP_ROUTES.me;
 
-  const [tab, setTab] = useState<Tab>("password");
-  const [mode, setMode] = useState<Mode>("login");
+  const [tab, setTab] = useState<Tab>("login");
   const [nickname, setNickname] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  function switchMode(next: Mode) {
-    setMode(next);
-    setError(null);
-    setConfirmPassword("");
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +51,7 @@ export default function Login() {
       setError("请输入密码");
       return;
     }
-    if (mode === "register") {
+    if (tab === "register") {
       if (password.length < 8) {
         setError("密码长度需在 8-64 位之间");
         return;
@@ -74,9 +66,9 @@ export default function Login() {
     setError(null);
     try {
       const session =
-        mode === "login"
-          ? await loginWithPassword(account, password)
-          : await registerAccount(account, password, nickname);
+        tab === "register"
+          ? await registerAccount(account, password, nickname)
+          : await loginWithPassword(account, password);
       saveSession(session);
       navigate(returnTo, { replace: true });
     } catch (cause) {
@@ -107,15 +99,16 @@ export default function Login() {
         <p className="text-[11px] opacity-80">欢迎回到 TideMall</p>
         <p className="mt-1 text-xl font-semibold">登录后同步订单、优惠券与积分</p>
         <p className="mt-2 text-[11px] leading-5 opacity-80">
-          支持钱包签名与账号密码两种方式，任选其一即可登录。
+          支持钱包签名与账号密码登录，没有账号可直接注册。
         </p>
       </section>
 
-      <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-card)]">
+      <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-card)]">
         {(
           [
             { key: "wallet", label: "钱包登录" },
-            { key: "password", label: "账号密码" },
+            { key: "login", label: "账号密码" },
+            { key: "register", label: "注册" },
           ] as const
         ).map((item) => (
           <button
@@ -163,14 +156,14 @@ export default function Login() {
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">
-              {mode === "login" ? "账号密码登录" : "注册新账号"}
+              {tab === "register" ? "注册新账号" : "账号密码登录"}
             </h2>
             <span className="text-[10px] text-[var(--text-3)]">
-              {mode === "login" ? "使用已有账号" : "注册成功后自动登录"}
+              {tab === "register" ? "注册成功后自动登录" : "使用已有账号"}
             </span>
           </div>
 
-          {mode === "register" ? (
+          {tab === "register" ? (
             <label className="mt-4 block text-xs text-[var(--text-2)]">
               昵称（可选）
               <input
@@ -198,7 +191,7 @@ export default function Login() {
               className={inputClass}
             />
           </label>
-          {mode === "register" ? (
+          {tab === "register" ? (
             <p className="mt-1 text-[10px] leading-4 text-[var(--text-3)]">{USERNAME_HINT}</p>
           ) : null}
 
@@ -208,13 +201,13 @@ export default function Login() {
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              placeholder={mode === "login" ? "请输入密码" : "8-64 位密码"}
+              autoComplete={tab === "register" ? "new-password" : "current-password"}
+              placeholder={tab === "register" ? "8-64 位密码" : "请输入密码"}
               className={inputClass}
             />
           </label>
 
-          {mode === "register" ? (
+          {tab === "register" ? (
             <label className="mt-4 block text-xs text-[var(--text-2)]">
               确认密码
               <input
@@ -240,22 +233,26 @@ export default function Login() {
             className="mt-5 w-full rounded-full bg-brand-gradient py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
           >
             {pending
-              ? mode === "login"
-                ? "登录中…"
-                : "注册中…"
-              : mode === "login"
-                ? "登录"
-                : "注册并登录"}
+              ? tab === "register"
+                ? "注册中…"
+                : "登录中…"
+              : tab === "register"
+                ? "注册并登录"
+                : "登录"}
           </button>
 
           <p className="mt-3 text-center text-[11px] text-[var(--text-3)]">
-            {mode === "login" ? "还没有账号？" : "已有账号？"}
+            {tab === "register" ? "已有账号？" : "还没有账号？"}
             <button
               type="button"
-              onClick={() => switchMode(mode === "login" ? "register" : "login")}
+              onClick={() => {
+                setTab(tab === "register" ? "login" : "register");
+                setError(null);
+                setConfirmPassword("");
+              }}
               className="ml-1 text-brand underline"
             >
-              {mode === "login" ? "立即注册" : "去登录"}
+              {tab === "register" ? "去登录" : "立即注册"}
             </button>
           </p>
         </form>

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { formatUsdt } from "@tidemall/shared";
+import { APP_ROUTES } from "../components/appRoutes";
 import { ProductCard } from "../components/ProductCard";
 import { WalletButton } from "../components/WalletButton";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../lib/catalog";
 import { categories, products } from "../mock";
 import type { UiProduct } from "../lib/catalog";
+import { useSessionToken } from "../lib/session";
 import { assetUrl } from "../lib/assets";
 
 const fallbackProducts: UiProduct[] = products.map((product) => ({
@@ -79,6 +81,7 @@ function SectionTitle({ title, subtitle }: { title: string; subtitle?: string })
 }
 
 export default function Home() {
+  const token = useSessionToken();
   const homeQuery = useQuery({ queryKey: ["marketing", "home"], queryFn: fetchHome });
   const categoryQuery = useQuery({ queryKey: ["catalog", "categories"], queryFn: fetchCategories });
   const home = homeQuery.data;
@@ -129,6 +132,15 @@ export default function Home() {
               <p className="text-[17px] font-bold tracking-[1px]">潮汐集市</p>
               <p className="text-[9px] uppercase tracking-[0.28em] text-white/70">TIDE SELECT</p>
             </div>
+            {!token ? (
+              <Link
+                to={APP_ROUTES.login}
+                state={{ from: APP_ROUTES.home }}
+                className="shrink-0 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-brand shadow-[0_6px_14px_rgba(120,20,0,0.16)] active:scale-[0.98]"
+              >
+                登录 / 注册
+              </Link>
+            ) : null}
             <WalletButton compact />
           </div>
 
