@@ -19,6 +19,7 @@ import {
   Tabs,
   Tag,
   Typography,
+  Upload,
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -46,6 +47,9 @@ function statusTag(status: string) {
   return status === "ACTIVE" ? <Tag color="green">上架中</Tag> : <Tag>已下架</Tag>;
 }
 
+const COVER_MAX_BYTES = 200 * 1024;
+const COVER_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
 function ProductFormModal({
   open,
   product,
@@ -58,6 +62,40 @@ function ProductFormModal({
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const editing = Boolean(product);
+  const initialCover = product?.coverUrl ?? "/icons/icon.svg";
+  const [uploadedCover, setUploadedCover] = useState<string | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(initialCover);
+
+  function handleCover(file: File): boolean {
+    if (!COVER_TYPES.includes(file.type)) {
+      message.error("仅支持 PNG / JPEG / WebP / GIF 图片");
+      return false;
+    }
+    if (file.size > COVER_MAX_BYTES) {
+      message.error("图片不能超过 200KB");
+      return false;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? "");
+      if (!dataUrl.startsWith("data:image/")) {
+        message.error("图片读取失败，请重试");
+        return;
+      }
+      setUploadedCover(dataUrl);
+      setCoverPreview(dataUrl);
+      form.setFieldsValue({ coverImage: dataUrl, coverUrl: undefined });
+    };
+    reader.onerror = () => message.error("图片读取失败，请重试");
+    reader.readAsDataURL(file);
+    return false;
+  }
+
+  function resetCover() {
+    setUploadedCover(null);
+    setCoverPreview("/icons/icon.svg");
+    form.setFieldsValue({ coverImage: undefined, coverUrl: "/icons/icon.svg" });
+  }
   const mutation = useMutation({
     mutationFn: (values: Record<string, unknown>) =>
       product ? updatePointsProduct(product.id, values) : createPointsProduct(values),
@@ -90,7 +128,7 @@ function ProductFormModal({
             ? {
                 title: product.title,
                 subtitle: product.subtitle ?? undefined,
-                coverUrl: product.coverUrl,
+                coverUrl: product.coverUrl.startsWith("data:") ? undefined : product.coverUrl,
                 pointsPrice: product.pointsPrice,
                 stock: product.stock,
                 perUserLimit: product.perUserLimit,
@@ -106,7 +144,43 @@ function ProductFormModal({
         <Form.Item name="subtitle" label="副标题" rules={[{ max: 200 }]}>
           <Input placeholder="选填，例如：限量 100 份" />
         </Form.Item>
-        <Form.Item name="coverUrl" label="封面图地址" rules={[{ required: true, max: 512 }]}>
+        <Form.Item label="封面图片">
+          <Space direction="vertical" size={8}>
+            {coverPreview ? (
+              <img
+                src={coverPreview}
+                alt="封面预览"
+                style={{ height: 96, width: 128, objectFit: "cover", borderRadius: 8, border: "1px solid #f0f0f0" }}
+              />
+            ) : null}
+            <Space>
+              <Upload
+                accept={COVER_TYPES.join(",")}
+                showUploadList={false}
+                beforeUpload={(file) => handleCover(file)}
+              >
+                <Button>{uploadedCover ? "重新上传图片" : "上传图片（≤200KB）"}</Button>
+              </Upload>
+              {uploadedCover ? (
+                <Button type="link" onClick={resetCover}>
+                  取消上传
+                </Button>
+              ) : null}
+            </Space>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              上传的图片会以 base64 直接存入数据库；也可以填写下方图片地址。
+            </Typography.Text>
+          </Space>
+        </Form.Item>
+        <Form.Item name="coverImage" hidden>
+          <Input />
+        </Form.Item>
+        <Form.Item
+          name="coverUrl"
+          label="图片地址"
+          rules={[{ max: 400_000 }]}
+          extra="使用上传图片时可留空；默认 /icons/icon.svg"
+        >
           <Input placeholder="/icons/icon.svg 或 https://..." />
         </Form.Item>
         <Row gutter={12}>
@@ -173,11 +247,18 @@ function ProductsTab() {
       title: "商品",
       dataIndex: "title",
       render: (_: string, row) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text strong>{row.title}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {row.subtitle ?? "-"}
-          </Typography.Text>
+        <Space size={10}>
+          <img
+            src={row.coverUrl}
+            alt={row.title}
+            style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8, border: "1px solid #f0f0f0" }}
+          />
+          <Space direction="vertical" size={0}>
+            <Typography.Text strong>{row.title}</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {row.subtitle ?? "-"}
+            </Typography.Text>
+          </Space>
         </Space>
       ),
     },
