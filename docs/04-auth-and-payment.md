@@ -97,7 +97,18 @@ Statement: Sign in to TideMall. This request will not trigger a blockchain trans
 | 改密接口 | `PUT /api/app/v1/auth/password`、`PUT /api/admin/v1/auth/password`，body `{oldPassword,newPassword}`；校验原密码，成功后清除标记 |
 | 前端拦截 | 后台登录后若 `mustChangePassword=true`，先展示「修改登录密码」强制页，改完才进入控制台；移动端登录后跳转 `/change-password` |
 
-### 1.8 安全清单
+### 1.8 前端账号管理
+
+「系统设置 → 前端账号」管理移动端用户（排除拥有 `PLATFORM_*` 角色的后台账号）。
+
+| 项 | 说明 |
+| --- | --- |
+| 列表 | `GET /api/admin/v1/system/users?keyword=&status=&page=&size=`，展示账号/钱包、昵称、角色、状态、邀请码、是否需改密、创建时间 |
+| 冻结/启用 | `POST /api/admin/v1/system/users/{userId}:status`，body `{status:"ACTIVE"\|"FROZEN"}`；冻结后该账号登录返回 403 `ACCOUNT_DISABLED` |
+| 重置密码 | `POST /api/admin/v1/system/users/{userId}:reset-password`，仅账号密码用户可用，重置后强制改密 |
+| 强制改密 | `POST /api/admin/v1/system/users/{userId}:force-password-change` |
+
+### 1.9 安全清单
 
 - nonce 一次性 + 绑定 domain/chainId/过期时间；消息中必须含地址，防止跨地址重放。
 - 所有写接口校验 `Origin`/`Referer` + CSRF（cookie 模式）+ 限流（登录 10 次/分钟/IP）。

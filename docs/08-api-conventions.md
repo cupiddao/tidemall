@@ -126,6 +126,10 @@ X-Chain-Id: 56
 | POST | `/api/admin/v1/system/admins` | 新建后台账号（首次登录强制改密） |
 | POST | `/api/admin/v1/system/admins/{userId}:reset-password` | 重置后台账号密码并强制改密 |
 | POST | `/api/admin/v1/system/admins/{userId}:force-password-change` | 标记该账号下次登录必须改密 |
+| GET | `/api/admin/v1/system/users?keyword=&status=&page=&size=` | 前端账号分页查询（排除平台后台角色） |
+| POST | `/api/admin/v1/system/users/{userId}:status` | 冻结 / 启用前端账号 |
+| POST | `/api/admin/v1/system/users/{userId}:reset-password` | 重置前端账号密码（强制改密） |
+| POST | `/api/admin/v1/system/users/{userId}:force-password-change` | 强制前端账号下次登录改密 |
 | GET | `/api/admin/v1/merchants` | 商户审核列表 |
 | POST | `/api/admin/v1/merchants/{id}:approve` | 审核通过 |
 | POST | `/api/admin/v1/merchants/{id}:reject` | 审核驳回 |
