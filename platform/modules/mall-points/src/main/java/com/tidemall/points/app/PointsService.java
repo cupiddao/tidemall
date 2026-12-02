@@ -29,6 +29,9 @@ import java.util.UUID;
 public class PointsService implements PointsApi, PointsAdminApi {
 
     private static final int MAX_REDEMPTION_QUANTITY = 99;
+    private static final int MAX_COVER_BYTES = 200 * 1024;
+    private static final java.util.regex.Pattern COVER_DATA_URL =
+            java.util.regex.Pattern.compile("^data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\\r\\n]+)$");
 
     private final PointsAccountRepository accounts;
     private final PointsLedgerRepository ledgers;
@@ -134,7 +137,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     public ProductView createProduct(CreateProductCommand command) {
         PointsProduct product = PointsProduct.create(command.title().trim(),
                 command.subtitle() == null ? null : command.subtitle().trim(),
-                command.coverUrl().trim(),
+                resolveCoverUrl(command.coverUrl(), command.coverImage(), null),
                 command.pointsPrice(),
                 command.stock(),
                 command.perUserLimit() == null ? 1 : command.perUserLimit(),
@@ -164,7 +167,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         try {
             product.update(command.title().trim(),
                     command.subtitle() == null ? null : command.subtitle().trim(),
-                    command.coverUrl().trim(),
+                    resolveCoverUrl(command.coverUrl(), command.coverImage(), product.getCoverUrl()),
                     command.pointsPrice(),
                     command.stock(),
                     command.perUserLimit() == null ? product.getPerUserLimit() : command.perUserLimit(),
@@ -253,6 +256,42 @@ public class PointsService implements PointsApi, PointsAdminApi {
         } catch (IllegalArgumentException | NullPointerException ex) {
             throw new BizException(PointsErrorCode.POINTS_STATUS_INVALID, "status must be ACTIVE or INACTIVE");
         }
+    }
+
+    /**
+     * 封面上传：前端把本地图片读成 data URL 提交，这里校验类型与大小后原样存库（cover_url TEXT）。
+     * 未上传时沿用 coverUrl；编辑时两者都为空则保留原封面。
+     */
+    private static String resolveCoverUrl(String coverUrl, String coverImage, String fallback) {
+        String upload = coverImage == null ? null : coverImage.trim();
+        if (upload != null && !upload.isEmpty()) {
+            java.util.regex.Matcher matcher = COVER_DATA_URL.matcher(upload);
+            if (!matcher.matches()) {
+                throw new BizException(CommonErrorCode.VALIDATION_FAILED,
+                        "封面图片格式不支持，请上传 PNG/JPEG/WebP/GIF");
+            }
+            try {
+                byte[] bytes = java.util.Base64.getDecoder().decode(matcher.group(2));
+                if (bytes.length > MAX_COVER_BYTES) {
+                    throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片不能超过 200KB");
+                }
+            } catch (IllegalArgumentException ex) {
+                throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片数据无效");
+            }
+            return upload;
+        }
+        String url = coverUrl == null ? null : coverUrl.trim();
+        if (url != null && !url.isEmpty()) {
+            if (url.startsWith("data:")) {
+                // 编辑回填时前端会把已存的数据 URL 原样带回，同样做一次校验
+                return resolveCoverUrl(null, url, null);
+            }
+            return url;
+        }
+        if (fallback != null && !fallback.isBlank()) {
+            return fallback;
+        }
+        throw new BizException(CommonErrorCode.VALIDATION_FAILED, "请上传封面图片或填写图片地址");
     }
 
     private static void requireUser(UUID userId) {

@@ -230,6 +230,49 @@ class PointsServiceTest {
         verify(redemptions, never()).save(any());
     }
 
+    private static final String COVER_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    @Test
+    void createProductStoresUploadedCoverAsDataUrlInDatabase() {
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsApi.ProductView view = service.createProduct(new PointsAdminApi.CreateProductCommand(
+                "上传封面", "副标题", null, COVER_DATA_URL, 100, 10, 1, 0));
+
+        assertThat(view.coverUrl()).isEqualTo(COVER_DATA_URL);
+        ArgumentCaptor<PointsProduct> captor = ArgumentCaptor.forClass(PointsProduct.class);
+        verify(products).save(captor.capture());
+        assertThat(captor.getValue().getCoverUrl()).startsWith("data:image/png;base64,");
+    }
+
+    @Test
+    void createProductRejectsNonImageCover() {
+        assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
+                "封面", null, null, "data:text/plain;base64,AAAA", 100, 10, 1, 0)))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+        verify(products, never()).save(any());
+    }
+
+    @Test
+    void createProductRejectsOversizeCover() {
+        String bigBase64 = java.util.Base64.getEncoder().encodeToString(new byte[201 * 1024]);
+        String dataUrl = "data:image/png;base64," + bigBase64;
+
+        assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
+                "封面", null, null, dataUrl, 100, 10, 1, 0)))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+    }
+
+    @Test
+    void createProductRequiresCoverWhenNeitherUploadNorUrlProvided() {
+        assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
+                "封面", null, null, null, 100, 10, 1, 0)))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+    }
+
     @Test
     void updateProductChangesEditableFields() {
         PointsProduct product = PointsProduct.create("旧名称", "旧副标题", "/icons/icon.svg", 100, 10, 2, 0);
@@ -237,7 +280,7 @@ class PointsServiceTest {
         when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
 
         PointsApi.ProductView view = service.updateProduct(product.getId(),
-                new PointsAdminApi.UpdateProductCommand("新名称", "新副标题", "/icons/icon.svg", 250, 8, 3, 5));
+                new PointsAdminApi.UpdateProductCommand("新名称", "新副标题", "/icons/icon.svg", null, 250, 8, 3, 5));
 
         assertThat(view.title()).isEqualTo("新名称");
         assertThat(view.pointsPrice()).isEqualTo(250);
@@ -253,7 +296,7 @@ class PointsServiceTest {
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
 
         assertThatThrownBy(() -> service.updateProduct(product.getId(),
-                new PointsAdminApi.UpdateProductCommand("咖啡券", null, "/icons/icon.svg", 120, 2, 2, 0)))
+                new PointsAdminApi.UpdateProductCommand("咖啡券", null, "/icons/icon.svg", null, 120, 2, 2, 0)))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
         verify(products, never()).save(any());

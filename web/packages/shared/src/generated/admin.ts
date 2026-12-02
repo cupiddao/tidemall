@@ -748,6 +748,7 @@ export interface components {
             title?: string;
             subtitle?: string;
             coverUrl?: string;
+            coverImage?: string;
             /** Format: int64 */
             pointsPrice?: number;
             /** Format: int32 */
@@ -902,6 +903,7 @@ export interface components {
             title?: string;
             subtitle?: string;
             coverUrl?: string;
+            coverImage?: string;
             /** Format: int64 */
             pointsPrice?: number;
             /** Format: int32 */
