@@ -85,7 +85,19 @@ Statement: Sign in to TideMall. This request will not trigger a blockchain trans
 | 团队 | 团队 = 通过邀请关系递归得到的全部下级（多级），移动端「积分兑换 → 团队明细」查看下级兑换记录 |
 | 前端 | 「我的 → 邀请好友」页展示邀请码与邀请链接（`/login?invite=CODE` 自动预填）；登录页的钱包 Tab 与注册 Tab 均有邀请码输入 |
 
-### 1.7 安全清单
+### 1.7 后台账号与强制改密
+
+| 项 | 说明 |
+| --- | --- |
+| 后台账号管理 | 「系统设置 → 后台账号」列出拥有 `PLATFORM_*` 角色的账号（含钱包登录账号），可新建账号（账号 + 初始密码 + 角色）、重置密码、强制改密 |
+| 新建 | `POST /api/admin/v1/system/admins`，角色限 `PLATFORM_ADMIN` / `PLATFORM_FINANCE` / `PLATFORM_SUPPORT`；创建后**首次登录必须改密** |
+| 重置密码 | `POST /api/admin/v1/system/admins/{userId}:reset-password`，写入新密码并自动置「需改密」 |
+| 强制改密 | `POST /api/admin/v1/system/admins/{userId}:force-password-change`，不重置密码，只要求下次登录修改 |
+| 标记存储 | `identity.credential.must_change_password`（V22），登录响应返回 `mustChangePassword` |
+| 改密接口 | `PUT /api/app/v1/auth/password`、`PUT /api/admin/v1/auth/password`，body `{oldPassword,newPassword}`；校验原密码，成功后清除标记 |
+| 前端拦截 | 后台登录后若 `mustChangePassword=true`，先展示「修改登录密码」强制页，改完才进入控制台；移动端登录后跳转 `/change-password` |
+
+### 1.8 安全清单
 
 - nonce 一次性 + 绑定 domain/chainId/过期时间；消息中必须含地址，防止跨地址重放。
 - 所有写接口校验 `Origin`/`Referer` + CSRF（cookie 模式）+ 限流（登录 10 次/分钟/IP）。

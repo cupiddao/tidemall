@@ -120,6 +120,12 @@ X-Chain-Id: 56
 | GET | `/api/app/v1/merchant-application` | 当前用户商户入驻申请（无申请返回 null） |
 | POST | `/api/app/v1/merchant-application` | 提交/重新提交商户入驻申请 |
 | POST | `/api/admin/v1/auth/login` | 平台后台账号密码登录 |
+| PUT | `/api/admin/v1/auth/password` | 修改当前账号登录密码（校验原密码） |
+| PUT | `/api/app/v1/auth/password` | 移动端修改登录密码 |
+| GET | `/api/admin/v1/system/admins` | 后台账号列表（PLATFORM_* 角色） |
+| POST | `/api/admin/v1/system/admins` | 新建后台账号（首次登录强制改密） |
+| POST | `/api/admin/v1/system/admins/{userId}:reset-password` | 重置后台账号密码并强制改密 |
+| POST | `/api/admin/v1/system/admins/{userId}:force-password-change` | 标记该账号下次登录必须改密 |
 | GET | `/api/admin/v1/merchants` | 商户审核列表 |
 | POST | `/api/admin/v1/merchants/{id}:approve` | 审核通过 |
 | POST | `/api/admin/v1/merchants/{id}:reject` | 审核驳回 |

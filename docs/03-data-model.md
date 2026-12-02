@@ -8,7 +8,7 @@
 - 审计列：`created_at / updated_at / created_by / updated_by`（`mall-common-persistence` 自动填充）。
 - 软删：`deleted_at TIMESTAMPTZ`；账本类表只追加，禁止 UPDATE 金额。
 - 扩展字段：`attrs JSONB`，需建 GIN 索引的才建。
-- Flyway 版本号在单体中**全局递增**，目录按模块分：`identity` V1、`merchant` V2、`catalog` V3、`inventory` V4、`cart` V5、`orders` V6、`payment` V7/V10、`fulfillment` V8、`settlement` V9、`orders` V11、`marketing` V12/V13、`catalog` V14、`merchant` V15、`points` V16/V20、`identity` V17/V18/V19；新增模块继续取当前最大版本 +1，不改历史脚本。所有进程通过 `mall-migrations` 聚合依赖获得同一份迁移历史。
+- Flyway 版本号在单体中**全局递增**，目录按模块分：`identity` V1、`merchant` V2、`catalog` V3、`inventory` V4、`cart` V5、`orders` V6、`payment` V7/V10、`fulfillment` V8、`settlement` V9、`orders` V11、`marketing` V12/V13、`catalog` V14、`merchant` V15、`points` V16/V20、`identity` V17/V18/V19/V22；新增模块继续取当前最大版本 +1，不改历史脚本。所有进程通过 `mall-migrations` 聚合依赖获得同一份迁移历史。
 
 ## 2. 核心 ER（简化）
 
@@ -282,7 +282,7 @@ CREATE TABLE marketing.coupon_claim (
 ```
 
 > 实际 Flyway：V6 订单主表与佣金快照；V8 `fulfillment.shipment`；V9 `settlement.ledger_entry` / `payout`；
-> V10 支付退款字段与状态；V11 售后审批字段；V12 营销（banner / home_floor / flash_sale / coupon / coupon_claim）；V13 优惠券每人限领索引调整；V14 属性模板；V15 收款地址变更审计；V16 积分域（account / ledger / product / redemption）；V17 账号密码凭证（`identity.credential`，`app_user.primary_wallet` 改为可空）；V18 支付密码（`identity.payment_password`）；V19 邀请码与上下级（`app_user.invite_code / referrer_id / invited_at`）；V20 积分商品逻辑删除（`points.product.deleted_at`）。
+> V10 支付退款字段与状态；V11 售后审批字段；V12 营销（banner / home_floor / flash_sale / coupon / coupon_claim）；V13 优惠券每人限领索引调整；V14 属性模板；V15 收款地址变更审计；V16 积分域（account / ledger / product / redemption）；V17 账号密码凭证（`identity.credential`，`app_user.primary_wallet` 改为可空）；V18 支付密码（`identity.payment_password`）；V19 邀请码与上下级（`app_user.invite_code / referrer_id / invited_at`）；V20 积分商品逻辑删除（`points.product.deleted_at`）；V22 强制改密标记（`identity.credential.must_change_password`）。
 > 以上节选仅保留核心字段，最终以迁移脚本为准。
 
 ## 4. 订单状态机
