@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Verify
+        run: mvn -B -f platform/pom.xml verify
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm --dir web install --frozen-lockfile
+      - run: pnpm --dir web lint
+      - run: pnpm --dir web test
+      - run: pnpm --dir web build
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test --root contracts -vvv
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: tidemall
+          POSTGRES_USER: tidemall
+          POSTGRES_PASSWORD: tidemall
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tidemall -d tidemall"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      JWT_SECRET: ci-only-secret-change-me-32-bytes-min
+      PLATFORM_ADMIN_WALLETS: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker compose config
+        env:
+          JWT_SECRET: ci-only-secret-change-me-32-bytes-min
+          DB_NAME: tidemall
+          DB_USER: tidemall
+          DB_PASSWORD: tidemall
+          POSTGRES_DB: tidemall
+          POSTGRES_USER: tidemall
+          POSTGRES_PASSWORD: tidemall
+        run: docker compose -f infra/docker-compose.yml config --quiet
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm --dir web install --frozen-lockfile
+      - name: Build backend
+        run: mvn -B -f platform/pom.xml -DskipTests package
+      - name: Start BFFs
+        run: |
+          java -jar platform/apps/mall-api-mobile/target/app.jar > mobile.log 2>&1 &
+          java -jar platform/apps/mall-api-admin/target/app.jar > admin.log 2>&1 &
+          java -jar platform/apps/mall-api-merchant/target/app.jar > merchant.log 2>&1 &
+          for port in 8081 8082 8083; do
+            for i in $(seq 1 60); do
+              curl -fsS "http://localhost:$port/actuator/health" | grep -q UP && break
+              sleep 2
+            done
+            curl -fsS "http://localhost:$port/actuator/health" | grep -q UP
+          done
+      - name: Seed E2E fixtures
+        env:
+          DB_HOST: localhost
+          DB_PORT: "5432"
+          DB_NAME: tidemall
+          DB_USER: tidemall
+          DB_PASSWORD: tidemall
+        run: bash scripts/seed-dev.sh
+      - name: OpenAPI snapshot and types
+        run: |
+          ./scripts/export-openapi.sh
+          git diff --exit-code -- openapi web/packages/shared/src/generated
+      - name: Install Playwright browser
+        run: pnpm --dir web exec playwright install --with-deps chromium
+      - name: E2E
+        run: pnpm --dir web test:e2e
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            web/test-results
+            mobile.log
+            admin.log
+            merchant.log

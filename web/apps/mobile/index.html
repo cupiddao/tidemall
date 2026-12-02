@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#ff4d2e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="潮汐集市" />
+    <meta name="description" content="TideMall · 潮汐集市，支持 USDT 支付的开放式商城" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>潮汐集市 · 发现好物</title>
+    <style>
+      #splash { z-index: 9999; background: linear-gradient(160deg, #ff7a3d 0%, #ff3d5a 100%); color: #fff;
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 18px; transition: opacity .4s, visibility .4s;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      #splash.hide { opacity: 0; visibility: hidden; }
+      #splash .logo { width: 84px; height: 84px; border-radius: 24px; background: #fff; color: #ff4d2e;
+        display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800;
+        box-shadow: 0 16px 40px rgba(160, 20, 30, .35); }
+      #splash .name { letter-spacing: 6px; font-size: 15px; opacity: .9; }
+    </style>
+  </head>
+  <body>
+    <div id="splash"><div class="logo">潮</div><div class="name">发现好物 · 潮汐集市</div></div>
+    <div id="root"></div>
+    <script>
+      window.setTimeout(function () {
+        var splash = document.getElementById("splash");
+        if (splash) splash.classList.add("hide");
+      }, 1100);
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

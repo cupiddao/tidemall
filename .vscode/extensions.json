@@ -1,0 +1,17 @@
+{
+  "recommendations": [
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-spring-boot",
+    "vscjava.vscode-spring-initializr",
+    "redhat.vscode-xml",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "ms-azuretools.vscode-docker",
+    "juanblanco.solidity",
+    "NomicFoundation.hardhat-solidity",
+    "bierner.markdown-mermaid",
+    "humao.rest-client",
+    "github.vscode-github-actions"
+  ]
+}

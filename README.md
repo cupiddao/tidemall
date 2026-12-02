@@ -1,0 +1,118 @@
+# TideMall · 潮汐集市
+
+B2C + C2C 开放式商城（移动端 DApp + 平台后台 + 商户后台），**USDT（BSC/BEP-20）计价与支付**，钱包签名登录。
+
+> 本仓库包含：架构与数据模型设计、模块化后端骨架（Java 25 / Spring Boot）、三端前端骨架（React）、
+> BSC 收款合约（Foundry）、Docker 部署编排，以及 **13 个可直接放入 VS Code 的自定义 Agent 定义文件**。
+
+## 技术选型
+
+| 层 | 选型 |
+| --- | --- |
+| 后端 | Java 25、Spring Boot 3.5、Spring Modulith（模块化单体）、Spring Data JPA、Flyway |
+| 前端 | React 19 + TypeScript + Vite、Ant Design 5（PC）、Tailwind 4（移动端）、wagmi + viem（钱包） |
+| 数据库 | PostgreSQL 16（每个模块一个 schema）、Redis 7（缓存 / 分布式锁 / nonce / 限流） |
+| 对象存储 | MinIO（S3 兼容） |
+| 链 | BSC 主网 56 / 测试网 97，USDT BEP-20（6 位精度） |
+| 合约 | Solidity 0.8.24 + Foundry + OpenZeppelin 5 |
+| 部署 | Docker Compose（开发/单机）、Nginx、GitHub Actions；生产可平滑迁移 K8s |
+| 架构 | Modular Monolith（按领域分模块，3 个 BFF + 2 个后台进程独立部署，共享领域模块与库） |
+
+## 目录导航
+
+```
+open-mall/
+├── .github/            # ← 直接放入 VS Code 生效：agents / instructions / prompts / skills / CI
+├── docs/               # 架构、目录、数据模型、支付与鉴权、UI 规范、Agent 分工、开发计划
+├── platform/           # Java 后端（Maven 多模块）
+├── web/                # React 前端（pnpm workspace）
+├── contracts/          # Foundry 合约工程（USDT 托管收款路由）
+├── infra/              # docker-compose、Nginx、监控配置
+└── scripts/            # 本地开发脚本
+```
+
+先读这三份，其它按需：
+
+1. [架构总览](./docs/01-architecture.md)
+2. [项目结构](./docs/02-project-structure.md)
+3. [Agent 分工](./docs/06-agent-plan.md) ／ [开发计划](./docs/07-roadmap.md)
+
+## 快速开始
+
+```bash
+# 1) 基础设施（Postgres / Redis / MinIO / 链索引器依赖）
+cd infra && cp .env.example .env
+# 必须设置强随机 JWT_SECRET（至少 32 字节），示例文件不再提供默认值
+sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
+# Linux 用: sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
+docker compose up -d postgres redis minio
+
+# 2) 后端（首次会自动执行 Flyway 迁移）
+mvn -f platform/pom.xml -pl apps/mall-api-mobile -am spring-boot:run
+
+# 平台后台管理员钱包（多个用逗号分隔；启动时自动授予 PLATFORM_ADMIN）
+# PLATFORM_ADMIN_WALLETS=0x439e2f2bdd81f65d564bcdbb574132d121052899
+
+# 3) 前端
+cd web && pnpm install && pnpm dev          # mobile:5173 / admin:5174 / merchant:5175
+# 移动端 dev server 会把 /api 代理到 http://localhost:8081，先启动 mall-api-mobile
+# 商户后台 dev server 会把 /api 代理到 http://localhost:8083，先启动 mall-api-merchant
+
+# 4) 链上支付索引器（需要 BSC RPC；CHAIN_ENABLED=true 时启动轮询）
+mvn -f platform/pom.xml -pl apps/mall-chain-indexer -am spring-boot:run
+# 配置：CHAIN_ID / BSC_RPC_URL / USDT_ADDRESS / USDT_DECIMALS / PAYMENT_ROUTER_ADDRESS / CHAIN_CONFIRMATIONS
+
+# 5) 合约（BSC 测试网）
+cd contracts && forge test && forge script script/Deploy.s.sol --rpc-url $BSC_TESTNET_RPC --broadcast
+```
+
+> 所有进程通过 `mall-migrations` 依赖共享同一份 Flyway 历史；新增模块时记得把它加入该聚合模块，否则 worker/indexer 会因缺少迁移而启动失败。
+
+## 回归与契约
+
+```bash
+mvn -f platform/pom.xml verify                 # 单元 + 架构边界 + Testcontainers（本机无 Docker 自动跳过）
+pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build
+pnpm --dir web test:e2e                        # 需先启动 808x 后端
+forge test --root contracts
+./scripts/e2e-anvil.sh                         # Anvil + MockUSDT + 真实 payOrder 全链路
+./scripts/export-openapi.sh                    # 导出 openapi/*.json 并生成前端类型
+k6 run scripts/load/k6-smoke.js                # 查询压测（BASE_URL 可覆盖）
+```
+
+## 使用 Agent（VS Code）
+
+打开本仓库为工作区 → Copilot Chat → Agent 选择器：
+
+| 场景 | Agent |
+| --- | --- |
+| 需求拆解、跨模块决策、排期 | `tech-lead` |
+| 商品/商户/账号模块 | `backend-core` |
+| 下单支付结算 | `order-payment` |
+| 合约、链上监听、钱包签名 | `chain-engineer` |
+| 迁移脚本与查询优化 | `data-engineer` |
+| 移动端 DApp | `mobile-app` |
+| 平台后台 | `console-admin` |
+| 商户后台 | `console-merchant` |
+| Docker / CI / 监控 | `devops` |
+| 测试与验收 | `qa-engineer` |
+| 安全评审（只读） | `security-auditor` |
+| 文档 / OpenAPI / 运维手册 | `docs-writer` |
+
+## 当前仓库状态
+
+- ✅ 设计文档、Agent/Instruction/Prompt/Skill 全量可用
+- ✅ 后端多模块骨架 + `identity` 模块可运行示例（钱包签名登录全链路）
+- ✅ `merchant` / `catalog` / `inventory` 后端 M1 主链路：商户入驻审核、类目树、SPU/SKU 生命周期、公共搜索与详情、库存初始化/调整/预留
+- ✅ `cart` / `pricing` / `order` 后端 M2 主链路：购物车、结算试算与抽佣快照、幂等下单、库存预留/释放、订单状态机、取消/查询、售后建单、worker 超时关单
+- ✅ `payment` 后端 M3 主链路：支付意图、链上 `OrderPaid` 监听与确认数、重组回滚、支付超时、T+1 对账报告
+- ✅ `fulfillment` / `settlement` 后端 M4 主链路：发货与物流单、确认收货/7 天自动完成、售后审批、链上退款事件、结算账本、提现批次与 `Withdrawn` 回填
+- ✅ `marketing` 后端 M5 主链路：首页 Banner/楼层 CMS、秒杀场次与秒杀价、优惠券领取/校验/核销
+- ✅ 移动端首页/分类/搜索/详情/购物车/结算/订单/支付/订单详情（物流、确认收货、售后）已接入真实接口（`vite` dev 代理 `/api` → `localhost:8081`）
+- ✅ 移动端首页聚合 Banner/楼层/秒杀、领券中心、结算优惠券；暖色渐变首屏、瀑布流卡片与渐变 TabBar；路由懒加载 + 图片懒加载 + PWA 离线壳
+- ✅ 商户入驻：移动端提交/驳回重提、平台审核、商户后台状态门禁
+- ✅ 商户后台：钱包登录、订单发货、售后处理、结算账本与全额提现
+- ✅ 平台后台：钱包登录、商户/类目/商品审核、属性模板、营销运营 CMS、订单仲裁与财务对账
+- ✅ 合约参考实现与 Foundry 测试（11 passed）；Anvil 本地真实支付闭环
+- ✅ 质量门禁：Testcontainers 冒烟、Playwright 核心链路、OpenAPI 快照与类型生成
+- 🚧 测试网真实支付/退款验收、预发 300 TPS 与灰度演练（需外部环境）

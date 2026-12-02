@@ -1,0 +1,707 @@
+import type { ApiEnvelope } from "@tidemall/shared";
+import type { MinorValue } from "./format";
+import { saveRoles } from "./permission";
+
+const BASE = "/api/admin/v1";
+const TOKEN_KEY = "tidemall.admin.accessToken";
+const REFRESH_TOKEN_KEY = "tidemall.admin.refreshToken";
+const EXPIRES_AT_KEY = "tidemall.admin.sessionExpiresAt";
+
+export class AdminApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function getRefreshToken(): string | null {
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+function getExpiresAt(): number | null {
+  const raw = localStorage.getItem(EXPIRES_AT_KEY);
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+function notify(): void {
+  window.dispatchEvent(new Event("tidemall:admin"));
+}
+
+export function saveToken(token: string): void {
+  localStorage.setItem(TOKEN_KEY, token);
+  notify();
+}
+
+export function saveSession(session: Session): void {
+  localStorage.setItem(TOKEN_KEY, session.accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
+  localStorage.setItem(EXPIRES_AT_KEY, String(Date.now() + session.expiresInSeconds * 1000));
+  saveRoles(session.user.roles);
+  notify();
+}
+
+export function clearToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(EXPIRES_AT_KEY);
+  notify();
+}
+
+async function doRefresh(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    clearToken();
+    return null;
+  }
+  try {
+    const response = await fetch(`${BASE}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken, deviceId: "admin-console" }),
+    });
+    const payload = (await response.json()) as { code: string; data?: Session };
+    if (!response.ok || payload.code !== "OK" || !payload.data) {
+      clearToken();
+      return null;
+    }
+    saveSession(payload.data);
+    return payload.data.accessToken;
+  } catch {
+    clearToken();
+    return null;
+  }
+}
+
+function refreshAccessToken(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = doRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function fetchWithAuth(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  const expiresAt = getExpiresAt();
+  if (retry && !path.startsWith("/auth/") && expiresAt !== null && expiresAt - Date.now() < 30_000) {
+    await refreshAccessToken();
+  }
+  const token = getToken();
+  const response = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: {
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...init.headers,
+    },
+  });
+  if (response.status === 401 && retry && !path.startsWith("/auth/")) {
+    const nextToken = await refreshAccessToken();
+    if (nextToken) {
+      return fetchWithAuth(path, init, false);
+    }
+  }
+  return response;
+}
+
+async function downloadCsv(path: string, filename: string): Promise<void> {
+  const response = await fetchWithAuth(path);
+  if (!response.ok) {
+    throw new AdminApiError("EXPORT_FAILED", "导出失败", response.status);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetchWithAuth(path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+  const body = (await response.json()) as ApiEnvelope<T>;
+  if (!response.ok || body.code !== "OK") {
+    throw new AdminApiError(body.code, body.message ?? "request failed", response.status);
+  }
+  return body.data;
+}
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  expiresInSeconds: number;
+  user: { id: string; wallet: string; nickname: string | null; roles: string[] };
+}
+
+export interface NonceResponse {
+  nonce: string;
+  message: string;
+  expiresAt: string;
+}
+
+export interface BannerView {
+  id: string;
+  title: string;
+  imageUrl: string;
+  linkType: string;
+  linkValue: string | null;
+  sort: number;
+}
+
+export interface FloorView {
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string | null;
+  floorType: string;
+  config: Record<string, unknown>;
+  sort: number;
+}
+
+export interface FlashSaleView {
+  id: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  items: { spuId: string; skuId: string; spuTitle: string; salePriceMinor: number; stock: number }[];
+}
+
+export interface CouponAdminView {
+  id: string;
+  code: string;
+  name: string;
+  type: "FIXED" | "PERCENT";
+  value: number;
+  minSpendMinor: number;
+  maxDiscountMinor: number | null;
+  total: number;
+  claimed: number;
+  perUserLimit: number;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+}
+
+export function requestNonce(address: string, chainId: number): Promise<NonceResponse> {
+  return request<NonceResponse>("/auth/nonce", { method: "POST", body: JSON.stringify({ address, chainId }) });
+}
+
+export function verifyLogin(address: string, chainId: number, signature: string, nonce: string): Promise<Session> {
+  return request<Session>("/auth/verify", {
+    method: "POST",
+    body: JSON.stringify({ address, chainId, signature, nonce, deviceId: "admin-console" }),
+  });
+}
+
+export function listBanners(): Promise<BannerView[]> {
+  return request<BannerView[]>("/marketing/banners");
+}
+
+export function createBanner(body: Record<string, unknown>): Promise<BannerView> {
+  return request<BannerView>("/marketing/banners", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function listFloors(): Promise<FloorView[]> {
+  return request<FloorView[]>("/marketing/floors");
+}
+
+export function createFloor(body: Record<string, unknown>): Promise<FloorView> {
+  return request<FloorView>("/marketing/floors", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function listFlashSales(): Promise<FlashSaleView[]> {
+  return request<FlashSaleView[]>("/marketing/flash-sales");
+}
+
+export function createFlashSale(body: Record<string, unknown>): Promise<FlashSaleView> {
+  return request<FlashSaleView>("/marketing/flash-sales", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function listCoupons(): Promise<CouponAdminView[]> {
+  return request<CouponAdminView[]>("/marketing/coupons");
+}
+
+export function createCoupon(body: Record<string, unknown>): Promise<CouponAdminView> {
+  return request<CouponAdminView>("/marketing/coupons", { method: "POST", body: JSON.stringify(body) });
+}
+
+export interface MerchantView {
+  id: string;
+  ownerUserId: string;
+  name: string;
+  slug: string;
+  type: string;
+  status: string;
+  commissionBps: number;
+  payoutAddress: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+export interface CategoryNode {
+  id: string;
+  parentId: string | null;
+  name: string;
+  iconUrl: string | null;
+  sort: number;
+  level: number;
+  status: string;
+  children: CategoryNode[];
+}
+
+export interface ProductSummary {
+  id: string;
+  merchantId: string;
+  categoryId: string;
+  title: string;
+  subtitle: string | null;
+  coverUrl: string | null;
+  minPriceMinor: number;
+  status: string;
+  createdAt: string;
+}
+
+export function listMerchants(status?: string): Promise<{ items: MerchantView[]; total: number }> {
+  const query = new URLSearchParams({ page: "1", size: "50" });
+  if (status) query.set("status", status);
+  return request(`/merchants?${query.toString()}`);
+}
+
+export interface MerchantCommissionView {
+  merchant: MerchantView;
+  chainId: number;
+  routerAddress: string;
+  chainSyncEnabled: boolean;
+}
+
+export function getMerchantCommission(id: string): Promise<MerchantCommissionView> {
+  return request<MerchantCommissionView>(`/merchants/${encodeURIComponent(id)}/commission`);
+}
+
+export function updateMerchantCommission(id: string, commissionBps: number): Promise<MerchantView> {
+  return request<MerchantView>(`/merchants/${encodeURIComponent(id)}/commission`, {
+    method: "PUT",
+    body: JSON.stringify({ commissionBps }),
+  });
+}
+
+export function decideMerchant(id: string, action: "approve" | "reject" | "suspend" | "resume", reason?: string): Promise<MerchantView> {
+  return request<MerchantView>(`/merchants/${encodeURIComponent(id)}:${action}`, {
+    method: "POST",
+    body: action === "approve" || action === "resume" ? undefined : JSON.stringify({ reason: reason ?? "platform decision" }),
+  });
+}
+
+export function listCategories(): Promise<CategoryNode[]> {
+  return request<CategoryNode[]>("/categories");
+}
+
+export function createCategory(body: Record<string, unknown>): Promise<CategoryNode> {
+  return request<CategoryNode>("/categories", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function updateCategory(id: string, body: Record<string, unknown>): Promise<CategoryNode> {
+  return request<CategoryNode>(`/categories/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+export function deleteCategory(id: string): Promise<null> {
+  return request<null>(`/categories/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export interface ProductReviewQuery {
+  keyword?: string;
+  merchantId?: string;
+  categoryId?: string;
+  status?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listReviewProducts(query: ProductReviewQuery = {}): Promise<{ items: ProductSummary[]; total: number }> {
+  const params = new URLSearchParams({ page: String(query.page ?? 1), size: String(query.size ?? 50) });
+  for (const key of ["keyword", "merchantId", "categoryId", "status"] as const) {
+    const value = query[key];
+    if (value) params.set(key, value);
+  }
+  return request(`/products?${params.toString()}`);
+}
+
+export function reviewProduct(id: string, action: "approve" | "reject", reason?: string): Promise<unknown> {
+  return request(`/products/${encodeURIComponent(id)}:${action}`, {
+    method: "POST",
+    body: action === "reject" ? JSON.stringify({ reason: reason ?? "platform review" }) : undefined,
+  });
+}
+
+export interface AttributeTemplateView {
+  id: string;
+  categoryId: string | null;
+  name: string;
+  type: string;
+  options: string[];
+  required: boolean;
+  sort: number;
+  status: string;
+}
+
+export interface AttributeQuery {
+  keyword?: string;
+  categoryId?: string;
+  status?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listAttributes(query: AttributeQuery = {}): Promise<{ items: AttributeTemplateView[]; total: number }> {
+  const params = new URLSearchParams({ page: String(query.page ?? 1), size: String(query.size ?? 20) });
+  for (const key of ["keyword", "categoryId", "status"] as const) {
+    const value = query[key];
+    if (value) params.set(key, value);
+  }
+  return request(`/attributes?${params.toString()}`);
+}
+
+export function createAttribute(body: Record<string, unknown>): Promise<AttributeTemplateView> {
+  return request<AttributeTemplateView>("/attributes", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function updateAttribute(id: string, body: Record<string, unknown>): Promise<AttributeTemplateView> {
+  return request<AttributeTemplateView>(`/attributes/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 订单与仲裁 / 财务对账
+ * 类型由前端在本文件内定义（后端契约为冻结的外部契约，不修改 shared）。
+ * ------------------------------------------------------------------ */
+
+export interface PageData<T> {
+  items: T[];
+  page: number;
+  size: number;
+  total: number;
+  hasNext?: boolean;
+}
+
+type QueryValue = string | number | boolean | null | undefined;
+
+/** Builds a query string from typed filters; empty values are dropped. */
+function toQuery(params: Record<string, QueryValue>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+export interface AdminOrderSummary {
+  id: string;
+  orderNo: string;
+  buyerId: string;
+  merchantId: string;
+  status: string;
+  currency: string;
+  totalMinor: MinorValue;
+  commissionMinor: MinorValue;
+  paymentDeadline: string | null;
+  paidAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminOrderItem {
+  id?: string;
+  spuId?: string;
+  skuId?: string;
+  spuTitle?: string;
+  skuTitle?: string | null;
+  skuAttrs?: Record<string, unknown> | null;
+  imageUrl?: string | null;
+  unitPriceMinor?: MinorValue;
+  qty?: number;
+  amountMinor?: MinorValue;
+}
+
+export interface AdminOrderView {
+  id: string;
+  orderNo: string;
+  buyerId: string;
+  merchantId: string;
+  status: string;
+  currency: string;
+  subtotalMinor?: MinorValue;
+  shippingMinor?: MinorValue;
+  discountMinor?: MinorValue;
+  totalMinor: MinorValue;
+  commissionMinor?: MinorValue;
+  address?: Record<string, unknown> | null;
+  buyerNote?: string | null;
+  paymentDeadline?: string | null;
+  paidAt?: string | null;
+  completedAt?: string | null;
+  createdAt?: string | null;
+  items?: AdminOrderItem[];
+}
+
+export interface PaymentIntentView {
+  id: string;
+  orderNo: string;
+  orderKey?: string | null;
+  status: string;
+  chainId?: number | null;
+  tokenAddress?: string | null;
+  tokenDecimals?: number | null;
+  routerAddress?: string | null;
+  merchantAddress?: string | null;
+  amountMinor?: MinorValue;
+  chainAmount?: string | null;
+  feeBps?: number | null;
+  feeAmountMinor?: MinorValue;
+  expiresAt?: string | null;
+  txHash?: string | null;
+  blockNumber?: number | null;
+  confirmations?: number | null;
+  requiredConfirmations?: number | null;
+  confirmedAt?: string | null;
+  refundTxHash?: string | null;
+  refundedAt?: string | null;
+}
+
+export interface ShipmentView {
+  carrier: string | null;
+  trackingNo: string | null;
+  status: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+}
+
+export interface OrderTimelineEntry {
+  fromStatus: string | null;
+  toStatus: string | null;
+  actor: string | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AdminOrderDetail {
+  order: AdminOrderView;
+  payment: PaymentIntentView | null;
+  shipment: ShipmentView | null;
+  timeline: OrderTimelineEntry[];
+}
+
+export interface OrderListQuery {
+  status?: string;
+  orderNo?: string;
+  merchantId?: string;
+  buyerId?: string;
+  walletAddress?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listOrders(query: OrderListQuery = {}): Promise<PageData<AdminOrderSummary>> {
+  return request<PageData<AdminOrderSummary>>(
+    `/orders${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function getOrderDetail(orderNo: string): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(`/orders/${encodeURIComponent(orderNo)}`);
+}
+
+export function getOrderHistory(orderNo: string): Promise<OrderTimelineEntry[]> {
+  return request<OrderTimelineEntry[]>(`/orders/${encodeURIComponent(orderNo)}/history`);
+}
+
+export function getOrderPayment(orderNo: string): Promise<PaymentIntentView | null> {
+  return request<PaymentIntentView | null>(`/orders/${encodeURIComponent(orderNo)}/payment`);
+}
+
+export interface AfterSaleAdminView {
+  id: string;
+  aftersaleNo: string;
+  orderNo: string;
+  orderId: string;
+  merchantId: string | null;
+  buyerId: string;
+  orderStatus: string;
+  orderTotalMinor: MinorValue;
+  status: string;
+  reason: string;
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}
+
+export interface AfterSaleListQuery {
+  status?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listAfterSales(query: AfterSaleListQuery = {}): Promise<PageData<AfterSaleAdminView>> {
+  return request<PageData<AfterSaleAdminView>>(
+    `/aftersales${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function decideAfterSale(
+  aftersaleNo: string,
+  action: "approve" | "reject",
+  note: string,
+): Promise<unknown> {
+  return request<unknown>(`/aftersales/${encodeURIComponent(aftersaleNo)}:${action}`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
+export interface ReconReportView {
+  reportDate: string;
+  chainId: number;
+  totalIntents: number;
+  confirmedIntents: number;
+  mismatches: number;
+  details: Record<string, unknown>[];
+  createdAt: string;
+}
+
+export interface ReconReportQuery {
+  from?: string;
+  to?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listReconReports(query: ReconReportQuery = {}): Promise<PageData<ReconReportView>> {
+  return request<PageData<ReconReportView>>(
+    `/finance/recon/reports${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function runRecon(date?: string): Promise<ReconReportView> {
+  return request<ReconReportView>(`/recon:run${toQuery({ date })}`, { method: "POST" });
+}
+
+export function exportReconReports(query: ReconReportQuery = {}): Promise<void> {
+  return downloadCsv(`/finance/recon/reports/export${toQuery({ from: query.from, to: query.to })}`, "recon-reports.csv");
+}
+
+export interface FinancePaymentQuery {
+  status?: string;
+  orderNo?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listFinancePayments(query: FinancePaymentQuery = {}): Promise<PageData<PaymentIntentView>> {
+  return request<PageData<PaymentIntentView>>(
+    `/finance/payments${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function exportFinancePayments(query: FinancePaymentQuery = {}): Promise<void> {
+  return downloadCsv(`/finance/payments/export${toQuery({ ...query })}`, "payments.csv");
+}
+
+export interface LedgerEntryView {
+  id: string;
+  merchantId?: string | null;
+  orderId?: string | null;
+  entryType: string;
+  amountMinor: MinorValue;
+  status: string;
+  availableAt?: string | null;
+  createdAt: string;
+  txHash?: string | null;
+}
+
+export interface LedgerQuery {
+  merchantId?: string;
+  orderId?: string;
+  entryType?: string;
+  status?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listLedgerEntries(query: LedgerQuery = {}): Promise<PageData<LedgerEntryView>> {
+  return request<PageData<LedgerEntryView>>(
+    `/finance/ledger${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function exportLedgerEntries(query: LedgerQuery = {}): Promise<void> {
+  return downloadCsv(`/finance/ledger/export${toQuery({ ...query })}`, "ledger-entries.csv");
+}
+
+export interface PayoutView {
+  id: string;
+  payoutNo: string;
+  merchantId: string;
+  payoutAddress: string | null;
+  amountMinor: MinorValue;
+  status: string;
+  chainId: number | null;
+  txHash: string | null;
+  submittedAt: string | null;
+  confirmedAt: string | null;
+  createdAt: string;
+}
+
+export interface PayoutQuery {
+  merchantId?: string;
+  status?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listPayouts(query: PayoutQuery = {}): Promise<PageData<PayoutView>> {
+  return request<PageData<PayoutView>>(
+    `/finance/payouts${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function exportPayouts(query: PayoutQuery = {}): Promise<void> {
+  return downloadCsv(`/finance/payouts/export${toQuery({ ...query })}`, "payouts.csv");
+}
+
+export function cancelPayout(payoutNo: string, reason: string): Promise<PayoutView> {
+  return request<PayoutView>(`/finance/payouts/${encodeURIComponent(payoutNo)}:cancel`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}

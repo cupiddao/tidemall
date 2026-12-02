@@ -1,0 +1,17 @@
+{
+  "name": "\u6f6e\u6c50\u96c6\u5e02 TideMall",
+  "short_name": "\u6f6e\u6c50\u96c6\u5e02",
+  "description": "\u5f00\u653e\u5f0f\u5546\u57ce \u00b7 USDT \u652f\u4ed8",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff4d2e",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+# 04 · 钱包登录与 USDT 支付
+
+## 1. 钱包签名登录（无密码）
+
+### 1.1 登录消息（类 SIWE，自研精简版）
+
+```
+tidemall.app wants you to sign in with your wallet:
+{address}
+
+Nonce: {nonce}
+Chain ID: {chainId}
+Issued At: {iso8601}
+Expiration Time: {iso8601}
+Domain: {host}
+Statement: Sign in to TideMall. This request will not trigger a blockchain transaction or cost any gas.
+```
+
+- `nonce`：32 字节随机 hex，Redis `SET NX` 存 **5 分钟**，`GETDEL` 消费，一次性。
+- `domain` 必须与请求 `Origin` 匹配（防钓鱼重放）；`chainId` 必须属于白名单（56/97）。
+- 前端用 `viem` 的 `signMessage`（EIP-191 `personal_sign`）。
+- 后端：`Sign.signedPrefixedMessageToKey(message, signature)` 恢复公钥 → 地址；对智能钱包（ERC-4337 / Safe）
+  走 `EIP-1271.isValidSignature(hash, signature)` 链上校验（RPC 调用，带 3s 超时 + 结果缓存 60s）。
+
+### 1.2 令牌
+
+| 令牌 | 载体 | TTL | 说明 |
+| --- | --- | --- | --- |
+| Access | `Authorization: Bearer <JWT>` | 15 min | HS256（后续可换 RS256），claims：`sub(userId)`, `wallet`, `roles`, `merchantId`, `jti` |
+| Refresh | HttpOnly Cookie（同域）/ body（App） | 30 d | 随机 256bit，DB 存 SHA-256，**轮换 + 复用检测**（旧 token 再用则全端下线） |
+
+- 刷新时以条件更新原子撤销旧 token（`revoked_at is null` 才更新成功），并发双请求只有一个能拿到新 token；失败方按复用处理并撤销该用户全部 refresh token。
+- 浏览器端在 access token 过期前 30 秒主动刷新；收到 401 时只发起一次刷新并重放原请求。
+- 刷新失败（refresh token 过期/复用）会清理本地会话并回到登录页，不会把过期 token 当作已登录状态。
+- 管理员额外要求：`ADMIN` 角色 + 可选 TOTP 二次验证（`identity.mfa_secret`）。
+- 登出：`revoked_at` 置位 + Redis `jwt:blacklist:{jti}`（TTL = 剩余有效期）。
+
+### 1.3 角色模型
+
+`BUYER`（默认）| `MERCHANT_OWNER` | `MERCHANT_STAFF` | `PLATFORM_ADMIN` | `PLATFORM_FINANCE` | `PLATFORM_SUPPORT`
+权限以 `user_role(user_id, role, scope_id)` 存储，`scope_id` 为商户 ID（商户侧）或 NULL（平台侧）。
+守卫注解：`@RequireRole("PLATFORM_ADMIN")` / `@RequireMerchantScope`（校验路径中的 merchantId 属于当前用户）。
+
+### 1.4 安全清单
+
+- nonce 一次性 + 绑定 domain/chainId/过期时间；消息中必须含地址，防止跨地址重放。
+- 所有写接口校验 `Origin`/`Referer` + CSRF（cookie 模式）+ 限流（登录 10 次/分钟/IP）。
+- 日志脱敏：不记录完整签名，只记录 `signature[0:10]...`。
+- 地址统一 `toLowerCase()` 存储（EIP-55 仅用于展示）。
+
+## 2. USDT 计价与支付
+
+### 2.1 币种常量
+
+| 网络 | chainId | USDT（BEP-20） |
+| --- | --- | --- |
+| BSC 主网 | 56 | `0x55d398326f99059fF775485246999027B3197955`（18 位精度！） |
+| BSC 测试网 | 97 | 使用 `MockUSDT`（可配置 6/18 位） |
+
+> ⚠️ BSC 上的 USDT 实际是 **18 位小数**，而业务金额按 **6 位** 记账。
+> 统一规则：内部一律 `amount_minor`（6 位），与链交互时 `chainAmount = amount_minor * 10^(tokenDecimals-6)`；
+> `tokenDecimals` 从合约/配置读取并缓存。合约内用 `IERC20.decimals()` 计算，避免硬编码。
+> 若 `tokenDecimals < 6` 则拒绝启动（配置校验）。
+
+### 2.2 合约接口（`MallPaymentRouter`）
+
+```solidity
+struct Payment {
+    address payer;
+    address merchant;
+    uint256 amount;        // 含手续费总额（token 最小单位）
+    uint256 fee;           // 平台手续费
+    uint64  paidAt;
+    bool    released;      // 商户份额是否已释放到可提现
+    bool    refunded;
+}
+
+function payOrder(bytes32 orderKey, address merchant, uint256 amount, uint256 deadline) external;
+function setMerchantFeeBps(address merchant, uint16 feeBps) external; // DEFAULT_ADMIN_ROLE
+function effectiveFeeBps(address merchant) external view returns (uint16);
+function release(bytes32 orderKey) external;                 // 到期或 RELAYER 提前释放
+function refund(bytes32 orderKey) external;                  // REFUND_ROLE，仅未释放，全额原路退回
+function withdraw() external;                                 // 商户提取可结算余额
+function setFeeBps(uint16 bps) external;                      // DEFAULT_ADMIN_ROLE，≤1000
+event OrderPaid(bytes32 indexed orderKey, address indexed payer, address indexed merchant, uint256 amount, uint256 fee);
+event Released(bytes32 indexed orderKey, address indexed merchant, uint256 amount);
+event OrderRefunded(bytes32 indexed orderKey, address indexed payer, uint256 amount);
+```
+
+**托管规则**
+- 付款时：按商户费率（未配置时回落全局 `feeBps`）计算 `fee`，转入 `treasury` 的金额在 `release` 时结算；`amount - fee` 记入 `pending[merchant]`。
+- 平台后台调整商户佣金时会同步 `setMerchantFeeBps`；存在待付款订单或未终态支付意图时拒绝变更，保证支付意图快照与链上费率一致。
+- `release(orderKey)`：`block.timestamp >= paidAt + releaseDelay`（默认 7 天）任何人可调；`RELAYER_ROLE` 可提前释放（买家确认收货）。
+- `refund(orderKey)`：未释放前可由 `REFUND_ROLE` **全额**退回买家（手续费与商户份额都还在合约内）；部分退款由平台资金池处理，不在合约内做。
+- `withdraw()`：商户把已释放余额提到自己的 `payout_address`（合约记录 `merchantBalance`）。
+- 更换 `payout_address`：owner 钱包对固定消息（domain/chainId/merchantId/oldAddress/newAddress/issuedAt）签名；后端校验链、5 分钟时间窗，并拒绝存在待付款订单、未终态支付意图或 `REQUESTED`/`SUBMITTED` 提现时变更。
+- 防重放：`payments[orderKey].paidAt != 0` 直接 revert；`orderKey` 由服务端 `keccak256(orderNo|salt)` 生成。
+- 防误付：`deadline` 过期 revert；`merchant != address(0)`；`amount > 0`；`Pausable` 紧急熔断。
+
+### 2.3 支付编排（后端）
+
+```
+1. POST /api/app/v1/orders
+   → order(AWAITING_PAYMENT) + inventory.reserve
+2. POST /api/app/v1/orders/{orderNo}/payment-intent
+   → paymentIntent(INITIATED, expiresAt=paymentDeadline)
+   → 返回 { orderNo, orderKey, amountMinor, chainAmount, feeBps, merchantAddress, routerAddress, tokenAddress, chainId, expiresAt }
+   （幂等：重复调用返回同一 intent；非 AWAITING_PAYMENT 拒绝）
+
+3. 前端 /pay/:orderNo：USDT.approve(router, chainAmount) → router.payOrder(orderKey, merchant, chainAmount, deadline)
+   支付页每 4s 轮询 GET /api/app/v1/orders/{orderNo}/payment，直到 CONFIRMED / 终态
+
+4. chain-indexer（默认每 3s 一轮）：
+   a. 取 latest block；cursor 持久化在 payment.indexer_cursor
+   b. eth_getLogs(address=router, from=lastScanned+1, to=latest)
+   c. 事务写 chain_event（唯一键 chain_id+tx_hash+log_index），标记 confirmations
+   d. OrderPaid → payment.apply(event) 幂等；confirmations ≥ 阈值 → CONFIRMED
+   e. 每轮刷新近期未确认 intent 的 confirmations；cursor 区块哈希不一致时回滚 reorg-window 并标记 REORGED
+
+5. payment 调用 order.markPaid → 状态 PAID；settlement 记录 SALE/COMMISSION 账本（PENDING）
+6. 商户发货 → `SHIPPED`；买家确认收货或 7 天自动完成 → `COMPLETED`
+7. settlement：COMPLETED 时 SALE/COMMISSION 由 PENDING → AVAILABLE；worker 每 30s 幂等同步订单与账本
+8. 商户 `POST /payouts` 申请全额提现 → 商户钱包调用 `router.withdraw(payoutAddress)` → 上报 txHash →
+   indexer 监听 `Withdrawn` 事件回填并确认 payout，账本写入负数 PAYOUT
+9. 售后：买家申请 → 商户/平台审批 → 订单 `REFUNDING` + payment `REFUND_PENDING`；
+   具备 `REFUND_ROLE` 的钱包调用 `router.refund(orderKey)` → indexer 监听 `OrderRefunded` →
+   订单 `REFUNDED`、intent `REFUNDED`、账本 SALE/COMMISSION → REVERSED
+```
+
+**链事件幂等与失败重试**
+- 已处理的 `(chain_id, tx_hash, log_index)` 直接短路，不重复推进订单或写账本；支付事件在 reorg 回滚后允许重放。
+- 退款事件要求 intent 处于 `REFUND_PENDING`、chain/router/payer 与 intent 完全一致，金额必须等于全额；已 `REFUNDED` 的重放为 no-op。
+- indexer 遇到事件处理异常时**不推进游标**，记录失败块并从该块重试，避免跳过退款；持续失败需告警并按 runbook 人工处理毒丸事件。
+
+**幂等键**
+| 步骤 | 键 |
+| --- | --- |
+| 下单 | `Idempotency-Key` 头 + `(buyer_id, idempotency_key)` |
+| 链事件 | `(chain_id, tx_hash, log_index)` |
+| 支付确认 | `payment_intent.order_key` 唯一 + 状态机 CAS |
+| 结算 | `(order_id, entry_type)` 唯一 |
+| 提现 | payout_no 唯一 + `Withdrawn` 事件回填 |
+| 打款 | `(merchant_id, period)` 唯一 |
+
+### 2.4 异常处理
+
+| 情况 | 处理 |
+| --- | --- |
+| 用户少付 | 标记 `UNDERPAID`，不发货，进入人工/自动退款工单 |
+| 用户多付 | 按订单金额入账，差额记 `OVERPAY` 账本，人工退差 |
+| 交易 pending 超时 | 前端提示「加速/取消」，订单到期自动关闭；链上后到账则进 `LATE_PAYMENT` 人工处理 |
+| 链重组 | `block_hash` 不一致 → 回滚该高度之后事件 → 从 `SAFE_BLOCK` 重放 |
+| 合约暂停 | 下单接口返回 `PAYMENT_UNAVAILABLE`，购物车不受影响 |
+| RPC 故障 | 多 RPC 轮询（主备），连续失败 > 5 次告警并降级为「延迟确认」 |
+
+### 2.5 对账
+
+- 每日 02:00（worker）：`PaymentApi.reconcile` 只汇总配置链上 **当日 00:00–24:00 UTC 确认**的支付意图与对应订单状态，差异写入 `payment.recon_report`；同一日期重跑为幂等 upsert。
+- 手动触发：`POST /api/admin/v1/recon:run?date=YYYY-MM-DD`（默认 T-1）。
+- 差异分类（v1）：`diff` 明细含 `orderNo`、`intentStatus`、`orderStatus`、`txHash`；对账只报告不自动修账。
+
+### 2.6 密钥与运维
+
+- 平台/商户私钥**永不入库**：`RELAYER` 使用 KMS/HSM 或独立的签名服务；MVP 用环境变量注入的测试密钥并在启动时检测（mainnet 禁止）。
+- 合约管理员使用多签（Safe）地址；`REFUND_ROLE` 授予运营多签。
+- 合约地址、USDT 地址、RPC、确认数、释放延迟全部通过配置中心/环境变量注入，启动时做链 ID 与合约 `usdt()` 一致性校验。

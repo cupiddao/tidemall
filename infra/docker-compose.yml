@@ -1,0 +1,226 @@
+name: tidemall
+
+x-backend-env: &backend-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ${DB_NAME:-tidemall}
+  DB_USER: ${DB_USER:-tidemall}
+  DB_PASSWORD: ${DB_PASSWORD:-tidemall}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set to a random value >= 32 bytes}
+  AUTH_DOMAIN: ${AUTH_DOMAIN:-localhost}
+  PLATFORM_ADMIN_WALLETS: ${PLATFORM_ADMIN_WALLETS:-}
+  CHAIN_ID: ${CHAIN_ID:-97}
+  USDT_ADDRESS: ${USDT_ADDRESS:-0x0000000000000000000000000000000000000000}
+  USDT_DECIMALS: ${USDT_DECIMALS:-18}
+  PAYMENT_ROUTER_ADDRESS: ${PAYMENT_ROUTER_ADDRESS:-0x0000000000000000000000000000000000000000}
+  CHAIN_CONFIRMATIONS: ${CHAIN_CONFIRMATIONS:-3}
+  PAYMENT_ENABLED: ${PAYMENT_ENABLED:-true}
+  ORDER_ENABLED: ${ORDER_ENABLED:-true}
+  STORAGE_ENABLED: ${STORAGE_ENABLED:-true}
+  MINIO_ENDPOINT: http://minio:9000
+  MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tidemall}
+  MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-tidemall123}
+  MINIO_BUCKET: ${MINIO_BUCKET:-tidemall}
+  MINIO_PUBLIC_BASE_URL: ${MINIO_PUBLIC_BASE_URL:-http://localhost:9000/tidemall}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-tidemall}
+      POSTGRES_USER: ${DB_USER:-tidemall}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tidemall}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-tidemall} -d ${DB_NAME:-tidemall}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-tidemall}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-tidemall123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-mobile:
+    image: tidemall/api-mobile:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+      args:
+        APP: mall-api-mobile
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  api-admin:
+    image: tidemall/api-admin:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+      args:
+        APP: mall-api-admin
+    environment:
+      <<: *backend-env
+      BSC_RPC_URL: ${BSC_RPC_URL}
+      PAYMENT_FEE_SYNC_ENABLED: ${PAYMENT_FEE_SYNC_ENABLED:-false}
+      PAYMENT_FEE_SYNC_PRIVATE_KEY: ${PAYMENT_FEE_SYNC_PRIVATE_KEY:-}
+    depends_on:
+      api-mobile:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  api-merchant:
+    image: tidemall/api-merchant:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+      args:
+        APP: mall-api-merchant
+    environment:
+      <<: *backend-env
+    depends_on:
+      api-mobile:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  chain-indexer:
+    image: tidemall/chain-indexer:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/chain-indexer.Dockerfile
+    environment:
+      <<: *backend-env
+      CHAIN_ENABLED: ${CHAIN_ENABLED:-false}
+      CHAIN_ID: ${CHAIN_ID:-97}
+      BSC_RPC_URL: ${BSC_RPC_URL}
+      USDT_ADDRESS: ${USDT_ADDRESS}
+      PAYMENT_ROUTER_ADDRESS: ${PAYMENT_ROUTER_ADDRESS}
+      CHAIN_CONFIRMATIONS: ${CHAIN_CONFIRMATIONS:-3}
+    depends_on:
+      api-mobile:
+        condition: service_healthy
+
+  worker:
+    image: tidemall/worker:${TAG:-latest}
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+      args:
+        APP: mall-worker
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  web-mobile:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        APP: mobile
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web-admin:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        APP: admin
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web-merchant:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        APP: merchant
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web-mobile:
+        condition: service_healthy
+      web-admin:
+        condition: service_healthy
+      web-merchant:
+        condition: service_healthy
+      api-mobile:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

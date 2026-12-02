@@ -1,0 +1,1 @@
+[{"name":"com.tidemall.app.worker.ReconciliationJob","methods":[{"name":"runFor","signature":"runFor(java.time.LocalDate)","comment":"Reconciles one UTC day. Safe to re-run: the report is upserted on {@code (reportDate, chainId)}, so a scheduled retry or a manual trigger for a date that already has a report refreshes it instead of failing on the unique key."}]}]

@@ -1,0 +1,15 @@
+export type {
+  components as AppComponents,
+  operations as AppOperations,
+  paths as AppPaths,
+} from "./app";
+export type {
+  components as AdminComponents,
+  operations as AdminOperations,
+  paths as AdminPaths,
+} from "./admin";
+export type {
+  components as MerchantComponents,
+  operations as MerchantOperations,
+  paths as MerchantPaths,
+} from "./merchant";

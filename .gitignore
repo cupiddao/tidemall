@@ -1,0 +1,34 @@
+# Java
+**/target/
+*.class
+
+# Node
+node_modules/
+**/dist/
+**/.turbo/
+*.tsbuildinfo
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+!*.env.example
+
+# Contracts
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# IDE / OS
+.DS_Store
+.idea/
+*.log
+
+# Playwright
+web/test-results/
+web/playwright-report/
+web/blob-report/
+
+# Local dev runtime (logs/pids/screenshots)
+.run/
