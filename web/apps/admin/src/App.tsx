@@ -62,6 +62,7 @@ import {
   updateAttribute,
   requestNonce,
   saveSession,
+  isPasswordChangeRequired,
   verifyLogin,
   type BannerView,
   type AttributeTemplateView,
@@ -76,6 +77,7 @@ import {
 import { clearRoles } from "./lib/permission";
 import { OrdersPage } from "./pages/orders/OrdersPage";
 import { PointsPage } from "./pages/points/PointsPage";
+import { ForcePasswordChange, SystemPage } from "./pages/system/SystemPage";
 import { FinancePage } from "./pages/finance/FinancePage";
 
 const { Header, Sider, Content } = Layout;
@@ -1166,10 +1168,14 @@ function normalize(modal: string | null, values: Record<string, unknown>): Recor
 export default function App() {
   const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(getToken());
+  const [mustChangePassword, setMustChangePassword] = useState(() => isPasswordChangeRequired());
   const [active, setActive] = useState("marketing");
 
   useEffect(() => {
-    const sync = () => setToken(getToken());
+    const sync = () => {
+      setToken(getToken());
+      setMustChangePassword(isPasswordChangeRequired());
+    };
     window.addEventListener("tidemall:admin", sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -1188,6 +1194,10 @@ export default function App() {
 
   if (!token) {
     return <LoginPanel onLogin={() => void queryClient.invalidateQueries()} />;
+  }
+
+  if (mustChangePassword) {
+    return <ForcePasswordChange onDone={() => setMustChangePassword(false)} />;
   }
 
   return (
@@ -1231,7 +1241,8 @@ export default function App() {
           {active === "attributes" ? <AttributePage /> : null}
           {active === "orders" ? <OrdersPage /> : null}
           {active === "finance" ? <FinancePage /> : null}
-          {!["marketing", "points", "merchants", "categories", "products", "attributes", "orders", "finance"].includes(active) ? (
+          {active === "settings" ? <SystemPage /> : null}
+          {!["marketing", "points", "merchants", "categories", "products", "attributes", "orders", "finance", "settings"].includes(active) ? (
             <Card>
               <Alert type="info" showIcon message="该模块将在后续迭代接入。"
                 description="订单与仲裁、财务对账已上线，可从左侧导航进入。" />

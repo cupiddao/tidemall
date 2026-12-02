@@ -9,6 +9,7 @@ export const SESSION_STORAGE_KEYS = {
   refreshToken: "tidemall.refreshToken",
   wallet: "tidemall.wallet",
   nickname: "tidemall.nickname",
+  mustChangePassword: "tidemall.mustChangePassword",
   expiresAt: "tidemall.sessionExpiresAt",
 } as const;
 
@@ -21,6 +22,8 @@ export interface StoredSession {
   wallet: string | null;
   /** Display name of password accounts; `null` when the user never set one. */
   nickname: string | null;
+  /** 后台强制改密标记：true 时登录后必须先改密码。 */
+  mustChangePassword?: boolean;
   /** Absolute epoch milliseconds of the access token expiry. */
   expiresAt: number;
 }
@@ -85,6 +88,11 @@ export function persistSession(session: StoredSession): void {
   } else {
     storage.removeItem(SESSION_STORAGE_KEYS.nickname);
   }
+  if (session.mustChangePassword) {
+    storage.setItem(SESSION_STORAGE_KEYS.mustChangePassword, "1");
+  } else {
+    storage.removeItem(SESSION_STORAGE_KEYS.mustChangePassword);
+  }
   storage.setItem(SESSION_STORAGE_KEYS.expiresAt, String(session.expiresAt));
   notifySessionChanged();
 }
@@ -129,4 +137,15 @@ export function useSessionToken(): string | null {
 
 export function useSessionNickname(): string | null {
   return useStoredValue(getStoredNickname);
+}
+
+export function isPasswordChangeRequired(): boolean {
+  const storage = sessionStorageArea();
+  return storage?.getItem(SESSION_STORAGE_KEYS.mustChangePassword) === "1";
+}
+
+export function clearPasswordChangeFlag(): void {
+  const storage = sessionStorageArea();
+  storage?.removeItem(SESSION_STORAGE_KEYS.mustChangePassword);
+  notifySessionChanged();
 }

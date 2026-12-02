@@ -32,6 +32,7 @@ async function doRefresh(): Promise<string | null> {
       refreshToken: session.refreshToken,
       wallet: session.user.wallet,
       nickname: session.user.nickname,
+      mustChangePassword: Boolean(session.mustChangePassword),
       expiresAt: Date.now() + session.expiresInSeconds * 1000,
     });
     return session.accessToken;
@@ -63,6 +64,8 @@ export interface Session {
     nickname: string | null;
     roles: string[];
   };
+  /** 后台重置密码/强制改密后为 true，需先改密码。 */
+  mustChangePassword?: boolean;
 }
 
 /** POST /auth/login — 账号密码登录（匿名接口）。调用方负责 `saveSession`。 */
@@ -88,6 +91,11 @@ export function registerAccount(
   return api.post<Session>("/auth/register", body);
 }
 
+/** PUT /auth/password — 修改登录密码（校验原密码）。 */
+export function changeLoginPassword(oldPassword: string, newPassword: string): Promise<void> {
+  return api.put<void>("/auth/password", { oldPassword, newPassword });
+}
+
 /** POST /auth/logout — revokes the refresh token server-side (idempotent). */
 export function logout(refreshToken: string): Promise<void> {
   return api.post<void>("/auth/logout", { refreshToken });
@@ -99,6 +107,7 @@ export function saveSession(session: Session): void {
     refreshToken: session.refreshToken,
     wallet: session.user.wallet,
     nickname: session.user.nickname,
+    mustChangePassword: Boolean(session.mustChangePassword),
     expiresAt: Date.now() + session.expiresInSeconds * 1000,
   });
 }

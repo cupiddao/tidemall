@@ -84,6 +84,10 @@ export default function Login() {
           ? await registerAccount(account, password, nickname, inviteCode)
           : await loginWithPassword(account, password);
       saveSession(session);
+      if (session.mustChangePassword) {
+        navigate(APP_ROUTES.changePassword, { replace: true });
+        return;
+      }
       navigate(returnTo, { replace: true });
     } catch (cause) {
       setError(describeAuthError(cause));

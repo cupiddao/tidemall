@@ -48,6 +48,11 @@ export function saveSession(session: Session): void {
   localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
   localStorage.setItem(EXPIRES_AT_KEY, String(Date.now() + session.expiresInSeconds * 1000));
   saveRoles(session.user.roles);
+  if (session.mustChangePassword) {
+    localStorage.setItem(MUST_CHANGE_KEY, "1");
+  } else {
+    localStorage.removeItem(MUST_CHANGE_KEY);
+  }
   notify();
 }
 
@@ -55,6 +60,7 @@ export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(EXPIRES_AT_KEY);
+  localStorage.removeItem(MUST_CHANGE_KEY);
   notify();
 }
 
@@ -149,6 +155,19 @@ export interface Session {
   expiresInSeconds: number;
   /** 账号密码登录的用户没有钱包，`wallet` 可能为 null。 */
   user: { id: string; wallet: string | null; nickname: string | null; roles: string[] };
+  /** 后台重置密码/强制改密后为 true，进入控制台前必须先改密码。 */
+  mustChangePassword?: boolean;
+}
+
+const MUST_CHANGE_KEY = "tidemall.admin.mustChangePassword";
+
+export function isPasswordChangeRequired(): boolean {
+  return localStorage.getItem(MUST_CHANGE_KEY) === "1";
+}
+
+export function clearPasswordChangeFlag(): void {
+  localStorage.removeItem(MUST_CHANGE_KEY);
+  notify();
 }
 
 export interface NonceResponse {
@@ -827,4 +846,47 @@ export function listPointsRedemptions(
 
 export function exportPointsRedemptions(query: PointsRedemptionQuery = {}): Promise<void> {
   return downloadCsv(`/points/redemptions/export${toQuery({ ...query })}`, "积分兑换记录.csv");
+}
+
+// ---- 系统设置 / 后台账号（v2.0） ----
+
+export interface AdminAccountView {
+  userId: string;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  roles: string[];
+  status: string;
+  mustChangePassword: boolean;
+  createdAt: string;
+}
+
+export function listAdminAccounts(): Promise<AdminAccountView[]> {
+  return request<AdminAccountView[]>("/system/admins");
+}
+
+export function createAdminAccount(body: {
+  username: string;
+  password: string;
+  role: string;
+}): Promise<AdminAccountView> {
+  return request<AdminAccountView>("/system/admins", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function resetAdminPassword(userId: string, password: string): Promise<void> {
+  return request<void>(`/system/admins/${userId}:reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function forceAdminPasswordChange(userId: string): Promise<void> {
+  return request<void>(`/system/admins/${userId}:force-password-change`, { method: "POST" });
+}
+
+export function changeLoginPassword(oldPassword: string, newPassword: string): Promise<void> {
+  return request<void>("/auth/password", {
+    method: "PUT",
+    body: JSON.stringify({ oldPassword, newPassword }),
+  });
 }
