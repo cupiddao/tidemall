@@ -1,6 +1,7 @@
 package com.tidemall.points.app;
 
 import com.tidemall.common.core.BizException;
+import com.tidemall.common.core.PageResult;
 import com.tidemall.common.core.CommonErrorCode;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.PaymentPasswordApi;
@@ -17,12 +18,18 @@ import com.tidemall.points.domain.PointsProductRepository;
 import com.tidemall.points.domain.PointsProductStatus;
 import com.tidemall.points.domain.PointsRedemption;
 import com.tidemall.points.domain.PointsRedemptionRepository;
+import com.tidemall.points.domain.PointsRedemptionSearchRepository;
+import com.tidemall.points.domain.RedemptionQuery;
+import com.tidemall.points.domain.PointsRedemptionStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -37,16 +44,19 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsLedgerRepository ledgers;
     private final PointsProductRepository products;
     private final PointsRedemptionRepository redemptions;
+    private final PointsRedemptionSearchRepository redemptionSearch;
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
 
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
-                         UserApi userApi, PaymentPasswordApi paymentPasswordApi) {
+                         PointsRedemptionSearchRepository redemptionSearch, UserApi userApi,
+                         PaymentPasswordApi paymentPasswordApi) {
         this.accounts = accounts;
         this.ledgers = ledgers;
         this.products = products;
         this.redemptions = redemptions;
+        this.redemptionSearch = redemptionSearch;
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
     }
@@ -229,11 +239,53 @@ public class PointsService implements PointsApi, PointsAdminApi {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RedemptionView> redemptions(UUID userId) {
-        List<PointsRedemption> rows = userId == null
-                ? redemptions.findTop200ByOrderByCreatedAtDesc()
-                : redemptions.findByUserIdOrderByCreatedAtDesc(userId);
-        return rows.stream().map(PointsService::toRedemptionView).toList();
+    public PageResult<AdminRedemptionView> searchRedemptions(String keyword, UUID productId,
+                                                             String status, Instant createdFrom,
+                                                             Instant createdTo, int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        PointsRedemptionStatus statusFilter = parseRedemptionStatus(status);
+        List<UUID> userIds = List.of();
+        boolean filterUsers = false;
+        if (keyword != null && !keyword.isBlank()) {
+            List<AuthApi.UserView> matches = userApi.search(keyword, 100);
+            if (matches.isEmpty()) {
+                return new PageResult<>(List.of(), safePage, safeSize, 0);
+            }
+            userIds = matches.stream().map(AuthApi.UserView::id).toList();
+            filterUsers = true;
+        }
+        Page<PointsRedemption> found = redemptionSearch.search(
+                RedemptionQuery.of(productId, statusFilter, createdFrom, createdTo,
+                        filterUsers ? userIds : null),
+                PageRequest.of(safePage - 1, safeSize));
+        List<UUID> rowUserIds = found.getContent().stream().map(PointsRedemption::getUserId).distinct().toList();
+        Map<UUID, AuthApi.UserView> usersById = userApi.findByIds(rowUserIds);
+        Map<UUID, String> loginNames = userApi.findLoginNames(rowUserIds);
+        List<AdminRedemptionView> items = found.getContent().stream()
+                .map(redemption -> {
+                    AuthApi.UserView user = usersById.get(redemption.getUserId());
+                    return new AdminRedemptionView(redemption.getId(), redemption.getUserId(),
+                            user == null ? null : user.wallet(),
+                            loginNames.get(redemption.getUserId()),
+                            user == null ? null : user.nickname(),
+                            redemption.getProductId(), redemption.getProductTitle(),
+                            redemption.getPointsCost(), redemption.getQuantity(),
+                            redemption.getStatus().name(), redemption.getCreatedAt());
+                })
+                .toList();
+        return new PageResult<>(items, safePage, safeSize, found.getTotalElements());
+    }
+
+    private static PointsRedemptionStatus parseRedemptionStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        try {
+            return PointsRedemptionStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "不支持的兑换状态：" + status);
+        }
     }
 
     /**

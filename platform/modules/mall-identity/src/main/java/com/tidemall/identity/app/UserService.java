@@ -7,14 +7,21 @@ import com.tidemall.identity.api.Role;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.AppUserRepository;
+import com.tidemall.identity.domain.Credential;
 import com.tidemall.identity.domain.CredentialRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService implements UserApi {
@@ -48,6 +55,38 @@ public class UserService implements UserApi {
         return credentials.findByLoginName(loginName.trim().toLowerCase(Locale.ROOT))
                 .flatMap(credential -> users.findById(credential.getUserId()))
                 .map(UserService::toView);
+    }
+
+    @Override
+    public Map<UUID, AuthApi.UserView> findByIds(Collection<UUID> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        return users.findByIds(userIds).stream()
+                .collect(Collectors.toMap(AppUser::getId, UserService::toView));
+    }
+
+    @Override
+    public Map<UUID, String> findLoginNames(Collection<UUID> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        return credentials.findByIds(userIds).stream()
+                .collect(Collectors.toMap(Credential::getUserId, Credential::getLoginName));
+    }
+
+    @Override
+    public List<AuthApi.UserView> search(String keyword, int limit) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
+        String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
+        int capped = Math.max(1, Math.min(limit, 100));
+        PageRequest pageable = PageRequest.of(0, capped);
+        LinkedHashSet<UUID> ids = new LinkedHashSet<>();
+        users.search(pattern, pageable).forEach(user -> ids.add(user.getId()));
+        credentials.searchLoginNames(pattern, pageable).forEach(credential -> ids.add(credential.getUserId()));
+        return users.findByIds(ids).stream().map(UserService::toView).toList();
     }
 
     @Override

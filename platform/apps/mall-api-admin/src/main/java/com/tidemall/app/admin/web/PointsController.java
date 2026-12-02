@@ -1,12 +1,15 @@
 package com.tidemall.app.admin.web;
 
 import com.tidemall.common.core.BizException;
+import com.tidemall.common.core.PageResult;
 import com.tidemall.common.core.CommonErrorCode;
 import com.tidemall.common.security.RequireRole;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -83,8 +88,54 @@ public class PointsController {
     }
 
     @GetMapping("/redemptions")
-    public ApiResponse<List<PointsApi.RedemptionView>> redemptions(
-            @RequestParam(required = false) UUID userId) {
-        return ApiResponse.ok(pointsAdminApi.redemptions(userId));
+    public ApiResponse<PageResult<PointsAdminApi.AdminRedemptionView>> redemptions(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) UUID productId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(pointsAdminApi.searchRedemptions(keyword, productId, status,
+                createdFrom, createdTo, page, size));
+    }
+
+    @GetMapping("/redemptions/export")
+    public ResponseEntity<byte[]> exportRedemptions(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) UUID productId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo) {
+        List<PointsAdminApi.AdminRedemptionView> items = new ArrayList<>();
+        int page = 1;
+        while (true) {
+            PageResult<PointsAdminApi.AdminRedemptionView> result = pointsAdminApi.searchRedemptions(
+                    keyword, productId, status, createdFrom, createdTo, page, 200);
+            items.addAll(result.items());
+            if (result.items().isEmpty() || items.size() >= result.total()) {
+                break;
+            }
+            page++;
+        }
+        List<List<?>> rows = new ArrayList<>();
+        for (PointsAdminApi.AdminRedemptionView item : items) {
+            List<Object> row = new ArrayList<>();
+            row.add(item.id());
+            row.add(item.userId());
+            row.add(item.wallet() == null ? "" : item.wallet());
+            row.add(item.loginName() == null ? "" : item.loginName());
+            row.add(item.nickname() == null ? "" : item.nickname());
+            row.add(item.productTitle());
+            row.add(item.pointsCost());
+            row.add(item.quantity());
+            row.add(item.status());
+            row.add(item.createdAt() == null ? "" : item.createdAt());
+            rows.add(row);
+        }
+        return CsvExport.csv("points-redemptions.csv",
+                List.of("redemption_id", "user_id", "wallet", "login_name", "nickname",
+                        "product", "points_cost", "quantity", "status", "created_at"),
+                rows);
     }
 }

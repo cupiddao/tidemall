@@ -1,5 +1,6 @@
 package com.tidemall.points.api;
 
+import com.tidemall.common.core.PageResult;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -29,7 +30,13 @@ public interface PointsAdminApi {
 
     List<LedgerView> ledger(UUID userId);
 
-    List<PointsApi.RedemptionView> redemptions(UUID userId);
+    PageResult<AdminRedemptionView> searchRedemptions(String keyword,
+                                                     UUID productId,
+                                                     String status,
+                                                     Instant createdFrom,
+                                                     Instant createdTo,
+                                                     int page,
+                                                     int size);
 
     record CreateProductCommand(@NotBlank @Size(max = 120) String title,
                                 @Size(max = 200) String subtitle,
@@ -59,6 +66,19 @@ public interface PointsAdminApi {
     record GrantCommand(@NotBlank String wallet,
                         @Min(1) @Max(1_000_000) long points,
                         @Size(max = 200) String remark) {
+    }
+
+    record AdminRedemptionView(UUID id,
+                               UUID userId,
+                               String wallet,
+                               String loginName,
+                               String nickname,
+                               UUID productId,
+                               String productTitle,
+                               long pointsCost,
+                               int quantity,
+                               String status,
+                               Instant createdAt) {
     }
 
     record PointsAdminView(UUID userId,

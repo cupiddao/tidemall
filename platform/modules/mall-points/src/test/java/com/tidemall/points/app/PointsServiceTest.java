@@ -16,6 +16,8 @@ import com.tidemall.points.domain.PointsProductRepository;
 import com.tidemall.points.domain.PointsProductStatus;
 import com.tidemall.points.domain.PointsRedemption;
 import com.tidemall.points.domain.PointsRedemptionRepository;
+import com.tidemall.points.domain.PointsRedemptionSearchRepository;
+import com.tidemall.points.domain.RedemptionQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,13 +26,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -49,6 +58,8 @@ class PointsServiceTest {
     @Mock
     private PointsRedemptionRepository redemptions;
     @Mock
+    private PointsRedemptionSearchRepository redemptionSearch;
+    @Mock
     private UserApi userApi;
     @Mock
     private PaymentPasswordApi paymentPasswordApi;
@@ -59,7 +70,7 @@ class PointsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PointsService(accounts, ledgers, products, redemptions, userApi, paymentPasswordApi);
+        service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, userApi, paymentPasswordApi);
     }
 
     @Test
@@ -230,6 +241,11 @@ class PointsServiceTest {
         verify(redemptions, never()).save(any());
     }
 
+    /** 仅用于在测试里构造商品，避免影响其它用例的 local 变量。 */
+    private static final class AppUserProduct {
+        private final PointsProduct product = PointsProduct.create("筛选测试商品", null, "/icons/icon.svg", 50, 10, 2, 0);
+    }
+
     private static final String COVER_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
     @Test
@@ -269,6 +285,50 @@ class PointsServiceTest {
     void createProductRequiresCoverWhenNeitherUploadNorUrlProvided() {
         assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
                 "封面", null, null, null, 100, 10, 1, 0)))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+    }
+
+    @Test
+    void searchRedemptionsFiltersByKeywordAndMapsUserInfo() {
+        AppUserProduct fixture = new AppUserProduct();
+        PointsProduct product = fixture.product;
+        PointsRedemption redemption = PointsRedemption.complete(userId, product, 2);
+        when(userApi.search("alice", 100)).thenReturn(List.of(
+                new com.tidemall.identity.api.AuthApi.UserView(userId, null, "爱丽丝", null, List.of("BUYER"))));
+        when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(userId))),
+                eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
+        when(userApi.findByIds(List.of(userId))).thenReturn(Map.of(userId,
+                new com.tidemall.identity.api.AuthApi.UserView(userId, null, "爱丽丝", null, List.of("BUYER"))));
+        when(userApi.findLoginNames(List.of(userId))).thenReturn(Map.of(userId, "alice.demo"));
+
+        var page = service.searchRedemptions("alice", null, null, null, null, 1, 10);
+
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items()).hasSize(1);
+        var item = page.items().get(0);
+        assertThat(item.userId()).isEqualTo(userId);
+        assertThat(item.nickname()).isEqualTo("爱丽丝");
+        assertThat(item.loginName()).isEqualTo("alice.demo");
+        assertThat(item.wallet()).isNull();
+        assertThat(item.quantity()).isEqualTo(2);
+        assertThat(item.productTitle()).isEqualTo(product.getTitle());
+    }
+
+    @Test
+    void searchRedemptionsReturnsEmptyWhenKeywordHasNoMatch() {
+        when(userApi.search("nobody", 100)).thenReturn(List.of());
+
+        var page = service.searchRedemptions("nobody", null, null, null, null, 1, 10);
+
+        assertThat(page.total()).isZero();
+        assertThat(page.items()).isEmpty();
+        verify(redemptionSearch, never()).search(any(), any());
+    }
+
+    @Test
+    void searchRedemptionsRejectsUnknownStatus() {
+        assertThatThrownBy(() -> service.searchRedemptions(null, null, "UNKNOWN", null, null, 1, 10))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
     }

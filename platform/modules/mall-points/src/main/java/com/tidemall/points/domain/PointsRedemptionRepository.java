@@ -13,4 +13,5 @@ public interface PointsRedemptionRepository {
     List<PointsRedemption> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
     List<PointsRedemption> findTop200ByOrderByCreatedAtDesc();
+
 }

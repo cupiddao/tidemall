@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/points/redemptions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportRedemptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/points/ledger": {
         parameters: {
             query?: never;
@@ -1295,15 +1311,14 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
-        ApiResponseListRedemptionView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["RedemptionView"][];
-            traceId?: string;
-        };
-        RedemptionView: {
+        AdminRedemptionView: {
             /** Format: uuid */
             id?: string;
+            /** Format: uuid */
+            userId?: string;
+            wallet?: string;
+            loginName?: string;
+            nickname?: string;
             /** Format: uuid */
             productId?: string;
             productTitle?: string;
@@ -1314,6 +1329,21 @@ export interface components {
             status?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        ApiResponsePageResultAdminRedemptionView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["PageResultAdminRedemptionView"];
+            traceId?: string;
+        };
+        PageResultAdminRedemptionView: {
+            items?: components["schemas"]["AdminRedemptionView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         ApiResponseListProductView: {
             code?: string;
@@ -2667,7 +2697,13 @@ export interface operations {
     redemptions: {
         parameters: {
             query?: {
-                userId?: string;
+                keyword?: string;
+                productId?: string;
+                status?: string;
+                createdFrom?: string;
+                createdTo?: string;
+                page?: number;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -2681,7 +2717,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListRedemptionView"];
+                    "*/*": components["schemas"]["ApiResponsePageResultAdminRedemptionView"];
+                };
+            };
+        };
+    };
+    exportRedemptions: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                productId?: string;
+                status?: string;
+                createdFrom?: string;
+                createdTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
