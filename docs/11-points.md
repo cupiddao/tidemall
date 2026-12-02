@@ -34,7 +34,7 @@
 | POST | `/products` | 发布积分商品（默认上架） |
 | POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
 | GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
-| POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}` |
+| POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
 | GET | `/redemptions?userId=` | 兑换记录（不传 `userId` 查全部） |
 

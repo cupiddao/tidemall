@@ -733,7 +733,8 @@ export interface PointsProductView {
 
 export interface PointsAccountView {
   userId: string;
-  wallet: string;
+  /** 纯账号密码注册的用户没有钱包，为 null。 */
+  wallet: string | null;
   nickname: string | null;
   balance: number;
   earnedTotal: number;

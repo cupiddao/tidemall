@@ -201,13 +201,13 @@ public class PointsService implements PointsApi, PointsAdminApi {
      */
     private AuthApi.UserView requireUserByWallet(String walletOrLoginName) {
         if (walletOrLoginName == null || walletOrLoginName.isBlank()) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "wallet or login name is required");
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "请输入钱包地址或账号");
         }
         String normalized = walletOrLoginName.trim().toLowerCase(Locale.ROOT);
         return userApi.findByWallet(normalized)
                 .or(() -> userApi.findByLoginName(normalized))
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_USER_NOT_FOUND,
-                        "user not found for wallet or login name " + normalized));
+                        "未找到该钱包或账号对应的用户：" + normalized));
     }
 
     private static PointsProductStatus parseStatus(String raw) {

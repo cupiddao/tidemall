@@ -28,6 +28,7 @@ import {
   listPointsLedger,
   listPointsProducts,
   listPointsRedemptions,
+  type PointsAccountView,
   type PointsLedgerView,
   type PointsProductView,
   type PointsRedemptionView,
@@ -192,28 +193,35 @@ function ProductsTab() {
   );
 }
 
+function pointsAccountLabel(account: PointsAccountView): string {
+  if (account.nickname) return account.nickname;
+  if (account.wallet) return account.wallet;
+  return `用户 ${account.userId.slice(0, 8)}`;
+}
+
 function GrantTab() {
   const queryClient = useQueryClient();
-  const [wallet, setWallet] = useState("");
-  const [activeWallet, setActiveWallet] = useState<string | null>(null);
-  const [form] = Form.useForm();
+  const [identifier, setIdentifier] = useState("");
+  const [resolved, setResolved] = useState<string | null>(null);
+  const [grantForm] = Form.useForm();
 
   const accountQuery = useQuery({
-    queryKey: ["admin", "points", "account", activeWallet],
-    queryFn: () => findPointsAccount(activeWallet as string),
-    enabled: Boolean(activeWallet),
+    queryKey: ["admin", "points", "account", resolved],
+    queryFn: () => findPointsAccount(resolved as string),
+    enabled: Boolean(resolved),
     retry: false,
   });
+  const account = accountQuery.data;
   const ledgerQuery = useQuery({
-    queryKey: ["admin", "points", "ledger", accountQuery.data?.userId],
-    queryFn: () => listPointsLedger(accountQuery.data!.userId),
-    enabled: Boolean(accountQuery.data?.userId),
+    queryKey: ["admin", "points", "ledger", account?.userId],
+    queryFn: () => listPointsLedger(account!.userId),
+    enabled: Boolean(account?.userId),
   });
   const grantMutation = useMutation({
     mutationFn: grantPoints,
-    onSuccess: (account) => {
-      message.success(`已发放积分，${account.wallet} 当前余额 ${formatPoints(account.balance)}`);
-      form.resetFields();
+    onSuccess: (updated) => {
+      message.success(`已向 ${pointsAccountLabel(updated)} 发放积分，当前余额 ${formatPoints(updated.balance)}`);
+      grantForm.resetFields();
       void queryClient.invalidateQueries({ queryKey: ["admin", "points", "account"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "points", "ledger"] });
     },
@@ -244,18 +252,39 @@ function GrantTab() {
     },
   ];
 
+  function search() {
+    const value = identifier.trim().toLowerCase();
+    if (!value) {
+      message.warning("请输入钱包地址或账号");
+      return;
+    }
+    setResolved(value);
+  }
+
+  function submitGrant(values: { points: number; remark?: string }) {
+    if (!resolved) return;
+    grantMutation.mutate({
+      wallet: resolved,
+      points: Number(values.points),
+      remark: values.remark ? String(values.remark) : undefined,
+    });
+  }
+
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
-      <Card title="按钱包或账号查询积分账户">
+      <Card title="按钱包或账号查询用户">
         <Space.Compact style={{ width: "100%" }}>
           <Input
-            value={wallet}
-            placeholder="0x... 钱包地址，或账号密码登录名"
+            value={identifier}
+            placeholder="0x... 钱包地址，或账号密码登录名（如 alice.demo）"
             allowClear
-            onChange={(event) => setWallet(event.target.value)}
-            onPressEnter={() => setActiveWallet(wallet.trim().toLowerCase())}
+            onChange={(event) => {
+              setIdentifier(event.target.value);
+              setResolved(null);
+            }}
+            onPressEnter={search}
           />
-          <Button type="primary" onClick={() => setActiveWallet(wallet.trim().toLowerCase())}>
+          <Button type="primary" onClick={search}>
             查询
           </Button>
         </Space.Compact>
@@ -264,11 +293,11 @@ function GrantTab() {
             style={{ marginTop: 12 }}
             type="warning"
             showIcon
-            message="未找到该钱包对应的用户"
+            message="未找到该钱包/账号对应的用户"
             description="用户需先通过钱包或账号注册/登录一次，才会在 identity 中建档。"
           />
         ) : null}
-        {accountQuery.data ? (
+        {account ? (
           <Descriptions
             style={{ marginTop: 16 }}
             column={3}
@@ -277,50 +306,48 @@ function GrantTab() {
             labelStyle={{ whiteSpace: "nowrap" }}
             contentStyle={{ whiteSpace: "nowrap" }}
           >
-            <Descriptions.Item label="用户 ID">{accountQuery.data.userId}</Descriptions.Item>
-            <Descriptions.Item label="钱包">{accountQuery.data.wallet}</Descriptions.Item>
-            <Descriptions.Item label="余额">{formatPoints(accountQuery.data.balance)}</Descriptions.Item>
-            <Descriptions.Item label="累计获得">{formatPoints(accountQuery.data.earnedTotal)}</Descriptions.Item>
-            <Descriptions.Item label="累计兑换">{formatPoints(accountQuery.data.spentTotal)}</Descriptions.Item>
+            <Descriptions.Item label="用户 ID">{account.userId}</Descriptions.Item>
+            <Descriptions.Item label="昵称">{account.nickname ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="钱包">
+              {account.wallet ?? "未绑定（账号密码用户）"}
+            </Descriptions.Item>
+            <Descriptions.Item label="余额">{formatPoints(account.balance)}</Descriptions.Item>
+            <Descriptions.Item label="累计获得">{formatPoints(account.earnedTotal)}</Descriptions.Item>
+            <Descriptions.Item label="累计兑换">{formatPoints(account.spentTotal)}</Descriptions.Item>
           </Descriptions>
         ) : null}
       </Card>
 
-      <Card title="发放积分">
-        <Form
-          form={form}
-          layout="inline"
-          initialValues={{ wallet }}
-          onFinish={(values) =>
-            grantMutation.mutate({
-              wallet: String(values.wallet).trim().toLowerCase(),
-              points: Number(values.points),
-              remark: values.remark ? String(values.remark) : undefined,
-            })
-          }
-        >
-          <Form.Item name="wallet" rules={[{ required: true, message: "请输入钱包地址" }]}>
-            <Input placeholder="用户钱包 0x..." style={{ width: 380 }} />
-          </Form.Item>
+      <Card
+        title="发放积分"
+        extra={
+          account ? (
+            <Tag color="blue">发放给 {pointsAccountLabel(account)}</Tag>
+          ) : (
+            <Tag>请先查询用户</Tag>
+          )
+        }
+      >
+        <Form form={grantForm} layout="inline" onFinish={submitGrant}>
           <Form.Item name="points" rules={[{ required: true, message: "请输入积分数" }]}>
-            <InputNumber min={1} max={1_000_000} placeholder="积分" style={{ width: 140 }} />
+            <InputNumber min={1} max={1_000_000} placeholder="积分数" style={{ width: 140 }} disabled={!account} />
           </Form.Item>
           <Form.Item name="remark">
-            <Input placeholder="备注（选填）" style={{ width: 220 }} />
+            <Input placeholder="备注（选填）" style={{ width: 240 }} disabled={!account} />
           </Form.Item>
           <Form.Item>
-            <Button type="primary" htmlType="submit" loading={grantMutation.isPending}>
+            <Button type="primary" htmlType="submit" disabled={!account} loading={grantMutation.isPending}>
               发放
             </Button>
           </Form.Item>
         </Form>
         <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}>
-          发放会写入一条 GRANT 流水，用户端「积分兑换」页余额实时更新。
+          支持按钱包地址或账号密码登录名发放；发放会写入一条 GRANT 流水，用户端「积分兑换」页余额实时更新。
         </Typography.Paragraph>
       </Card>
 
-      {accountQuery.data ? (
-        <Card title={`积分流水 · ${accountQuery.data.wallet}`}>
+      {account ? (
+        <Card title={`积分流水 · ${pointsAccountLabel(account)}`}>
           <Table
             rowKey="id"
             size="small"
