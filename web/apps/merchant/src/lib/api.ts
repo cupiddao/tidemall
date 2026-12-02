@@ -171,7 +171,8 @@ export interface Session {
   accessToken: string;
   refreshToken: string;
   expiresInSeconds: number;
-  user: { id: string; wallet: string; nickname: string | null; roles: string[] };
+  /** 账号密码登录的用户没有钱包，`wallet` 可能为 null。 */
+  user: { id: string; wallet: string | null; nickname: string | null; roles: string[] };
 }
 
 export interface NonceResponse {
@@ -353,6 +354,14 @@ export function verifyLogin(address: string, chainId: number, signature: string,
   return request<Session>("/auth/verify", {
     method: "POST",
     body: JSON.stringify({ address, chainId, signature, nonce, deviceId: "merchant-console" }),
+  });
+}
+
+/** 账号密码登录（匿名接口）；失败时 MerchantApiError 携带后端错误码与 message。 */
+export function loginWithPassword(username: string, password: string, deviceId: string): Promise<Session> {
+  return request<Session>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password, deviceId }),
   });
 }
 

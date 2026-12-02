@@ -246,11 +246,11 @@ function GrantTab() {
 
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
-      <Card title="按钱包查询积分账户">
+      <Card title="按钱包或账号查询积分账户">
         <Space.Compact style={{ width: "100%" }}>
           <Input
             value={wallet}
-            placeholder="0x... 用户钱包地址"
+            placeholder="0x... 钱包地址，或账号密码登录名"
             allowClear
             onChange={(event) => setWallet(event.target.value)}
             onPressEnter={() => setActiveWallet(wallet.trim().toLowerCase())}
@@ -265,7 +265,7 @@ function GrantTab() {
             type="warning"
             showIcon
             message="未找到该钱包对应的用户"
-            description="用户需先通过钱包签名登录一次，才会在 identity 中建档。"
+            description="用户需先通过钱包或账号注册/登录一次，才会在 identity 中建档。"
           />
         ) : null}
         {accountQuery.data ? (

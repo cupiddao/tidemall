@@ -9,6 +9,7 @@ const Category = lazy(() => import("./pages/Category"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const Help = lazy(() => import("./pages/Help"));
+const Login = lazy(() => import("./pages/Login"));
 const MerchantApply = lazy(() => import("./pages/MerchantApply"));
 const Home = lazy(() => import("./pages/Home"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail"));
@@ -56,6 +57,8 @@ export default function App() {
             <Route path={APP_ROUTES.points} element={<Points />} />
             <Route path={APP_ROUTES.me} element={<Profile />} />
           </Route>
+          {/* 登录页全屏展示，不套 TabBar 布局。 */}
+          <Route path={APP_ROUTES.login} element={<Login />} />
           <Route path={APP_ROUTES.product} element={<Product />} />
           <Route path={APP_ROUTES.checkout} element={<Checkout />} />
           <Route path={APP_ROUTES.coupons} element={<Coupons />} />

@@ -49,6 +49,7 @@ import {
   listFlashSales,
   listFloors,
   listMerchants,
+  loginWithPassword,
   listReviewProducts,
   decideMerchant,
   getMerchantCommission,
@@ -85,6 +86,8 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
   const { signMessageAsync } = useSignMessage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   async function login() {
     setBusy(true);
@@ -110,16 +113,73 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
     }
   }
 
+  async function passwordLogin(values: { username: string; password: string }) {
+    setPasswordBusy(true);
+    setPasswordError(null);
+    try {
+      const session = await loginWithPassword(values.username.trim(), values.password, "admin-console");
+      saveSession(session);
+      onLogin();
+    } catch (cause) {
+      setPasswordError(cause instanceof Error ? cause.message : "登录失败");
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f5f5f5" }}>
       <Card style={{ width: 420 }} title="潮汐集市 · 平台后台">
         <Typography.Paragraph type="secondary">
-          使用平台管理员钱包签名登录，管理首页 Banner、楼层、秒杀与优惠券。
+          使用平台管理员账号或钱包登录。
         </Typography.Paragraph>
-        <Button type="primary" block loading={busy} onClick={() => void login()}>
-          {isConnected && address ? `已连接 ${shortenAddress(address)}，签名登录` : "连接钱包并登录"}
-        </Button>
-        {error ? <Alert style={{ marginTop: 16 }} type="error" message={error} showIcon /> : null}
+        <Tabs
+          items={[
+            {
+              key: "wallet",
+              label: "钱包登录",
+              children: (
+                <>
+                  <Typography.Paragraph type="secondary">
+                    使用平台管理员钱包签名登录，管理首页 Banner、楼层、秒杀与优惠券。
+                  </Typography.Paragraph>
+                  <Button type="primary" block loading={busy} onClick={() => void login()}>
+                    {isConnected && address ? `已连接 ${shortenAddress(address)}，签名登录` : "连接钱包并登录"}
+                  </Button>
+                  {error ? <Alert style={{ marginTop: 16 }} type="error" message={error} showIcon /> : null}
+                </>
+              ),
+            },
+            {
+              key: "password",
+              label: "账号密码",
+              children: (
+                <Form layout="vertical" requiredMark={false} onFinish={(values) => void passwordLogin(values)}>
+                  <Form.Item
+                    name="username"
+                    label="账号"
+                    rules={[{ required: true, whitespace: true, message: "请输入账号" }]}
+                  >
+                    <Input placeholder="平台管理员账号" autoComplete="username" />
+                  </Form.Item>
+                  <Form.Item
+                    name="password"
+                    label="密码"
+                    rules={[{ required: true, message: "请输入密码" }]}
+                  >
+                    <Input.Password placeholder="登录密码" autoComplete="current-password" />
+                  </Form.Item>
+                  <Button type="primary" block htmlType="submit" loading={passwordBusy}>
+                    登录
+                  </Button>
+                  {passwordError ? (
+                    <Alert style={{ marginTop: 16 }} type="error" message={passwordError} showIcon />
+                  ) : null}
+                </Form>
+              ),
+            },
+          ]}
+        />
       </Card>
     </div>
   );

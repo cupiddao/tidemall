@@ -30,6 +30,7 @@ async function doRefresh(): Promise<string | null> {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       wallet: session.user.wallet,
+      nickname: session.user.nickname,
       expiresAt: Date.now() + session.expiresInSeconds * 1000,
     });
     return session.accessToken;
@@ -54,7 +55,26 @@ export interface Session {
   accessToken: string;
   refreshToken: string;
   expiresInSeconds: number;
-  user: { id: string; wallet: string; nickname: string | null; roles: string[] };
+  user: {
+    id: string;
+    /** `null` for accounts registered with username/password only. */
+    wallet: string | null;
+    nickname: string | null;
+    roles: string[];
+  };
+}
+
+/** POST /auth/login — 账号密码登录（匿名接口）。调用方负责 `saveSession`。 */
+export function loginWithPassword(username: string, password: string): Promise<Session> {
+  return api.post<Session>("/auth/login", { username, password, deviceId: "web" });
+}
+
+/** POST /auth/register — 账号密码注册（匿名接口）。调用方负责 `saveSession`。 */
+export function registerAccount(username: string, password: string, nickname?: string): Promise<Session> {
+  const body: Record<string, string> = { username, password, deviceId: "web" };
+  const trimmedNickname = nickname?.trim();
+  if (trimmedNickname) body.nickname = trimmedNickname;
+  return api.post<Session>("/auth/register", body);
 }
 
 /** POST /auth/logout — revokes the refresh token server-side (idempotent). */
@@ -67,6 +87,7 @@ export function saveSession(session: Session): void {
     accessToken: session.accessToken,
     refreshToken: session.refreshToken,
     wallet: session.user.wallet,
+    nickname: session.user.nickname,
     expiresAt: Date.now() + session.expiresInSeconds * 1000,
   });
 }

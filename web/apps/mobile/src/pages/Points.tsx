@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { assetUrl } from "../lib/assets";
 import {
@@ -9,7 +10,7 @@ import {
   type PointsProductView,
 } from "../lib/points";
 import { useSessionToken } from "../lib/session";
-import { WalletButton } from "../components/WalletButton";
+import { APP_ROUTES } from "../components/appRoutes";
 
 function formatPoints(value: number): string {
   return value.toLocaleString("zh-CN");
@@ -137,7 +138,7 @@ export default function Points() {
             ? `累计获得 ${formatPoints(accountQuery.data?.earnedTotal ?? 0)} · 已兑换 ${formatPoints(
                 accountQuery.data?.spentTotal ?? 0,
               )}`
-            : "连接钱包并登录后查看积分余额"}
+            : "登录后查看积分余额"}
         </p>
         <span className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/15" />
         <span className="pointer-events-none absolute -bottom-8 right-10 h-16 w-16 rounded-full bg-white/10" />
@@ -145,8 +146,14 @@ export default function Points() {
 
       {!token ? (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5 shadow-[var(--shadow-card)]">
-          <span className="text-[11px] text-[var(--text-2)]">连接钱包并签名登录后即可兑换积分好物</span>
-          <WalletButton />
+          <span className="text-[11px] text-[var(--text-2)]">登录后即可兑换积分好物</span>
+          <Link
+            to={APP_ROUTES.login}
+            state={{ from: APP_ROUTES.points }}
+            className="shrink-0 rounded-full bg-brand-gradient px-4 py-1.5 text-[11px] font-semibold text-white"
+          >
+            登录 / 注册
+          </Link>
         </div>
       ) : null}
 
@@ -246,7 +253,7 @@ export default function Points() {
         <h2 className="mb-2 text-sm font-semibold">我的兑换</h2>
         {!token ? (
           <p className="rounded-xl bg-orange-50 p-3 text-[11px] text-[var(--text-2)]">
-            连接钱包并完成签名登录后可兑换积分好物。
+            登录后可兑换积分好物。
           </p>
         ) : redemptionsQuery.isLoading ? (
           <p className="py-6 text-center text-sm text-[var(--text-3)]">加载中…</p>

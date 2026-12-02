@@ -25,6 +25,7 @@ beforeEach(() => {
     accessToken: "access-token",
     refreshToken: "refresh-token",
     wallet: "0xwallet",
+    nickname: null,
     expiresAt: Date.now() + 60_000,
   });
 });

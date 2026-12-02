@@ -10,6 +10,7 @@ export const APP_ROUTES = {
   cart: "/cart",
   points: "/points",
   me: "/me",
+  login: "/login",
   product: "/product/:spuId",
   checkout: "/checkout",
   coupons: "/coupons",

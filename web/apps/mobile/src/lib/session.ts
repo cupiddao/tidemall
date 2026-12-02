@@ -8,6 +8,7 @@ export const SESSION_STORAGE_KEYS = {
   accessToken: "tidemall.accessToken",
   refreshToken: "tidemall.refreshToken",
   wallet: "tidemall.wallet",
+  nickname: "tidemall.nickname",
   expiresAt: "tidemall.sessionExpiresAt",
 } as const;
 
@@ -16,7 +17,10 @@ export const SESSION_EVENT = "tidemall:session";
 export interface StoredSession {
   accessToken: string;
   refreshToken: string;
-  wallet: string;
+  /** Wallet address of wallet-signature users; `null` for password-only accounts. */
+  wallet: string | null;
+  /** Display name of password accounts; `null` when the user never set one. */
+  nickname: string | null;
   /** Absolute epoch milliseconds of the access token expiry. */
   expiresAt: number;
 }
@@ -48,6 +52,10 @@ export function getStoredWallet(): string | null {
   return readKey(SESSION_STORAGE_KEYS.wallet);
 }
 
+export function getStoredNickname(): string | null {
+  return readKey(SESSION_STORAGE_KEYS.nickname);
+}
+
 export function getSessionExpiresAt(): number | null {
   const raw = readKey(SESSION_STORAGE_KEYS.expiresAt);
   if (!raw) return null;
@@ -65,7 +73,18 @@ export function persistSession(session: StoredSession): void {
   if (!storage) return;
   storage.setItem(SESSION_STORAGE_KEYS.accessToken, session.accessToken);
   storage.setItem(SESSION_STORAGE_KEYS.refreshToken, session.refreshToken);
-  storage.setItem(SESSION_STORAGE_KEYS.wallet, session.wallet);
+  // Password-only accounts have no wallet, so a stale address from a previous
+  // wallet session must be removed instead of kept around.
+  if (session.wallet) {
+    storage.setItem(SESSION_STORAGE_KEYS.wallet, session.wallet);
+  } else {
+    storage.removeItem(SESSION_STORAGE_KEYS.wallet);
+  }
+  if (session.nickname) {
+    storage.setItem(SESSION_STORAGE_KEYS.nickname, session.nickname);
+  } else {
+    storage.removeItem(SESSION_STORAGE_KEYS.nickname);
+  }
   storage.setItem(SESSION_STORAGE_KEYS.expiresAt, String(session.expiresAt));
   notifySessionChanged();
 }
@@ -84,18 +103,30 @@ export function clearStoredSession(): void {
   notifySessionChanged();
 }
 
-export function useSessionToken(): string | null {
-  const [token, setToken] = useState<string | null>(() => getAccessToken());
+/**
+ * Subscribes a component to one locally stored session value, re-reading it
+ * whenever the session changes (login, logout, another tab).
+ */
+function useStoredValue(read: () => string | null): string | null {
+  const [value, setValue] = useState<string | null>(() => read());
 
   useEffect(() => {
-    const sync = () => setToken(getAccessToken());
+    const sync = () => setValue(read());
     window.addEventListener(SESSION_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
       window.removeEventListener(SESSION_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [read]);
 
-  return token;
+  return value;
+}
+
+export function useSessionToken(): string | null {
+  return useStoredValue(getAccessToken);
+}
+
+export function useSessionNickname(): string | null {
+  return useStoredValue(getStoredNickname);
 }
