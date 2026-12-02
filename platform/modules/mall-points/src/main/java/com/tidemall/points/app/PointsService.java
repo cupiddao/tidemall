@@ -27,7 +27,7 @@ import java.util.UUID;
 @Service
 public class PointsService implements PointsApi, PointsAdminApi {
 
-    private static final int REDEMPTION_QUANTITY = 1;
+    private static final int MAX_REDEMPTION_QUANTITY = 99;
 
     private final PointsAccountRepository accounts;
     private final PointsLedgerRepository ledgers;
@@ -59,45 +59,54 @@ public class PointsService implements PointsApi, PointsAdminApi {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductView> products() {
+    public List<ProductView> products(UUID userIdOrNull) {
         return products.findByStatusOrderBySortAsc(PointsProductStatus.ACTIVE).stream()
-                .map(PointsService::toProductView)
+                .map(product -> toProductView(product, userIdOrNull))
                 .toList();
     }
 
     @Override
     @Transactional
-    public RedemptionView redeem(UUID userId, UUID productId, String paymentPassword) {
+    public RedemptionView redeem(UUID userId, UUID productId, int quantity, String paymentPassword) {
         requireUser(userId);
         if (productId == null) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "productId is required");
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "缺少商品参数");
+        }
+        if (quantity < 1 || quantity > MAX_REDEMPTION_QUANTITY) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED,
+                    "兑换数量需在 1-" + MAX_REDEMPTION_QUANTITY + " 之间");
         }
         // 积分属于资产型余额，消费前必须二次确认支付密码（未设置/锁定/错误会直接抛出）
         paymentPasswordApi.verify(userId, paymentPassword);
         PointsProduct product = products.findByIdForUpdate(productId)
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
-                        "points product not found"));
+                        "积分商品不存在"));
         if (!product.isActive()) {
-            throw new BizException(PointsErrorCode.POINTS_PRODUCT_INACTIVE, "points product is not active");
+            throw new BizException(PointsErrorCode.POINTS_PRODUCT_INACTIVE, "积分商品已下架");
         }
-        if (!product.hasStock()) {
-            throw new BizException(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT, "points product is sold out");
+        int remainingStock = product.getStock() - product.getExchanged();
+        if (remainingStock < quantity) {
+            throw new BizException(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT,
+                    "库存不足，仅剩 " + Math.max(remainingStock, 0) + " 份");
         }
-        if (redemptions.countByUserIdAndProductId(userId, productId) >= product.getPerUserLimit()) {
-            throw new BizException(PointsErrorCode.POINTS_LIMIT_REACHED, "per-user redemption limit reached");
+        long redeemedQuantity = redemptions.sumQuantityByUserIdAndProductId(userId, productId);
+        if (redeemedQuantity + quantity > product.getPerUserLimit()) {
+            throw new BizException(PointsErrorCode.POINTS_LIMIT_REACHED,
+                    "每人限兑 " + product.getPerUserLimit() + " 份，您已兑换 " + redeemedQuantity + " 份");
         }
+        long cost = Math.multiplyExact(product.getPointsPrice(), quantity);
         PointsAccount account = accounts.findByIdForUpdate(userId).orElse(null);
-        if (account == null || account.getBalance() < product.getPointsPrice()) {
-            throw new BizException(PointsErrorCode.POINTS_INSUFFICIENT, "insufficient points");
+        if (account == null || account.getBalance() < cost) {
+            throw new BizException(PointsErrorCode.POINTS_INSUFFICIENT, "积分不足");
         }
-        account.debit(product.getPointsPrice());
-        product.exchange(REDEMPTION_QUANTITY);
+        account.debit(cost);
+        product.exchange(quantity);
         accounts.save(account);
         products.save(product);
         PointsRedemption redemption = redemptions.save(
-                PointsRedemption.complete(userId, product, REDEMPTION_QUANTITY));
-        ledgers.save(PointsLedger.redeem(userId, product.getPointsPrice(), account.getBalance(),
-                redemption.getId(), "兑换 " + product.getTitle()));
+                PointsRedemption.complete(userId, product, quantity));
+        ledgers.save(PointsLedger.redeem(userId, cost, account.getBalance(),
+                redemption.getId(), "兑换 " + product.getTitle() + " ×" + quantity));
         return toRedemptionView(redemption);
     }
 
@@ -114,7 +123,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     @Transactional(readOnly = true)
     public List<ProductView> listProducts() {
         return products.findAllByOrderByCreatedAtDesc().stream()
-                .map(PointsService::toProductView)
+                .map(product -> toProductView(product, null))
                 .toList();
     }
 
@@ -128,7 +137,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 command.stock(),
                 command.perUserLimit() == null ? 1 : command.perUserLimit(),
                 command.sort() == null ? 0 : command.sort());
-        return toProductView(products.save(product));
+        return toProductView(products.save(product), null);
     }
 
     @Override
@@ -137,9 +146,9 @@ public class PointsService implements PointsApi, PointsAdminApi {
         // 与兑换同一把行锁：否则 Hibernate 的全列 UPDATE 会把并发兑换写入的 exchanged 覆盖回旧值（超兑）
         PointsProduct product = products.findByIdForUpdate(productId)
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_PRODUCT_NOT_FOUND,
-                        "points product not found"));
+                        "积分商品不存在"));
         product.changeStatus(parseStatus(command.status()));
-        return toProductView(products.save(product));
+        return toProductView(products.save(product), null);
     }
 
     @Override
@@ -215,11 +224,13 @@ public class PointsService implements PointsApi, PointsAdminApi {
         }
     }
 
-    private static ProductView toProductView(PointsProduct product) {
+    private ProductView toProductView(PointsProduct product, UUID userIdOrNull) {
+        int redeemedByMe = userIdOrNull == null ? 0
+                : (int) redemptions.sumQuantityByUserIdAndProductId(userIdOrNull, product.getId());
         return new ProductView(product.getId(), product.getTitle(), product.getSubtitle(),
                 product.getCoverUrl(), product.getPointsPrice(), product.getStock(), product.getExchanged(),
                 product.getPerUserLimit(), product.getStatus().name(), product.getSort(),
-                product.getCreatedAt());
+                product.getCreatedAt(), redeemedByMe);
     }
 
     private static RedemptionView toRedemptionView(PointsRedemption redemption) {

@@ -7,7 +7,8 @@ public interface PointsRedemptionRepository {
 
     PointsRedemption save(PointsRedemption redemption);
 
-    long countByUserIdAndProductId(UUID userId, UUID productId);
+    /** 该用户在该商品上已兑换的总份数（用于每人限兑）。 */
+    long sumQuantityByUserIdAndProductId(UUID userId, UUID productId);
 
     List<PointsRedemption> findByUserIdOrderByCreatedAtDesc(UUID userId);
 

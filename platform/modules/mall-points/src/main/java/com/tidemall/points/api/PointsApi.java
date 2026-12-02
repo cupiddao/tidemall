@@ -8,9 +8,9 @@ public interface PointsApi {
 
     AccountView account(UUID userId);
 
-    List<ProductView> products();
+    List<ProductView> products(UUID userIdOrNull);
 
-    RedemptionView redeem(UUID userId, UUID productId, String paymentPassword);
+    RedemptionView redeem(UUID userId, UUID productId, int quantity, String paymentPassword);
 
     List<RedemptionView> myRedemptions(UUID userId);
 
@@ -30,7 +30,8 @@ public interface PointsApi {
                        int perUserLimit,
                        String status,
                        int sort,
-                       Instant createdAt) {
+                       Instant createdAt,
+                       int redeemedByMe) {
     }
 
     record RedemptionView(UUID id,

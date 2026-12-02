@@ -99,13 +99,13 @@ class PointsServiceTest {
         PointsAccount account = PointsAccount.open(userId);
         account.credit(500);
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
-        when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
+        when(redemptions.sumQuantityByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
         when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.of(account));
         when(accounts.save(any(PointsAccount.class))).thenAnswer(inv -> inv.getArgument(0));
         when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
         when(redemptions.save(any(PointsRedemption.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        PointsApi.RedemptionView view = service.redeem(userId, product.getId(), "123456");
+        PointsApi.RedemptionView view = service.redeem(userId, product.getId(), 1, "123456");
 
         assertThat(view.pointsCost()).isEqualTo(120);
         assertThat(view.status()).isEqualTo("COMPLETED");
@@ -120,13 +120,68 @@ class PointsServiceTest {
     }
 
     @Test
+    void redeemMultipleQuantitiesChargesAndConsumesPerUnit() {
+        PointsProduct product = PointsProduct.create("咖啡券", "中杯", "/icons/icon.svg", 120, 5, 3, 0);
+        PointsAccount account = PointsAccount.open(userId);
+        account.credit(1000);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(redemptions.sumQuantityByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
+        when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.of(account));
+        when(accounts.save(any(PointsAccount.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(redemptions.save(any(PointsRedemption.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsApi.RedemptionView view = service.redeem(userId, product.getId(), 3, "123456");
+
+        assertThat(view.quantity()).isEqualTo(3);
+        assertThat(view.pointsCost()).isEqualTo(360);
+        assertThat(account.getBalance()).isEqualTo(640);
+        assertThat(product.getExchanged()).isEqualTo(3);
+        ArgumentCaptor<PointsLedger> captor = ArgumentCaptor.forClass(PointsLedger.class);
+        verify(ledgers).save(captor.capture());
+        assertThat(captor.getValue().getDelta()).isEqualTo(-360);
+    }
+
+    @Test
+    void redeemRejectsQuantityBeyondRemainingStock() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 5, 0);
+        product.exchange(4);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), 2, "123456"))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT));
+    }
+
+    @Test
+    void redeemRejectsQuantityBeyondPerUserLimit() {
+        PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 10, 2, 0);
+        when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
+        when(redemptions.sumQuantityByUserIdAndProductId(userId, product.getId())).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), 2, "123456"))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(PointsErrorCode.POINTS_LIMIT_REACHED));
+    }
+
+    @Test
+    void redeemRejectsInvalidQuantity() {
+        assertThatThrownBy(() -> service.redeem(userId, UUID.randomUUID(), 0, "123456"))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+        assertThatThrownBy(() -> service.redeem(userId, UUID.randomUUID(), 100, "123456"))
+                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
+                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
+    }
+
+    @Test
     void redeemRejectsInsufficientBalance() {
         PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 1, 0);
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
-        when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
+        when(redemptions.sumQuantityByUserIdAndProductId(userId, product.getId())).thenReturn(0L);
         when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.redeem(userId, product.getId(), "123456"))
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), 1, "123456"))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_INSUFFICIENT);
@@ -138,7 +193,7 @@ class PointsServiceTest {
         PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 0, 1, 0);
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
 
-        assertThatThrownBy(() -> service.redeem(userId, product.getId(), "123456"))
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), 1, "123456"))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_PRODUCT_SOLD_OUT);
@@ -148,9 +203,9 @@ class PointsServiceTest {
     void redeemRejectsWhenPerUserLimitReached() {
         PointsProduct product = PointsProduct.create("咖啡券", null, "/icons/icon.svg", 120, 5, 1, 0);
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
-        when(redemptions.countByUserIdAndProductId(userId, product.getId())).thenReturn(1L);
+        when(redemptions.sumQuantityByUserIdAndProductId(userId, product.getId())).thenReturn(1L);
 
-        assertThatThrownBy(() -> service.redeem(userId, product.getId(), "123456"))
+        assertThatThrownBy(() -> service.redeem(userId, product.getId(), 1, "123456"))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_LIMIT_REACHED);
@@ -162,7 +217,7 @@ class PointsServiceTest {
         doThrow(new BizException(com.tidemall.identity.api.AuthErrorCode.INVALID_PAYMENT_PASSWORD,
                 "支付密码错误")).when(paymentPasswordApi).verify(userId, "000000");
 
-        assertThatThrownBy(() -> service.redeem(userId, productId, "000000"))
+        assertThatThrownBy(() -> service.redeem(userId, productId, 1, "000000"))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.identity.api.AuthErrorCode.INVALID_PAYMENT_PASSWORD));
 

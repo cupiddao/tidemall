@@ -610,6 +610,8 @@ export interface components {
             selected?: boolean;
         };
         RedeemRequest: {
+            /** Format: int32 */
+            quantity?: number;
             paymentPassword?: string;
         };
         ApiResponseRedemptionView: {
@@ -1099,6 +1101,8 @@ export interface components {
             sort?: number;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: int32 */
+            redeemedByMe?: number;
         };
         AccountView: {
             /** Format: uuid */
