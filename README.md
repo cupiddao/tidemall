@@ -113,6 +113,7 @@ k6 run scripts/load/k6-smoke.js                # 查询压测（BASE_URL 可覆�
 - ✅ 商户入驻：移动端提交/驳回重提、平台审核、商户后台状态门禁
 - ✅ 商户后台：钱包登录、订单发货、售后处理、结算账本与全额提现
 - ✅ 平台后台：钱包登录、商户/类目/商品审核、属性模板、营销运营 CMS、订单仲裁与财务对账
+- ✅ 账号密码注册/登录（v2.0）：`identity.credential` + BCrypt + 失败锁定；移动端「登录/注册」页、平台与商户后台双登录方式
 - ✅ `points` 积分域（v2.0）：后台发布积分商品 / 按钱包发放积分，移动端「积分」Tab 兑换与兑换记录（`docs/11-points.md`）
 - ✅ 合约参考实现与 Foundry 测试（11 passed）；Anvil 本地真实支付闭环
 - ✅ 质量门禁：Testcontainers 冒烟、Playwright 核心链路、OpenAPI 快照与类型生成

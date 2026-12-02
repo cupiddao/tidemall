@@ -58,7 +58,8 @@ X-Chain-Id: 56
 | merchant | 钱包签名 | `@RequireMerchantScope`（路径 / 头 `X-Merchant-Id` 必须属于当前用户） |
 
 商户端写接口统一携带 `X-Merchant-Id`，BFF 会校验当前 JWT 用户是否为该商户的 `ACTIVE` 成员（`merchant.merchant_staff`）；
-公共商品浏览（`GET /api/app/v1/categories*`、`GET /api/app/v1/products*`、`GET /api/app/v1/points/products`）无需登录。
+公共商品浏览（`GET /api/app/v1/categories*`、`GET /api/app/v1/products*`、`GET /api/app/v1/points/products`）无需登录；
+账号密码注册/登录（`/api/*/v1/auth/**`）同样匿名可用。
 
 ## 6. 限流
 
@@ -83,6 +84,8 @@ X-Chain-Id: 56
 | POST | `/api/app/v1/auth/nonce` | 获取签名消息 |
 | POST | `/api/app/v1/auth/verify` | 校验签名，签发令牌 |
 | POST | `/api/app/v1/auth/refresh` | 轮换 refresh |
+| POST | `/api/app/v1/auth/register` | 账号密码注册（默认 BUYER，成功即登录） |
+| POST | `/api/app/v1/auth/login` | 账号密码登录 |
 | GET | `/api/app/v1/home` | 首页聚合（Banner/楼层/秒杀/优惠券/推荐，匿名可用） |
 | GET | `/api/app/v1/coupons` | 可领取优惠券 |
 | GET | `/api/app/v1/coupons/mine?status=UNUSED` | 我的优惠券 |
@@ -111,6 +114,7 @@ X-Chain-Id: 56
 | GET | `/api/app/v1/aftersales/orders/{no}` | 订单售后状态 |
 | GET | `/api/app/v1/merchant-application` | 当前用户商户入驻申请（无申请返回 null） |
 | POST | `/api/app/v1/merchant-application` | 提交/重新提交商户入驻申请 |
+| POST | `/api/admin/v1/auth/login` | 平台后台账号密码登录 |
 | GET | `/api/admin/v1/merchants` | 商户审核列表 |
 | POST | `/api/admin/v1/merchants/{id}:approve` | 审核通过 |
 | POST | `/api/admin/v1/merchants/{id}:reject` | 审核驳回 |

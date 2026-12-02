@@ -33,7 +33,7 @@
 | GET | `/products` | 全部积分商品（含已下架） |
 | POST | `/products` | 发布积分商品（默认上架） |
 | POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
-| GET | `/users/{wallet}` | 按钱包查询积分账户（不存在返回 404） |
+| GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
 | POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}` |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
 | GET | `/redemptions?userId=` | 兑换记录（不传 `userId` 查全部） |
@@ -43,7 +43,7 @@
 
 ## 3. 业务规则
 
-1. **只有存在 identity 档案的钱包才能被发放积分**：用户需先用钱包签名登录一次（后台按钱包查询时 404 即提示）。
+1. **只有存在 identity 档案的用户才能被发放积分**：用户需先用钱包签名或账号密码登录/注册一次（后台查询返回 404 即提示）。
 2. 兑换按 1 份/次，受 `per_user_limit` 限制；重复超出返回 `POINTS_LIMIT_REACHED`。
 3. 下架商品不出现在移动端列表，且不可兑换（`POINTS_PRODUCT_INACTIVE`）。
 4. 发放与兑换都会写入流水，后台可按用户追溯 `balance_after` 链路。

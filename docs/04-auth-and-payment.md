@@ -1,6 +1,6 @@
 # 04 · 钱包登录与 USDT 支付
 
-## 1. 钱包签名登录（无密码）
+## 1. 登录与身份（钱包签名 / 账号密码）
 
 ### 1.1 登录消息（类 SIWE，自研精简版）
 
@@ -41,7 +41,23 @@ Statement: Sign in to TideMall. This request will not trigger a blockchain trans
 权限以 `user_role(user_id, role, scope_id)` 存储，`scope_id` 为商户 ID（商户侧）或 NULL（平台侧）。
 守卫注解：`@RequireRole("PLATFORM_ADMIN")` / `@RequireMerchantScope`（校验路径中的 merchantId 属于当前用户）。
 
-### 1.4 安全清单
+### 1.4 账号密码注册与登录
+
+与钱包签名并列的普通注册方式，适用于没有钱包的买家；两条路径签发同样的 access/refresh 令牌，权限模型不变。
+
+| 项 | 说明 |
+| --- | --- |
+| 注册 | `POST /api/app/v1/auth/register`：账号 4-64 位（字母或数字开头，可含字母数字 `. _ @ -`），密码 8-64 位，昵称可选；默认角色 `BUYER`，注册成功即登录 |
+| 登录 | `POST /api/app/v1/auth/login`（移动端）、`POST /api/admin/v1/auth/login`（平台后台）、`POST /api/merchant/v1/auth/login`（商户后台） |
+| 存储 | `identity.credential(user_id, login_name, password_hash, failed_attempts, locked_until, last_login_at)`，`login_name` 统一小写 |
+| 哈希 | BCrypt（strength 10），永不存明文；账号不存在时也执行一次等价校验，避免按响应时间枚举已注册账号 |
+| 锁定 | 连续 5 次密码错误锁定 15 分钟（`ACCOUNT_LOCKED`，HTTP 423）；登录成功清零 |
+| 无钱包账号 | `identity.app_user.primary_wallet` 可空；纯账号用户 JWT 不含 `wallet` claim，前端按昵称展示 |
+| 错误码 | `INVALID_CREDENTIALS`(401)、`ACCOUNT_LOCKED`(423)、`LOGIN_NAME_TAKEN`(409)、`VALIDATION_FAILED`(400) |
+
+> 账号密码只用于登录，不持有私钥；USDT 支付、提现与佣金同步仍需连接钱包签名。后台的积分发放既支持钱包地址，也支持账号密码用户的登录名。
+
+### 1.5 安全清单
 
 - nonce 一次性 + 绑定 domain/chainId/过期时间；消息中必须含地址，防止跨地址重放。
 - 所有写接口校验 `Origin`/`Referer` + CSRF（cookie 模式）+ 限流（登录 10 次/分钟/IP）。
