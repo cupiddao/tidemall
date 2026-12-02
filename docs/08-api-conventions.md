@@ -143,7 +143,8 @@ X-Chain-Id: 56
 | GET | `/api/admin/v1/points/users/{wallet}` | 按钱包查询积分账户 |
 | POST | `/api/admin/v1/points/grants` | 发放积分（写 GRANT 流水） |
 | GET | `/api/admin/v1/points/ledger?userId=` | 积分流水（最近 50 条） |
-| GET | `/api/admin/v1/points/redemptions?userId=` | 兑换记录（不传 userId 查全部，最多 200 条） |
+| GET | `/api/admin/v1/points/redemptions?keyword=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询（keyword 匹配钱包/账号/昵称） |
+| GET | `/api/admin/v1/points/redemptions/export?keyword=&productId=&status=&createdFrom=&createdTo=` | 按条件导出兑换记录 CSV |
 | POST | `/api/admin/v1/recon:run?date=YYYY-MM-DD` | 触发当日/指定日对账（默认 T-1）；按 UTC 日窗口统计，可幂等重跑 |
 | GET | `/api/admin/v1/orders?status=&orderNo=&merchantId=&buyerId=&walletAddress=&createdFrom=&createdTo=&page=&size=` | 平台订单全局查询（只读，`walletAddress` 按买家主钱包过滤） |
 | GET | `/api/admin/v1/orders/{no}` | 订单详情：`{order, payment, shipment, timeline}` |
