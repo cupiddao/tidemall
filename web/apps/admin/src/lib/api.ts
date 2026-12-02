@@ -770,6 +770,17 @@ export function createPointsProduct(body: Record<string, unknown>): Promise<Poin
   return request<PointsProductView>("/points/products", { method: "POST", body: JSON.stringify(body) });
 }
 
+export function updatePointsProduct(id: string, body: Record<string, unknown>): Promise<PointsProductView> {
+  return request<PointsProductView>(`/points/products/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export function deletePointsProduct(id: string): Promise<void> {
+  return request<void>(`/points/products/${id}`, { method: "DELETE" });
+}
+
 export function changePointsProductStatus(id: string, status: string): Promise<PointsProductView> {
   return request<PointsProductView>(`/points/products/${id}:status`, {
     method: "POST",

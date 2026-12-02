@@ -10,6 +10,7 @@ import {
   Input,
   InputNumber,
   Modal,
+  Popconfirm,
   Row,
   Segmented,
   Space,
@@ -29,6 +30,8 @@ import {
   listPointsLedger,
   listPointsProducts,
   listPointsRedemptions,
+  deletePointsProduct,
+  updatePointsProduct,
   type PointsAccountView,
   type PointsLedgerView,
   type PointsProductView,
@@ -43,28 +46,38 @@ function statusTag(status: string) {
   return status === "ACTIVE" ? <Tag color="green">上架中</Tag> : <Tag>已下架</Tag>;
 }
 
-function CreateProductModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function ProductFormModal({
+  open,
+  product,
+  onClose,
+}: {
+  open: boolean;
+  product: PointsProductView | null;
+  onClose: () => void;
+}) {
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
+  const editing = Boolean(product);
   const mutation = useMutation({
-    mutationFn: createPointsProduct,
-    onSuccess: (product) => {
-      message.success(`积分商品「${product.title}」已发布`);
+    mutationFn: (values: Record<string, unknown>) =>
+      product ? updatePointsProduct(product.id, values) : createPointsProduct(values),
+    onSuccess: (saved) => {
+      message.success(editing ? `积分商品「${saved.title}」已保存` : `积分商品「${saved.title}」已发布`);
       void queryClient.invalidateQueries({ queryKey: ["admin", "points", "products"] });
       form.resetFields();
       onClose();
     },
     onError: (error) => {
-      message.error(error instanceof Error ? error.message : "发布失败");
+      message.error(error instanceof Error ? error.message : editing ? "保存失败" : "发布失败");
     },
   });
 
   return (
     <Modal
-      title="发布积分商品"
+      title={editing ? "编辑积分商品" : "发布积分商品"}
       open={open}
       onCancel={onClose}
-      okText="发布"
+      okText={editing ? "保存" : "发布"}
       confirmLoading={mutation.isPending}
       onOk={() => form.submit()}
       destroyOnHidden
@@ -72,7 +85,19 @@ function CreateProductModal({ open, onClose }: { open: boolean; onClose: () => v
       <Form
         form={form}
         layout="vertical"
-        initialValues={{ coverUrl: "/icons/icon.svg", perUserLimit: 1, sort: 0, stock: 100 }}
+        initialValues={
+          product
+            ? {
+                title: product.title,
+                subtitle: product.subtitle ?? undefined,
+                coverUrl: product.coverUrl,
+                pointsPrice: product.pointsPrice,
+                stock: product.stock,
+                perUserLimit: product.perUserLimit,
+                sort: product.sort,
+              }
+            : { coverUrl: "/icons/icon.svg", perUserLimit: 1, sort: 0, stock: 100 }
+        }
         onFinish={(values) => mutation.mutate(values)}
       >
         <Form.Item name="title" label="商品名称" rules={[{ required: true, max: 120 }]}>
@@ -91,7 +116,12 @@ function CreateProductModal({ open, onClose }: { open: boolean; onClose: () => v
             </Form.Item>
           </Col>
           <Col span={8}>
-            <Form.Item name="stock" label="库存" rules={[{ required: true, type: "number", min: 0 }]}>
+            <Form.Item
+              name="stock"
+              label="库存"
+              rules={[{ required: true, type: "number", min: 0 }]}
+              extra={product && product.exchanged > 0 ? `已兑 ${product.exchanged} 份，库存不能低于该值` : undefined}
+            >
               <InputNumber min={0} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
@@ -111,7 +141,7 @@ function CreateProductModal({ open, onClose }: { open: boolean; onClose: () => v
 
 function ProductsTab() {
   const queryClient = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  const [modal, setModal] = useState<{ product: PointsProductView | null } | null>(null);
   const productsQuery = useQuery({
     queryKey: ["admin", "points", "products"],
     queryFn: listPointsProducts,
@@ -125,6 +155,16 @@ function ProductsTab() {
     },
     onError: (error) => {
       message.error(error instanceof Error ? error.message : "操作失败");
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deletePointsProduct,
+    onSuccess: () => {
+      message.success("已删除（逻辑删除，数据库保留记录）");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "points", "products"] });
+    },
+    onError: (error) => {
+      message.error(error instanceof Error ? error.message : "删除失败");
     },
   });
 
@@ -156,18 +196,34 @@ function ProductsTab() {
     { title: "状态", dataIndex: "status", width: 100, render: statusTag },
     {
       title: "操作",
-      width: 140,
+      width: 240,
       render: (_, row) => (
-        <Button
-          size="small"
-          loading={statusMutation.isPending && statusMutation.variables?.id === row.id}
-          disabled={statusMutation.isPending}
-          onClick={() =>
-            statusMutation.mutate({ id: row.id, status: row.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" })
-          }
-        >
-          {row.status === "ACTIVE" ? "下架" : "上架"}
-        </Button>
+        <Space size={8}>
+          <Button size="small" onClick={() => setModal({ product: row })}>
+            编辑
+          </Button>
+          <Button
+            size="small"
+            loading={statusMutation.isPending && statusMutation.variables?.id === row.id}
+            disabled={statusMutation.isPending}
+            onClick={() =>
+              statusMutation.mutate({ id: row.id, status: row.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" })
+            }
+          >
+            {row.status === "ACTIVE" ? "下架" : "上架"}
+          </Button>
+          <Popconfirm
+            title="逻辑删除该积分商品？"
+            description="前台将不再展示且不可兑换，数据库记录保留（不做物理删除）。"
+            okText="删除"
+            cancelText="取消"
+            onConfirm={() => deleteMutation.mutate(row.id)}
+          >
+            <Button size="small" danger loading={deleteMutation.isPending}>
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -176,7 +232,7 @@ function ProductsTab() {
     <Card
       title="积分商品"
       extra={
-        <Button type="primary" onClick={() => setCreating(true)}>
+        <Button type="primary" onClick={() => setModal({ product: null })}>
           发布积分商品
         </Button>
       }
@@ -189,7 +245,12 @@ function ProductsTab() {
         columns={columns}
         pagination={{ pageSize: 10, hideOnSinglePage: true }}
       />
-      <CreateProductModal open={creating} onClose={() => setCreating(false)} />
+      <ProductFormModal
+        key={modal?.product?.id ?? "new"}
+        open={modal !== null}
+        product={modal?.product ?? null}
+        onClose={() => setModal(null)}
+      />
     </Card>
   );
 }
