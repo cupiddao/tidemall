@@ -39,8 +39,9 @@
 | GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
 | POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
-| GET | `/redemptions?keyword=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 可匹配钱包地址、账号登录名或昵称，`size` ≤ 100 |
-| GET | `/redemptions/export?keyword=&productId=&status=&createdFrom=&createdTo=` | 按相同条件导出 CSV：中文表头、UTF-8 BOM + CRLF（Excel 直接打开不乱码），状态与时间已本地化 |
+| GET | `/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 匹配钱包/账号/昵称，`teamOf` 按团队（该用户全部多级下级）过滤，`size` ≤ 100 |
+| GET | `/team-summary?identifier=` | 团队概要：上级昵称/钱包/账号与团队人数 |
+| GET | `/redemptions/export?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=` | 按相同条件（含团队）导出 CSV：中文表头、UTF-8 BOM + CRLF，状态与时间已本地化 |
 
 错误码：`POINTS_PRODUCT_NOT_FOUND`、`POINTS_PRODUCT_INACTIVE`、`POINTS_PRODUCT_SOLD_OUT`、
 `POINTS_INSUFFICIENT`、`POINTS_LIMIT_REACHED`、`POINTS_USER_NOT_FOUND`、`POINTS_STATUS_INVALID`。
@@ -57,7 +58,8 @@
 6.1 封面上传：前端把本地图片读成 `data:image/png;base64,...` 提交，后端校验类型（PNG/JPEG/WebP/GIF）与大小（≤200KB）后**原样存入 `points.product.cover_url`（TEXT）**，不再依赖对象存储；移动端直接用 `<img src="data:...">` 渲染。
 7. 删除为**逻辑删除**：`points.product.deleted_at` 置位、状态置为 `INACTIVE`，行数据保留；后台列表、移动端列表与兑换接口都会过滤已删除商品。
 8. 团队明细按邀请关系递归统计**所有层级下级**（不含自己），移动端「积分兑换 → 团队明细」可查看下级成员的兑换记录与团队人数。
-9. 后台兑换记录展示兑换单号与用户信息（钱包用户显示地址，账号用户显示登录名/昵称），支持按用户关键词、商品、状态、时间范围分页筛选，并可按当前条件导出 CSV。
+9. 后台兑换记录支持按团队查询：填写上级钱包/账号，即可筛选该团队全部多级下级的兑换记录，并同样支持导出。
+10. 后台兑换记录展示兑换单号与用户信息（钱包用户显示地址，账号用户显示登录名/昵称），支持按用户关键词、商品、状态、时间范围分页筛选，并可按当前条件导出 CSV。
 
 ## 4. 前端入口
 
