@@ -762,6 +762,23 @@ export interface PointsRedemptionView {
   createdAt: string;
 }
 
+export interface PointsRedemptionAdminView extends PointsRedemptionView {
+  userId: string;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+}
+
+export interface PointsRedemptionQuery {
+  keyword?: string;
+  productId?: string;
+  status?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
 export function listPointsProducts(): Promise<PointsProductView[]> {
   return request<PointsProductView[]>("/points/products");
 }
@@ -800,7 +817,14 @@ export function listPointsLedger(userId: string): Promise<PointsLedgerView[]> {
   return request<PointsLedgerView[]>(`/points/ledger?userId=${encodeURIComponent(userId)}`);
 }
 
-export function listPointsRedemptions(userId?: string): Promise<PointsRedemptionView[]> {
-  const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
-  return request<PointsRedemptionView[]>(`/points/redemptions${query}`);
+export function listPointsRedemptions(
+  query: PointsRedemptionQuery = {},
+): Promise<PageData<PointsRedemptionAdminView>> {
+  return request<PageData<PointsRedemptionAdminView>>(
+    `/points/redemptions${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function exportPointsRedemptions(query: PointsRedemptionQuery = {}): Promise<void> {
+  return downloadCsv(`/points/redemptions/export${toQuery({ ...query })}`, "points-redemptions.csv");
 }

@@ -13,6 +13,7 @@ import {
   Popconfirm,
   Row,
   Segmented,
+  Select,
   Space,
   Statistic,
   Table,
@@ -31,12 +32,14 @@ import {
   listPointsLedger,
   listPointsProducts,
   listPointsRedemptions,
+  exportPointsRedemptions,
   deletePointsProduct,
   updatePointsProduct,
   type PointsAccountView,
   type PointsLedgerView,
   type PointsProductView,
-  type PointsRedemptionView,
+  type PointsRedemptionAdminView,
+  type PointsRedemptionQuery,
 } from "../../lib/api";
 
 function formatPoints(value: number): string {
@@ -538,33 +541,180 @@ function GrantTab() {
 }
 
 function RedemptionsTab() {
+  const [keyword, setKeyword] = useState("");
+  const [productId, setProductId] = useState<string | undefined>();
+  const [status, setStatus] = useState<string | undefined>();
+  const [createdFrom, setCreatedFrom] = useState("");
+  const [createdTo, setCreatedTo] = useState("");
+  const [filters, setFilters] = useState<PointsRedemptionQuery>({});
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const [exporting, setExporting] = useState(false);
+
+  const productsQuery = useQuery({
+    queryKey: ["admin", "points", "products"],
+    queryFn: listPointsProducts,
+  });
   const redemptionsQuery = useQuery({
-    queryKey: ["admin", "points", "redemptions"],
-    queryFn: () => listPointsRedemptions(),
+    queryKey: ["admin", "points", "redemptions", filters, page, size],
+    queryFn: () => listPointsRedemptions({ ...filters, page, size }),
   });
 
-  const columns: ColumnsType<PointsRedemptionView> = [
+  function toIso(value: string): string | undefined {
+    if (!value) return undefined;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  }
+
+  function search() {
+    setPage(1);
+    setFilters({
+      keyword: keyword.trim() || undefined,
+      productId,
+      status,
+      createdFrom: toIso(createdFrom),
+      createdTo: toIso(createdTo),
+    });
+  }
+
+  function reset() {
+    setKeyword("");
+    setProductId(undefined);
+    setStatus(undefined);
+    setCreatedFrom("");
+    setCreatedTo("");
+    setPage(1);
+    setFilters({});
+  }
+
+  async function exportCsv() {
+    setExporting(true);
+    try {
+      await exportPointsRedemptions(filters);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "导出失败");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const columns: ColumnsType<PointsRedemptionAdminView> = [
+    {
+      title: "兑换单号",
+      dataIndex: "id",
+      width: 140,
+      render: (value: string) => (
+        <Typography.Text code title={value} style={{ fontSize: 12 }}>
+          {value.slice(0, 8)}…
+        </Typography.Text>
+      ),
+    },
+    {
+      title: "用户",
+      width: 260,
+      render: (_, row) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text>{row.nickname ?? "-"}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {row.wallet ?? (row.loginName ? `账号 ${row.loginName}` : `用户 ${row.userId.slice(0, 8)}`)}
+          </Typography.Text>
+        </Space>
+      ),
+    },
     { title: "商品", dataIndex: "productTitle" },
-    { title: "消耗积分", dataIndex: "pointsCost", width: 120, render: formatPoints },
+    { title: "消耗积分", dataIndex: "pointsCost", width: 110, render: formatPoints },
     { title: "数量", dataIndex: "quantity", width: 80 },
-    { title: "状态", dataIndex: "status", width: 110 },
+    {
+      title: "状态",
+      dataIndex: "status",
+      width: 100,
+      render: (value: string) =>
+        value === "COMPLETED" ? <Tag color="green">兑换成功</Tag> : <Tag>{value}</Tag>,
+    },
     {
       title: "兑换时间",
       dataIndex: "createdAt",
-      width: 200,
-      render: (value: string) => new Date(value).toLocaleString("zh-CN"),
+      width: 180,
+      render: (value: string) => (value ? new Date(value).toLocaleString("zh-CN") : "-"),
     },
   ];
 
   return (
-    <Card title="兑换记录">
+    <Card
+      title="兑换记录"
+      extra={
+        <Button loading={exporting} onClick={() => void exportCsv()}>
+          导出 CSV
+        </Button>
+      }
+    >
+      <Space wrap size={8} style={{ marginBottom: 16 }}>
+        <Input
+          value={keyword}
+          allowClear
+          placeholder="钱包地址 / 账号 / 昵称"
+          style={{ width: 220 }}
+          onChange={(event) => setKeyword(event.target.value)}
+          onPressEnter={search}
+        />
+        <Select
+          allowClear
+          value={productId}
+          placeholder="全部商品"
+          style={{ width: 180 }}
+          options={(productsQuery.data ?? []).map((product) => ({
+            label: product.title,
+            value: product.id,
+          }))}
+          onChange={(value: string | undefined) => setProductId(value)}
+        />
+        <Select
+          allowClear
+          value={status}
+          placeholder="全部状态"
+          style={{ width: 140 }}
+          options={[
+            { label: "兑换成功", value: "COMPLETED" },
+            { label: "已取消", value: "CANCELLED" },
+          ]}
+          onChange={(value: string | undefined) => setStatus(value)}
+        />
+        <Input
+          type="datetime-local"
+          value={createdFrom}
+          style={{ width: 200 }}
+          onChange={(event) => setCreatedFrom(event.target.value)}
+        />
+        <span style={{ color: "#8a8a96" }}>至</span>
+        <Input
+          type="datetime-local"
+          value={createdTo}
+          style={{ width: 200 }}
+          onChange={(event) => setCreatedTo(event.target.value)}
+        />
+        <Button type="primary" onClick={search}>
+          查询
+        </Button>
+        <Button onClick={reset}>重置</Button>
+      </Space>
       <Table
         rowKey="id"
         size="middle"
         loading={redemptionsQuery.isLoading}
-        dataSource={redemptionsQuery.data ?? []}
+        dataSource={redemptionsQuery.data?.items ?? []}
         columns={columns}
-        pagination={{ pageSize: 10, hideOnSinglePage: true }}
+        pagination={{
+          current: page,
+          pageSize: size,
+          total: redemptionsQuery.data?.total ?? 0,
+          showSizeChanger: true,
+          pageSizeOptions: [10, 20, 50, 100],
+          onChange: (nextPage, nextSize) => {
+            setPage(nextPage);
+            setSize(nextSize);
+          },
+          showTotal: (totalCount) => `共 ${totalCount} 条`,
+        }}
       />
     </Card>
   );
