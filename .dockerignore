@@ -1,0 +1,18 @@
+# 构建上下文裁剪：只保留源码与配置，避免把依赖/产物打进镜像
+.git
+.github
+**/node_modules
+**/target
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+.run
+backups
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
+infra/.env
+infra/.deploy-tag
+*.log
+.DS_Store
