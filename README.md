@@ -39,17 +39,19 @@ open-mall/
 
 ## 快速开始
 
-### Docker 一键部署
+### Docker 部署
 
 ```bash
-cp infra/.env.example infra/.env
-sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" infra/.env   # Linux 用 sed -i
-./scripts/deploy.sh check
-./scripts/deploy.sh up       # 构建镜像 + 启动 Compose + 等待健康检查
-./scripts/deploy.sh health   # 查看入口状态
+cd infra
+cp .env.example .env
+sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux 用 sed -i
+docker compose build
+docker compose up -d
+docker compose ps
+curl -fsS http://localhost/api/app/v1/home >/dev/null && echo OK
 ```
 
-生产资源限制用 `PROD=true ./scripts/deploy.sh up`；备份/回滚/日志见脚本头部注释与 [运维手册](./docs/09-runbook.md)。
+镜像由 `infra/docker/api.Dockerfile`、`chain-indexer.Dockerfile`、`web.Dockerfile` 构建；Nginx 默认监听 80，按 Host 分流移动端 / 平台后台 / 商户后台。回滚与备份命令见 [运维手册](./docs/09-runbook.md)。
 
 ### 本地开发（不用 Docker）
 

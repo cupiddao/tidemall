@@ -2,31 +2,32 @@
 
 ## 1. Docker 部署与健康检查
 
-提供一键部署脚本 [`scripts/deploy.sh`](../scripts/deploy.sh)，封装 Dockerfile 构建、Compose 启停、健康检查、备份与回滚。
+部署只依赖 Dockerfile 与 `infra/docker-compose.yml`，直接使用 docker compose 命令。
 
 ```bash
 # 1) 准备环境变量（首次）
-cp infra/.env.example infra/.env
-sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" infra/.env   # Linux 用 sed -i
+cd infra
+cp .env.example .env
+sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux 用 sed -i
 # 按需填写 DB_PASSWORD / BSC_RPC_URL / VITE_* 等
 
-# 2) 校验 + 构建 + 启动 + 健康检查
-./scripts/deploy.sh check
-./scripts/deploy.sh up            # = build + start（自动生成 TAG 并写入 infra/.deploy-tag）
+# 2) 构建 + 启动 + 健康检查
+docker compose build
+docker compose up -d
+docker compose ps
+curl -fsS http://localhost/api/app/v1/home >/dev/null && echo healthy
 
 # 3) 日常运维
-./scripts/deploy.sh ps
-./scripts/deploy.sh health        # 移动端/后台/商户后台与 API 入口状态
-./scripts/deploy.sh logs api-mobile
-./scripts/deploy.sh restart api-admin
-./scripts/deploy.sh backup        # pg_dump 到 backups/，保留最近 7 份
-./scripts/deploy.sh down          # 保留数据卷；加 --volumes 才会删数据
+docker compose ps
+docker compose logs -f --tail=200 api-mobile
+docker compose restart api-admin
+docker compose exec -T postgres pg_dump -U tidemall tidemall | gzip > ../backups/tidemall-$(date +%F).sql.gz
+docker compose down          # 保留数据卷；docker compose down -v 才会删数据
 
-# 4) 生产资源限制（叠加 docker-compose.prod.yml）
-PROD=true ./scripts/deploy.sh up
-
-# 5) 回滚应用镜像（Flyway 只前进，数据库不回滚）
-PREVIOUS_TAG=2026-12-03-1 ./scripts/deploy.sh rollback
+# 4) 回滚应用镜像（Flyway 只前进，数据库不回滚）
+PREVIOUS_TAG=2026-12-03-1 ../scripts/rollback.sh
+# 或手动：TAG=2026-12-03-1 docker compose stop api-mobile api-admin api-merchant chain-indexer worker
+#         TAG=2026-12-03-1 docker compose up -d api-mobile api-admin api-merchant chain-indexer worker
 ```
 
 - 镜像：后端 `infra/docker/api.Dockerfile`（按 `APP` 构建，Maven 缓存挂载）、`chain-indexer.Dockerfile`、前端 `web.Dockerfile`（pnpm 缓存 + 构建期 `VITE_*`）。
