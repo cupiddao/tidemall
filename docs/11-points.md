@@ -32,15 +32,16 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/products` | 全部积分商品（含已下架） |
-| POST | `/products` | 发布积分商品（默认上架）；可传 `coverImage`（data URL，≤200KB）上传封面 |
+| POST | `/products` | 发布积分商品（默认上架）；封面先调 `/media` 上传拿 URL，再写入 `coverUrl` |
 | POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
-| PUT | `/products/{id}` | 编辑商品（名称/副标题/封面/所需积分/库存/每人限兑/排序）；库存不得低于已兑换份数；可传新 `coverImage` 替换封面 |
+| PUT | `/products/{id}` | 编辑商品（名称/副标题/封面/所需积分/库存/每人限兑/排序）；库存不得低于已兑换份数；封面传新的 `coverUrl` 即可替换 |
 | DELETE | `/products/{id}` | **逻辑删除**：只写 `deleted_at` 并置为下架，数据库不做物理删除；删除后前台不展示、不可兑换 |
 | GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
 | POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
 | GET | `/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 匹配钱包/账号/昵称，`teamOf` 按团队（该用户全部多级下级）过滤，`size` ≤ 100 |
 | GET | `/team-summary?identifier=` | 团队概要：上级昵称/钱包/账号与团队人数 |
+| POST | `/media` | 上传积分商品封面（multipart `file`，≤2MB），复用 MinIO，返回 `{key,url}` |
 | GET | `/redemptions/export?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=` | 按相同条件（含团队）导出 CSV：中文表头、UTF-8 BOM + CRLF，状态与时间已本地化 |
 
 错误码：`POINTS_PRODUCT_NOT_FOUND`、`POINTS_PRODUCT_INACTIVE`、`POINTS_PRODUCT_SOLD_OUT`、
@@ -55,7 +56,7 @@
 4. 发放与兑换都会写入流水，后台可按用户追溯 `balance_after` 链路。
 5. 积分不支持透支；余额不足直接拒绝，不会产生负数账户。
 6. 后台可编辑在售商品；库存只能调高或调低到不低于已兑换份数，价格调整只影响之后的兑换。
-6.1 封面上传：前端把本地图片读成 `data:image/png;base64,...` 提交，后端校验类型（PNG/JPEG/WebP/GIF）与大小（≤200KB）后**原样存入 `points.product.cover_url`（TEXT）**，不再依赖对象存储；移动端直接用 `<img src="data:...">` 渲染。
+6.1 封面上传：后台 `POST /api/admin/v1/points/media`（multipart）复用 catalog 的 MinIO 存储，按 `points/` 目录归档，返回 `{key,url}`；商品只保存 URL 到 `cover_url`。限制：图片类型 PNG/JPEG/WebP/GIF、≤2MB；MinIO 关闭时返回「object storage is not configured」。历史 base64 data URL 仍兼容（≤200KB），编辑时保留，可在后台重新上传替换。
 7. 删除为**逻辑删除**：`points.product.deleted_at` 置位、状态置为 `INACTIVE`，行数据保留；后台列表、移动端列表与兑换接口都会过滤已删除商品。
 8. 团队明细按邀请关系递归统计**所有层级下级**（不含自己），移动端「积分兑换 → 团队明细」可查看下级成员的兑换记录与团队人数。
 9. 后台兑换记录支持按团队查询：填写上级钱包/账号，即可筛选该团队全部多级下级的兑换记录，并同样支持导出。
