@@ -1,16 +1,37 @@
 # 09 · 运维手册（Runbook）
 
-## 1. 部署与健康检查
+## 1. Docker 部署与健康检查
+
+提供一键部署脚本 [`scripts/deploy.sh`](../scripts/deploy.sh)，封装 Dockerfile 构建、Compose 启停、健康检查、备份与回滚。
 
 ```bash
-cd infra && cp .env.example .env
-docker compose up -d --build
-docker compose ps
-curl -fsS http://localhost:8081/actuator/health
-curl -fsS http://localhost:8082/actuator/health
-curl -fsS http://localhost:8083/actuator/health
+# 1) 准备环境变量（首次）
+cp infra/.env.example infra/.env
+sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" infra/.env   # Linux 用 sed -i
+# 按需填写 DB_PASSWORD / BSC_RPC_URL / VITE_* 等
+
+# 2) 校验 + 构建 + 启动 + 健康检查
+./scripts/deploy.sh check
+./scripts/deploy.sh up            # = build + start（自动生成 TAG 并写入 infra/.deploy-tag）
+
+# 3) 日常运维
+./scripts/deploy.sh ps
+./scripts/deploy.sh health        # 移动端/后台/商户后台与 API 入口状态
+./scripts/deploy.sh logs api-mobile
+./scripts/deploy.sh restart api-admin
+./scripts/deploy.sh backup        # pg_dump 到 backups/，保留最近 7 份
+./scripts/deploy.sh down          # 保留数据卷；加 --volumes 才会删数据
+
+# 4) 生产资源限制（叠加 docker-compose.prod.yml）
+PROD=true ./scripts/deploy.sh up
+
+# 5) 回滚应用镜像（Flyway 只前进，数据库不回滚）
+PREVIOUS_TAG=2026-12-03-1 ./scripts/deploy.sh rollback
 ```
 
+- 镜像：后端 `infra/docker/api.Dockerfile`（按 `APP` 构建，Maven 缓存挂载）、`chain-indexer.Dockerfile`、前端 `web.Dockerfile`（pnpm 缓存 + 构建期 `VITE_*`）。
+- 端口：仅 Nginx 对外（`HTTP_PORT`，默认 80）；Postgres/Redis/MinIO 绑定 `127.0.0.1`，生产用防火墙或改为不发布端口。
+- 域名：Nginx 按 Host 分流 `m.localhost`（移动端）/ `admin.localhost`（平台后台）/ `merchant.localhost`（商户后台），生产替换 `infra/nginx/default.conf` 的 server_name 并配置 TLS。
 - 所有进程共享 `mall-migrations` 的 Flyway 历史；启动顺序由 compose healthcheck 保证。
 - 日志带 `traceId`（`TraceIdFilter`），响应体统一 `{code,message,data,traceId}`。
 - 告警关注：`/actuator/health` DOWN、支付意图 `TX_SEEN/CONFIRMING` 长时间不前进、indexer cursor 停滞、对账差异 > 0。

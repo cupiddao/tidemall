@@ -14,6 +14,7 @@
 | 对账差异 | `POST /api/admin/v1/recon:run` | ✅ 本地 0 差异 |
 | 安全审计 | Security Auditor | ✅ 6 项发现已全部修复（0 CRITICAL / 0 HIGH） |
 | 回滚演练 | `scripts/rollback.sh` + runbook | ✅ 流程与开关已就绪（需预发实测计时） |
+| Docker 部署 | `./scripts/deploy.sh check && up` | ⏳ 脚本/镜像定义就绪，本机无 Docker 未实机验证 |
 | 查询压测 | `k6 run scripts/load/k6-smoke.js` | ✅ 987 req/s、p95 1.59ms、失败 0（本地） |
 | 下单压测 / 灰度 | 预发 300 TPS + 5%→50%→100% | ⏳ 需预发环境与流量入口 |
 | Lighthouse | 移动端构建产物 + 4G 模拟 | ✅ Perf 98 / LCP 2.3s / CLS 0（本地 preview） |

@@ -39,6 +39,20 @@ open-mall/
 
 ## 快速开始
 
+### Docker 一键部署
+
+```bash
+cp infra/.env.example infra/.env
+sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" infra/.env   # Linux 用 sed -i
+./scripts/deploy.sh check
+./scripts/deploy.sh up       # 构建镜像 + 启动 Compose + 等待健康检查
+./scripts/deploy.sh health   # 查看入口状态
+```
+
+生产资源限制用 `PROD=true ./scripts/deploy.sh up`；备份/回滚/日志见脚本头部注释与 [运维手册](./docs/09-runbook.md)。
+
+### 本地开发（不用 Docker）
+
 ```bash
 # 1) 基础设施（Postgres / Redis / MinIO / 链索引器依赖）
 cd infra && cp .env.example .env
