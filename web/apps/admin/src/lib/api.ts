@@ -948,3 +948,21 @@ export function resetFrontUserPassword(userId: string, password: string): Promis
 export function forceFrontUserPasswordChange(userId: string): Promise<void> {
   return request<void>(`/system/users/${userId}:force-password-change`, { method: "POST" });
 }
+
+// ---- 图片上传（复用 MinIO / S3）----
+
+export interface StoredMediaFile {
+  key: string;
+  url: string;
+}
+
+export async function uploadPointsCover(file: File): Promise<StoredMediaFile> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetchWithAuth("/points/media", { method: "POST", body: formData });
+  const body = (await response.json()) as ApiEnvelope<StoredMediaFile>;
+  if (!response.ok || body.code !== "OK" || !body.data) {
+    throw new AdminApiError(body.code, body.message ?? "上传失败", response.status);
+  }
+  return body.data;
+}

@@ -31,6 +31,7 @@ import {
   grantPoints,
   listPointsLedger,
   listPointsProducts,
+  uploadPointsCover,
   listPointsRedemptions,
   exportPointsRedemptions,
   getPointsTeamSummary,
@@ -51,7 +52,7 @@ function statusTag(status: string) {
   return status === "ACTIVE" ? <Tag color="green">上架中</Tag> : <Tag>已下架</Tag>;
 }
 
-const COVER_MAX_BYTES = 200 * 1024;
+const COVER_MAX_BYTES = 2 * 1024 * 1024;
 const COVER_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 function ProductFormModal({
@@ -66,39 +67,41 @@ function ProductFormModal({
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const editing = Boolean(product);
+  // 历史数据可能仍是 base64 data URL（早期方案），编辑时保留原值但不再显示在输入框里。
+  const legacyCover = product?.coverUrl?.startsWith("data:") ? product.coverUrl : null;
   const initialCover = product?.coverUrl ?? "/icons/icon.svg";
-  const [uploadedCover, setUploadedCover] = useState<string | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadedCoverUrl, setUploadedCoverUrl] = useState<string | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(initialCover);
 
-  function handleCover(file: File): boolean {
+  async function handleCover(file: File): Promise<boolean> {
     if (!COVER_TYPES.includes(file.type)) {
       message.error("仅支持 PNG / JPEG / WebP / GIF 图片");
       return false;
     }
     if (file.size > COVER_MAX_BYTES) {
-      message.error("图片不能超过 200KB");
+      message.error("图片不能超过 2MB");
       return false;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result ?? "");
-      if (!dataUrl.startsWith("data:image/")) {
-        message.error("图片读取失败，请重试");
-        return;
-      }
-      setUploadedCover(dataUrl);
-      setCoverPreview(dataUrl);
-      form.setFieldsValue({ coverImage: dataUrl, coverUrl: undefined });
-    };
-    reader.onerror = () => message.error("图片读取失败，请重试");
-    reader.readAsDataURL(file);
+    setUploadingCover(true);
+    try {
+      const stored = await uploadPointsCover(file);
+      setUploadedCoverUrl(stored.url);
+      setCoverPreview(stored.url);
+      form.setFieldsValue({ coverUrl: stored.url });
+      message.success("图片已上传到对象存储");
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "图片上传失败");
+    } finally {
+      setUploadingCover(false);
+    }
     return false;
   }
 
   function resetCover() {
-    setUploadedCover(null);
-    setCoverPreview("/icons/icon.svg");
-    form.setFieldsValue({ coverImage: undefined, coverUrl: "/icons/icon.svg" });
+    setUploadedCoverUrl(null);
+    setCoverPreview(initialCover);
+    form.setFieldsValue({ coverUrl: legacyCover ? undefined : initialCover });
   }
   const mutation = useMutation({
     mutationFn: (values: Record<string, unknown>) =>
@@ -140,7 +143,14 @@ function ProductFormModal({
               }
             : { coverUrl: "/icons/icon.svg", perUserLimit: 1, sort: 0, stock: 100 }
         }
-        onFinish={(values) => mutation.mutate(values)}
+        onFinish={(values) => {
+          const coverUrl = String(values.coverUrl ?? legacyCover ?? "").trim();
+          if (!coverUrl) {
+            message.error("请上传封面图片或填写图片地址");
+            return;
+          }
+          mutation.mutate({ ...values, coverUrl });
+        }}
       >
         <Form.Item name="title" label="商品名称" rules={[{ required: true, max: 120 }]}>
           <Input placeholder="例如：Sonic 降噪耳机 兑换券" />
@@ -161,29 +171,31 @@ function ProductFormModal({
               <Upload
                 accept={COVER_TYPES.join(",")}
                 showUploadList={false}
-                beforeUpload={(file) => handleCover(file)}
+                beforeUpload={(file) => void handleCover(file)}
               >
-                <Button>{uploadedCover ? "重新上传图片" : "上传图片（≤200KB）"}</Button>
+                <Button loading={uploadingCover}>{uploadedCoverUrl ? "重新上传图片" : "上传图片（≤2MB）"}</Button>
               </Upload>
-              {uploadedCover ? (
+              {uploadedCoverUrl ? (
                 <Button type="link" onClick={resetCover}>
                   取消上传
                 </Button>
               ) : null}
             </Space>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              上传的图片会以 base64 直接存入数据库；也可以填写下方图片地址。
+              图片上传到 MinIO 对象存储，商品只保存返回的 URL（旧的 base64 封面会保留兼容）。
             </Typography.Text>
+            {legacyCover && !uploadedCoverUrl ? (
+              <Typography.Text type="warning" style={{ fontSize: 12 }}>
+                当前为历史 base64 封面，建议重新上传到对象存储。
+              </Typography.Text>
+            ) : null}
           </Space>
-        </Form.Item>
-        <Form.Item name="coverImage" hidden>
-          <Input />
         </Form.Item>
         <Form.Item
           name="coverUrl"
           label="图片地址"
           rules={[{ max: 400_000 }]}
-          extra="使用上传图片时可留空；默认 /icons/icon.svg"
+          extra="上传成功后自动填入；也可手动填写外链或 /icons/icon.svg"
         >
           <Input placeholder="/icons/icon.svg 或 https://..." />
         </Form.Item>
