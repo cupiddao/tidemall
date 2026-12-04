@@ -51,8 +51,6 @@ public interface PointsAdminApi {
     record CreateProductCommand(@NotBlank @Size(max = 120) String title,
                                 @Size(max = 200) String subtitle,
                                 @Size(max = 400_000) String coverUrl,
-                                /** 可选：data:image/...;base64,... 上传图片，优先级高于 coverUrl。 */
-                                @Size(max = 400_000) String coverImage,
                                 @Min(1) long pointsPrice,
                                 @NotNull @Min(1) Integer stock,
                                 @Min(1) Integer perUserLimit,
@@ -65,8 +63,6 @@ public interface PointsAdminApi {
     record UpdateProductCommand(@NotBlank @Size(max = 120) String title,
                                 @Size(max = 200) String subtitle,
                                 @Size(max = 400_000) String coverUrl,
-                                /** 可选：data:image/...;base64,... 上传图片，优先级高于 coverUrl。 */
-                                @Size(max = 400_000) String coverImage,
                                 @Min(1) long pointsPrice,
                                 @NotNull @Min(0) Integer stock,
                                 @Min(1) Integer perUserLimit,

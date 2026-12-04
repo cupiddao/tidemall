@@ -45,17 +45,28 @@ public class StorageService implements StorageApi {
 
     @Override
     public StoredFile upload(UUID merchantId, String filename, String contentType, byte[] data) {
+        if (merchantId == null) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "merchantId is required");
+        }
+        return upload("products/" + merchantId, filename, contentType, data);
+    }
+
+    @Override
+    public StoredFile upload(String folder, String filename, String contentType, byte[] data) {
         if (client == null) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED,
                     "object storage is not configured (tidemall.storage.enabled=false)");
         }
-        if (merchantId == null || data == null || data.length == 0) {
+        if (folder == null || !folder.matches("[a-z0-9/_-]+")) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "invalid upload folder");
+        }
+        if (data == null || data.length == 0) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED, "file is required");
         }
         if (data.length > 5 * 1024 * 1024) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED, "file must not exceed 5MB");
         }
-        String key = "products/" + merchantId + "/" + UUID.randomUUID() + "-" + safeName(filename);
+        String key = folder + "/" + UUID.randomUUID() + "-" + safeName(filename);
         ensureBucket();
         client.putObject(PutObjectRequest.builder()
                         .bucket(properties.getBucket())

@@ -252,42 +252,52 @@ class PointsServiceTest {
     private static final String COVER_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
     @Test
-    void createProductStoresUploadedCoverAsDataUrlInDatabase() {
+    void createProductStoresCoverUrlFromObjectStorage() {
         when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
 
         PointsApi.ProductView view = service.createProduct(new PointsAdminApi.CreateProductCommand(
-                "上传封面", "副标题", null, COVER_DATA_URL, 100, 10, 1, 0));
+                "上传封面", "副标题", "http://localhost:9000/tidemall/points/a.png", 100, 10, 1, 0));
 
-        assertThat(view.coverUrl()).isEqualTo(COVER_DATA_URL);
+        assertThat(view.coverUrl()).isEqualTo("http://localhost:9000/tidemall/points/a.png");
         ArgumentCaptor<PointsProduct> captor = ArgumentCaptor.forClass(PointsProduct.class);
         verify(products).save(captor.capture());
-        assertThat(captor.getValue().getCoverUrl()).startsWith("data:image/png;base64,");
+        assertThat(captor.getValue().getCoverUrl()).startsWith("http://localhost:9000/");
     }
 
     @Test
-    void createProductRejectsNonImageCover() {
+    void createProductStillAcceptsLegacyBase64Cover() {
+        when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PointsApi.ProductView view = service.createProduct(new PointsAdminApi.CreateProductCommand(
+                "历史封面", null, COVER_DATA_URL, 100, 10, 1, 0));
+
+        assertThat(view.coverUrl()).isEqualTo(COVER_DATA_URL);
+    }
+
+    @Test
+    void createProductRejectsNonImageLegacyCover() {
         assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
-                "封面", null, null, "data:text/plain;base64,AAAA", 100, 10, 1, 0)))
+                "封面", null, "data:text/plain;base64,AAAA", 100, 10, 1, 0)))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
         verify(products, never()).save(any());
     }
 
     @Test
-    void createProductRejectsOversizeCover() {
+    void createProductRejectsOversizeLegacyCover() {
         String bigBase64 = java.util.Base64.getEncoder().encodeToString(new byte[201 * 1024]);
         String dataUrl = "data:image/png;base64," + bigBase64;
 
         assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
-                "封面", null, null, dataUrl, 100, 10, 1, 0)))
+                "封面", null, dataUrl, 100, 10, 1, 0)))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
     }
 
     @Test
-    void createProductRequiresCoverWhenNeitherUploadNorUrlProvided() {
+    void createProductRequiresCoverUrl() {
         assertThatThrownBy(() -> service.createProduct(new PointsAdminApi.CreateProductCommand(
-                "封面", null, null, null, 100, 10, 1, 0)))
+                "封面", null, null, 100, 10, 1, 0)))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
     }
@@ -432,7 +442,7 @@ class PointsServiceTest {
         when(products.save(any(PointsProduct.class))).thenAnswer(inv -> inv.getArgument(0));
 
         PointsApi.ProductView view = service.updateProduct(product.getId(),
-                new PointsAdminApi.UpdateProductCommand("新名称", "新副标题", "/icons/icon.svg", null, 250, 8, 3, 5));
+                new PointsAdminApi.UpdateProductCommand("新名称", "新副标题", "/icons/icon.svg", 250, 8, 3, 5));
 
         assertThat(view.title()).isEqualTo("新名称");
         assertThat(view.pointsPrice()).isEqualTo(250);
@@ -448,7 +458,7 @@ class PointsServiceTest {
         when(products.findByIdForUpdate(product.getId())).thenReturn(Optional.of(product));
 
         assertThatThrownBy(() -> service.updateProduct(product.getId(),
-                new PointsAdminApi.UpdateProductCommand("咖啡券", null, "/icons/icon.svg", null, 120, 2, 2, 0)))
+                new PointsAdminApi.UpdateProductCommand("咖啡券", null, "/icons/icon.svg", 120, 2, 2, 0)))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
         verify(products, never()).save(any());

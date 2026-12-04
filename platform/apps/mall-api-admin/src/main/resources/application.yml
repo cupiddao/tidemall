@@ -76,3 +76,13 @@ tidemall:
     chain-id: ${CHAIN_ID:97}
     router-address: ${PAYMENT_ROUTER_ADDRESS:0x0000000000000000000000000000000000000000}
 
+  storage:
+    enabled: ${STORAGE_ENABLED:false}
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ROOT_USER:tidemall}
+    secret-key: ${MINIO_ROOT_PASSWORD:tidemall123}
+    bucket: ${MINIO_BUCKET:tidemall}
+    region: ${MINIO_REGION:us-east-1}
+    public-base-url: ${MINIO_PUBLIC_BASE_URL:}
+    public-read: ${MINIO_PUBLIC_READ:true}
+

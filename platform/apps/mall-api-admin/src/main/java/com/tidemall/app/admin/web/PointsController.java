@@ -1,5 +1,6 @@
 package com.tidemall.app.admin.web;
 
+import com.tidemall.catalog.api.StorageApi;
 import com.tidemall.common.core.BizException;
 import com.tidemall.common.core.PageResult;
 import com.tidemall.common.core.CommonErrorCode;
@@ -9,6 +10,7 @@ import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,8 +20,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -34,10 +39,28 @@ public class PointsController {
 
     private static final DateTimeFormatter EXPORT_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private final PointsAdminApi pointsAdminApi;
+    private static final long MAX_COVER_BYTES = 2 * 1024 * 1024;
 
-    public PointsController(PointsAdminApi pointsAdminApi) {
+    private final PointsAdminApi pointsAdminApi;
+    private final StorageApi storageApi;
+
+    public PointsController(PointsAdminApi pointsAdminApi, StorageApi storageApi) {
         this.pointsAdminApi = pointsAdminApi;
+        this.storageApi = storageApi;
+    }
+
+    /** 上传积分商品封面：复用 catalog 的 MinIO 存储，返回公网 URL 供 coverUrl 使用。 */
+    @PostMapping(value = "/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<StorageApi.StoredFile> uploadCover(@RequestPart("file") MultipartFile file)
+            throws IOException {
+        if (file.getContentType() == null || !file.getContentType().startsWith("image/")) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "仅支持图片上传");
+        }
+        if (file.getSize() > MAX_COVER_BYTES) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片不能超过 2MB");
+        }
+        return ApiResponse.ok(storageApi.upload("points", file.getOriginalFilename(),
+                file.getContentType(), file.getBytes()));
     }
 
     @GetMapping("/products")

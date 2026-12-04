@@ -181,7 +181,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     public ProductView createProduct(CreateProductCommand command) {
         PointsProduct product = PointsProduct.create(command.title().trim(),
                 command.subtitle() == null ? null : command.subtitle().trim(),
-                resolveCoverUrl(command.coverUrl(), command.coverImage(), null),
+                resolveCoverUrl(command.coverUrl(), null),
                 command.pointsPrice(),
                 command.stock(),
                 command.perUserLimit() == null ? 1 : command.perUserLimit(),
@@ -211,7 +211,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         try {
             product.update(command.title().trim(),
                     command.subtitle() == null ? null : command.subtitle().trim(),
-                    resolveCoverUrl(command.coverUrl(), command.coverImage(), product.getCoverUrl()),
+                    resolveCoverUrl(command.coverUrl(), product.getCoverUrl()),
                     command.pointsPrice(),
                     command.stock(),
                     command.perUserLimit() == null ? product.getPerUserLimit() : command.perUserLimit(),
@@ -383,32 +383,26 @@ public class PointsService implements PointsApi, PointsAdminApi {
     }
 
     /**
-     * 封面上传：前端把本地图片读成 data URL 提交，这里校验类型与大小后原样存库（cover_url TEXT）。
-     * 未上传时沿用 coverUrl；编辑时两者都为空则保留原封面。
+     * 封面地址：新上传的图片先经后台 media 接口存入 MinIO，这里只保存返回的 URL。
+     * 兼容历史数据：早期 base64 data URL 仍接受（≤200KB），编辑时原样保留。
      */
-    private static String resolveCoverUrl(String coverUrl, String coverImage, String fallback) {
-        String upload = coverImage == null ? null : coverImage.trim();
-        if (upload != null && !upload.isEmpty()) {
-            java.util.regex.Matcher matcher = COVER_DATA_URL.matcher(upload);
-            if (!matcher.matches()) {
-                throw new BizException(CommonErrorCode.VALIDATION_FAILED,
-                        "封面图片格式不支持，请上传 PNG/JPEG/WebP/GIF");
-            }
-            try {
-                byte[] bytes = java.util.Base64.getDecoder().decode(matcher.group(2));
-                if (bytes.length > MAX_COVER_BYTES) {
-                    throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片不能超过 200KB");
-                }
-            } catch (IllegalArgumentException ex) {
-                throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片数据无效");
-            }
-            return upload;
-        }
+    private static String resolveCoverUrl(String coverUrl, String fallback) {
         String url = coverUrl == null ? null : coverUrl.trim();
         if (url != null && !url.isEmpty()) {
             if (url.startsWith("data:")) {
-                // 编辑回填时前端会把已存的数据 URL 原样带回，同样做一次校验
-                return resolveCoverUrl(null, url, null);
+                java.util.regex.Matcher matcher = COVER_DATA_URL.matcher(url);
+                if (!matcher.matches()) {
+                    throw new BizException(CommonErrorCode.VALIDATION_FAILED,
+                            "封面图片格式不支持，请上传 PNG/JPEG/WebP/GIF");
+                }
+                try {
+                    byte[] bytes = java.util.Base64.getDecoder().decode(matcher.group(2));
+                    if (bytes.length > MAX_COVER_BYTES) {
+                        throw new BizException(CommonErrorCode.VALIDATION_FAILED, "历史 base64 封面不能超过 200KB");
+                    }
+                } catch (IllegalArgumentException ex) {
+                    throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片数据无效");
+                }
             }
             return url;
         }
