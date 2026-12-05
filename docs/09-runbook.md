@@ -193,6 +193,27 @@ docker compose run --rm --entrypoint sh api-mobile -c 'nc -zv "$DB_HOST" 5432; n
 
 若 PG/Redis 在另一台机器或另一个容器网络：`DB_HOST`/`REDIS_HOST` 填那台机器的可达 IP，并确保防火墙、`pg_hba.conf`、Redis bind 都放行。
 
+#### 方案 B：host 网络覆盖（仅 Linux，不想改 PG/Redis 监听）
+
+仓库提供 `infra/docker-compose.hostnet.yml`：后端容器直接使用宿主机网络，连接 `127.0.0.1` 的 PG/Redis/MinIO，因此宿主机服务保持默认监听即可。
+
+```bash
+# 先确保宿主机 8081-8084 端口空闲（停掉直接运行的 Java 服务）
+cd infra
+docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
+
+# 如 PG/Redis 不在默认端口/地址，可覆盖：
+# HOSTNET_DB_HOST=127.0.0.1 HOSTNET_REDIS_HOST=127.0.0.1 \
+# HOSTNET_MINIO_ENDPOINT=http://127.0.0.1:9000 \
+#   docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
+```
+
+注意：
+
+- host 网络下 Docker 会忽略 compose 的 `ports`（提示 `Published ports are discarded`），API 直接监听宿主机 8081/8082/8083，独立 Nginx 的 upstream 保持不变（`127.0.0.1:8081` 等）。
+- MinIO 仍以容器运行并发布到 `127.0.0.1:9000`；host 网络的后端通过 `127.0.0.1:9000` 访问它（如改了 `MINIO_PORT`，同步设置 `HOSTNET_MINIO_ENDPOINT`）。
+- 仅 Linux 支持；Docker Desktop（macOS/Windows）没有 host 网络。
+
 ### 3.1 链上确认延迟 / indexer 停滞
 1. 查看 `chain-indexer` 日志与 `payment.indexer_cursor`。
 2. 核对 `BSC_RPC_URL`、`CHAIN_CONFIRMATIONS`、合约地址。
