@@ -45,23 +45,24 @@ open-mall/
 cd infra
 cp .env.example .env
 sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux 用 sed -i
+# 生产已有 PostgreSQL / Redis：填写 DB_HOST / REDIS_HOST（默认 host.docker.internal）
 docker compose build
 docker compose up -d
 docker compose ps
-curl -fsS http://localhost/api/app/v1/home >/dev/null && echo OK
 ```
 
-镜像由 `infra/docker/api.Dockerfile`、`chain-indexer.Dockerfile`、`web.Dockerfile` 构建；Nginx 默认监听 80，按 Host 分流移动端 / 平台后台 / 商户后台。回滚与备份命令见 [运维手册](./docs/09-runbook.md)。
+compose 只启动应用、前端和 MinIO，数据库/缓存使用已有的 PostgreSQL / Redis；`api-mobile` 先执行 Flyway，其它服务等它 healthy 后再启动（外部库未就绪时容器自动重启重试）。Nginx 不再包含在 compose 中，用宿主机已有 Nginx 反代或自行映射端口；备份/回滚见 [运维手册](./docs/09-runbook.md)。
 
 ### 本地开发（不用 Docker）
 
 ```bash
-# 1) 基础设施（Postgres / Redis / MinIO / 链索引器依赖）
+# 1) 基础设施：MinIO 由 compose 启动；PostgreSQL / Redis 使用本机已有实例
 cd infra && cp .env.example .env
 # 必须设置强随机 JWT_SECRET（至少 32 字节），示例文件不再提供默认值
 sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
 # Linux 用: sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
-docker compose up -d postgres redis minio
+docker compose up -d minio
+# 本机没有 PG/Redis 时，先自行启动（brew services start postgresql@17 / redis 等）
 
 # 2) 后端（首次会自动执行 Flyway 迁移）
 mvn -f platform/pom.xml -pl apps/mall-api-mobile -am spring-boot:run
