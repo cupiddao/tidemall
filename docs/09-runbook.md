@@ -98,6 +98,32 @@ PAYMENT_ENABLED=false docker compose up -d api-mobile api-admin api-merchant wor
 
 ## 3. 故障处理
 
+### 3.0 compose 启动失败：端口被占用
+
+报错特征：
+
+```
+failed to set up container networking: driver failed programming external
+connectivity on endpoint tidemall-minio-1 ... bind: address already in use
+```
+
+说明宿主机端口冲突（compose 默认发布 `9000/9001`（对象存储）和 `8081/8082/8083`（API））。
+
+```bash
+# 1) 找到占用进程
+sudo ss -ltnp | grep -E ':(9000|9001|8081|8082|8083)\b'
+# 2) 清理上一次的容器
+cd infra && docker compose down
+# 3) 改端口后重启（.env）
+#    MINIO_PORT=9100
+#    MINIO_CONSOLE_PORT=9101
+#    API_MOBILE_PORT=9081 / API_ADMIN_PORT=9082 / API_MERCHANT_PORT=9083
+#    同步改 MINIO_PUBLIC_BASE_URL 和独立 Nginx api.conf 的 upstream
+docker compose up -d
+```
+
+如果 9000 上本来就是已有对象存储，可直接复用：设置 `MINIO_INTERNAL_ENDPOINT`、`MINIO_PUBLIC_BASE_URL`、`MINIO_ROOT_USER/PASSWORD`、`MINIO_BUCKET`，并移出/忽略 compose 的 `minio` 服务。
+
 ### 3.1 链上确认延迟 / indexer 停滞
 1. 查看 `chain-indexer` 日志与 `payment.indexer_cursor`。
 2. 核对 `BSC_RPC_URL`、`CHAIN_CONFIRMATIONS`、合约地址。
