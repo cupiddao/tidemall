@@ -124,6 +124,42 @@ docker compose up -d
 
 如果 9000 上本来就是已有对象存储，可直接复用：设置 `MINIO_INTERNAL_ENDPOINT`、`MINIO_PUBLIC_BASE_URL`、`MINIO_ROOT_USER/PASSWORD`、`MINIO_BUCKET`，并移出/忽略 compose 的 `minio` 服务。
 
+### 3.0.1 api-mobile 不健康，依赖服务不启动
+
+报错特征：
+
+```
+Container tidemall-api-admin-1  not started: condition "service_healthy" of service "api-mobile" not met
+```
+
+说明 `api-mobile` 没有变成 healthy（通常是容器退出或健康检查一直失败），其余服务按依赖顺序被跳过。
+
+```bash
+cd infra
+docker compose ps -a
+docker compose logs --tail=200 api-mobile
+docker inspect tidemall-api-mobile-1 --format '{{json .State.Health}}'
+```
+
+按日志中的关键字处理：
+
+| 日志关键字 | 原因 | 处理 |
+| --- | --- | --- |
+| `Connection refused` / `ConnectException`（5432） | 容器访问不到宿主机 PostgreSQL | PG 监听 `0.0.0.0` 或 `172.17.0.1`，`pg_hba.conf` 允许 Docker 网段；`DB_HOST` 用宿主机 IP/docker0 网关（`ip -4 addr show docker0`） |
+| `Connection refused`（6379） | Redis 只绑定了 127.0.0.1 | Redis `bind 0.0.0.0`（配防火墙），`REDIS_HOST` 用宿主机 IP |
+| `password authentication failed` | DB 用户/密码不对 | 核对 `.env` 的 `DB_USER/DB_PASSWORD`，用 `psql` 验证 |
+| `FlywayException` / `permission denied for schema` | DB 账号无建表权限，或已有库与迁移历史不一致 | 用库 owner 账号，或给该用户授予 schema 权限；已有库需人工评估 baseline |
+| `wget: not found` 或健康检查日志为空 | 镜像内健康检查命令不可用 | `docker inspect` 查看 Health.Log；必要时换成 `curl` 或移除 healthcheck |
+| Redis `AUTH` / `NOAUTH` | Redis 设置了密码，但应用未配置 | 在 `api-*` 的 environment 增加 `SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}`，并设置 `REDIS_PASSWORD` |
+| `JWT_SECRET` / `DB_PASSWORD` 缺失 | compose 必填变量未设置 | 在 `infra/.env` 补齐 |
+
+从容器内验证连通性：
+
+```bash
+docker compose run --rm --entrypoint sh api-mobile \
+  -c 'nc -zv "$DB_HOST" "$DB_PORT"; nc -zv "$REDIS_HOST" "$REDIS_PORT"'
+```
+
 ### 3.1 链上确认延迟 / indexer 停滞
 1. 查看 `chain-indexer` 日志与 `payment.indexer_cursor`。
 2. 核对 `BSC_RPC_URL`、`CHAIN_CONFIRMATIONS`、合约地址。
