@@ -62,7 +62,6 @@ PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 ```bash
 # 移动端（API 地址必须是浏览器可访问的 https 域名）
 VITE_API_BASE_URL=https://api.example.com/api/app/v1 \
-VITE_MERCHANT_CONSOLE_URL=https://merchant.example.com \
   pnpm --filter @tidemall/mobile build
 cd web/apps/mobile && npx wrangler deploy   # 使用仓库内 wrangler.toml
 

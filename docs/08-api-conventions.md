@@ -117,8 +117,8 @@ X-Chain-Id: 56
 | GET | `/api/app/v1/orders/{no}/shipment` | 物流信息 |
 | POST | `/api/app/v1/aftersales` | 售后申请 |
 | GET | `/api/app/v1/aftersales/orders/{no}` | 订单售后状态 |
-| GET | `/api/app/v1/merchant-application` | 当前用户商户入驻申请（无申请返回 null） |
-| POST | `/api/app/v1/merchant-application` | 提交/重新提交商户入驻申请 |
+| GET | `/api/app/v1/merchant-application` | 当前用户商户入驻申请（接口保留；移动端入口已移除） |
+| POST | `/api/app/v1/merchant-application` | 提交/重新提交商户入驻申请（接口保留；移动端入口已移除） |
 | POST | `/api/admin/v1/auth/login` | 平台后台账号密码登录 |
 | PUT | `/api/admin/v1/auth/password` | 修改当前账号登录密码（校验原密码） |
 | PUT | `/api/app/v1/auth/password` | 移动端修改登录密码 |
