@@ -123,6 +123,7 @@ infra/
 ├── .env.example                 # 端口、数据库、RPC、合约地址、JWT 密钥
 ├── docker/{api.Dockerfile,chain-indexer.Dockerfile}
 ├── nginx/api.conf               # 供独立 Nginx 使用：/api/* 反代 + CORS
+├── nginx/minio.conf             # 供独立 Nginx 使用：对象存储公网读取（s3.csbot.win）
 └── observability/prometheus.yml
 ```
 
