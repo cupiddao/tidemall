@@ -35,6 +35,16 @@ pg_dump -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USER" "$DB_NAME" \
 PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 ```
 
+### `.env` 加载规则
+
+- 在 `infra/` 目录执行 `docker compose ...` 时，会**自动读取 `infra/.env`**（Compose 的项目目录 = 第一个 `-f` 指定的 compose 文件所在目录）。
+- 从其他目录执行时也可用 `docker compose --env-file infra/.env -f infra/docker-compose.yml ...` 显式指定。
+- 优先级：**Shell 环境变量 > `--env-file` > `.env`**。`infra/.env` 已在 `.gitignore` 中，不会提交。
+- `.env` 只参与 Compose 的变量插值；容器里的变量来自 compose 的 `environment` 引用（本配置已全部引用）。
+- 修改 `.env` 后必须 `docker compose up -d` 重建容器才会生效，`docker compose restart` **不会**重新读取。
+- 必填项：`DB_PASSWORD`、`JWT_SECRET`（缺失时 Compose 会直接报错并提示），其余项有默认值。
+- 查看实际生效值：`docker compose config --environment`（注意会输出敏感值，勿贴日志）。
+
 启动优化说明：
 
 - **不再依赖 postgres/redis 容器**：应用直连 `DB_HOST`/`REDIS_HOST`；`extra_hosts: host.docker.internal:host-gateway` 兼容 Linux 上数据库在宿主机的情况。
