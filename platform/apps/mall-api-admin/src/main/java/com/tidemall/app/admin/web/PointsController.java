@@ -114,6 +114,53 @@ public class PointsController {
         return ApiResponse.ok(pointsAdminApi.ledger(userId));
     }
 
+    @GetMapping("/grants")
+    public ApiResponse<PageResult<PointsAdminApi.AdminGrantView>> grants(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(pointsAdminApi.searchGrants(keyword, createdFrom, createdTo, page, size));
+    }
+
+    @GetMapping("/grants/export")
+    public ResponseEntity<byte[]> exportGrants(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo) {
+        List<PointsAdminApi.AdminGrantView> items = new ArrayList<>();
+        int page = 1;
+        while (true) {
+            PageResult<PointsAdminApi.AdminGrantView> result =
+                    pointsAdminApi.searchGrants(keyword, createdFrom, createdTo, page, 200);
+            items.addAll(result.items());
+            if (result.items().isEmpty() || items.size() >= result.total()) {
+                break;
+            }
+            page++;
+        }
+        List<List<?>> rows = new ArrayList<>();
+        for (PointsAdminApi.AdminGrantView item : items) {
+            List<Object> row = new ArrayList<>();
+            row.add(item.id());
+            row.add(item.userId());
+            row.add(item.wallet() == null ? "" : item.wallet());
+            row.add(item.loginName() == null ? "" : item.loginName());
+            row.add(item.nickname() == null ? "" : item.nickname());
+            row.add(item.points());
+            row.add(item.balanceAfter());
+            row.add(item.remark() == null ? "" : item.remark());
+            row.add(item.createdAt() == null ? ""
+                    : EXPORT_TIME.format(item.createdAt().atZone(ZoneId.of("Asia/Shanghai"))));
+            rows.add(row);
+        }
+        return CsvExport.csv("积分发放记录.csv",
+                List.of("发放单号", "用户ID", "钱包地址", "登录账号", "昵称",
+                        "发放积分", "发放后余额", "备注", "发放时间"),
+                rows);
+    }
+
     @GetMapping("/team-summary")
     public ApiResponse<PointsAdminApi.TeamSummaryView> teamSummary(
             @RequestParam String identifier) {

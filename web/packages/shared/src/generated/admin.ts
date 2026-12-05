@@ -283,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["grants"];
         put?: never;
         post: operations["grant"];
         delete?: never;
@@ -684,6 +684,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/points/grants/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportGrants"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1629,6 +1645,37 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        AdminGrantView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            userId?: string;
+            wallet?: string;
+            loginName?: string;
+            nickname?: string;
+            /** Format: int64 */
+            points?: number;
+            /** Format: int64 */
+            balanceAfter?: number;
+            remark?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ApiResponsePageResultAdminGrantView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["PageResultAdminGrantView"];
+            traceId?: string;
+        };
+        PageResultAdminGrantView: {
+            items?: components["schemas"]["AdminGrantView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         AdminOrderView: {
             /** Format: uuid */
             id?: string;
@@ -2530,6 +2577,32 @@ export interface operations {
             };
         };
     };
+    grants: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                createdFrom?: string;
+                createdTo?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResultAdminGrantView"];
+                };
+            };
+        };
+    };
     grant: {
         parameters: {
             query?: never;
@@ -3289,6 +3362,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListLedgerView"];
+                };
+            };
+        };
+    };
+    exportGrants: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                createdFrom?: string;
+                createdTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

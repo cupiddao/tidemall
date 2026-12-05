@@ -13,6 +13,7 @@ import com.tidemall.points.api.PointsErrorCode;
 import com.tidemall.points.domain.PointsAccount;
 import com.tidemall.points.domain.PointsAccountRepository;
 import com.tidemall.points.domain.PointsLedger;
+import com.tidemall.points.domain.GrantSearchRepository;
 import com.tidemall.points.domain.PointsLedgerRepository;
 import com.tidemall.points.domain.PointsProduct;
 import com.tidemall.points.domain.PointsProductRepository;
@@ -47,19 +48,21 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsProductRepository products;
     private final PointsRedemptionRepository redemptions;
     private final PointsRedemptionSearchRepository redemptionSearch;
+    private final GrantSearchRepository grantSearch;
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
     private final ReferralApi referralApi;
 
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
-                         PointsRedemptionSearchRepository redemptionSearch, UserApi userApi,
-                         PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi) {
+                         PointsRedemptionSearchRepository redemptionSearch, GrantSearchRepository grantSearch,
+                         UserApi userApi, PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi) {
         this.accounts = accounts;
         this.ledgers = ledgers;
         this.products = products;
         this.redemptions = redemptions;
         this.redemptionSearch = redemptionSearch;
+        this.grantSearch = grantSearch;
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
         this.referralApi = referralApi;
@@ -324,6 +327,37 @@ public class PointsService implements PointsApi, PointsAdminApi {
                             redemption.getProductId(), redemption.getProductTitle(),
                             redemption.getPointsCost(), redemption.getQuantity(),
                             redemption.getStatus().name(), redemption.getCreatedAt());
+                })
+                .toList();
+        return new PageResult<>(items, safePage, safeSize, found.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<AdminGrantView> searchGrants(String keyword, Instant createdFrom, Instant createdTo,
+                                                   int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        List<UUID> userIds = null;
+        if (keyword != null && !keyword.isBlank()) {
+            List<AuthApi.UserView> matches = userApi.search(keyword, 100);
+            if (matches.isEmpty()) {
+                return new PageResult<>(List.of(), safePage, safeSize, 0);
+            }
+            userIds = matches.stream().map(AuthApi.UserView::id).toList();
+        }
+        Page<PointsLedger> found = grantSearch.search(userIds, createdFrom, createdTo,
+                PageRequest.of(safePage - 1, safeSize));
+        List<UUID> rowUserIds = found.getContent().stream().map(PointsLedger::getUserId).distinct().toList();
+        Map<UUID, AuthApi.UserView> usersById = userApi.findByIds(rowUserIds);
+        Map<UUID, String> loginNames = userApi.findLoginNames(rowUserIds);
+        List<AdminGrantView> items = found.getContent().stream()
+                .map(ledger -> {
+                    AuthApi.UserView user = usersById.get(ledger.getUserId());
+                    return new AdminGrantView(ledger.getId(), ledger.getUserId(),
+                            user == null ? null : user.wallet(), loginNames.get(ledger.getUserId()),
+                            user == null ? null : user.nickname(), ledger.getDelta(),
+                            ledger.getBalanceAfter(), ledger.getRemark(), ledger.getCreatedAt());
                 })
                 .toList();
         return new PageResult<>(items, safePage, safeSize, found.getTotalElements());

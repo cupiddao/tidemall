@@ -8,6 +8,7 @@ import com.tidemall.identity.api.UserApi;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
 import com.tidemall.points.api.PointsErrorCode;
+import com.tidemall.points.domain.GrantSearchRepository;
 import com.tidemall.points.domain.PointsAccount;
 import com.tidemall.points.domain.PointsAccountRepository;
 import com.tidemall.points.domain.PointsLedger;
@@ -61,6 +62,8 @@ class PointsServiceTest {
     @Mock
     private PointsRedemptionSearchRepository redemptionSearch;
     @Mock
+    private GrantSearchRepository grantSearch;
+    @Mock
     private UserApi userApi;
     @Mock
     private PaymentPasswordApi paymentPasswordApi;
@@ -73,7 +76,8 @@ class PointsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, userApi, paymentPasswordApi, referralApi);
+        service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, grantSearch,
+                userApi, paymentPasswordApi, referralApi);
     }
 
     @Test
@@ -338,6 +342,40 @@ class PointsServiceTest {
         assertThat(item.productTitle()).isEqualTo("团队商品");
         assertThat(item.quantity()).isEqualTo(2);
         assertThat(item.pointsCost()).isEqualTo(160);
+    }
+
+    @Test
+    void searchGrantsMapsUserInfoAndFiltersByKeyword() {
+        UUID target = UUID.randomUUID();
+        PointsLedger ledger = PointsLedger.grant(target, 300, 800, "活动补偿");
+        AuthApi.UserView user = new AuthApi.UserView(target, wallet, "爱丽丝", null, List.of("BUYER"));
+        when(userApi.search("alice", 100)).thenReturn(List.of(user));
+        when(grantSearch.search(List.of(target), null, null, PageRequest.of(0, 10)))
+                .thenReturn(new PageImpl<>(List.of(ledger)));
+        when(userApi.findByIds(List.of(target))).thenReturn(Map.of(target, user));
+        when(userApi.findLoginNames(List.of(target))).thenReturn(Map.of(target, "alice.demo"));
+
+        var page = service.searchGrants("alice", null, null, 1, 10);
+
+        assertThat(page.total()).isEqualTo(1);
+        var item = page.items().get(0);
+        assertThat(item.userId()).isEqualTo(target);
+        assertThat(item.wallet()).isEqualTo(wallet);
+        assertThat(item.loginName()).isEqualTo("alice.demo");
+        assertThat(item.nickname()).isEqualTo("爱丽丝");
+        assertThat(item.points()).isEqualTo(300);
+        assertThat(item.balanceAfter()).isEqualTo(800);
+        assertThat(item.remark()).isEqualTo("活动补偿");
+    }
+
+    @Test
+    void searchGrantsReturnsEmptyWhenKeywordMatchesNoUser() {
+        when(userApi.search("nobody", 100)).thenReturn(List.of());
+
+        var page = service.searchGrants("nobody", null, null, 1, 10);
+
+        assertThat(page.total()).isZero();
+        verify(grantSearch, never()).search(any(), any(), any(), any());
     }
 
     @Test
