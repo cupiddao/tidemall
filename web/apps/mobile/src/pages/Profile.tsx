@@ -57,7 +57,7 @@ export default function Profile() {
         </p>
       </div>
 
-      <div className="mt-3 grid grid-cols-4 rounded-2xl bg-white py-4 text-center">
+      <div className="mt-3 grid grid-cols-5 rounded-2xl bg-white py-4 text-center">
         {ORDER_SHORTCUTS.map((shortcut) => (
           <Link
             key={shortcut.label}
@@ -67,6 +67,9 @@ export default function Profile() {
             {shortcut.label}
           </Link>
         ))}
+        <Link to={APP_ROUTES.pointsOrders} className="text-xs text-[var(--text-2)]">
+          积分订单
+        </Link>
       </div>
 
       <div className="mt-3 divide-y divide-black/5 rounded-2xl bg-white">

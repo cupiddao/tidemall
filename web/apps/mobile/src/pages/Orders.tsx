@@ -52,7 +52,7 @@ export default function Orders() {
           ‹ 返回
         </Link>
         <h1 className="text-base font-semibold">{title}</h1>
-        <span className="w-10" />
+        <Link to="/points/orders" className="text-xs text-brand">积分订单 ›</Link>
       </div>
 
       {ordersQuery.isLoading ? (

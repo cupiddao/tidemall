@@ -419,7 +419,12 @@ export default function Points() {
       ) : null}
 
       <section className="mt-5">
-        <h2 className="mb-2 text-sm font-semibold">我的兑换</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">我的兑换</h2>
+          <Link to={APP_ROUTES.pointsOrders} className="text-[11px] text-brand">
+            积分订单 ›
+          </Link>
+        </div>
         {!token ? (
           <p className="rounded-xl bg-orange-50 p-3 text-[11px] text-[var(--text-2)]">
             登录后可兑换积分好物。
