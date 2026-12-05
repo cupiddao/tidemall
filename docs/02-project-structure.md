@@ -142,4 +142,4 @@ infra/
 | mobile（开发） | 5173 | 生产：Cloudflare Workers |
 | admin（开发） | 5174 | 生产：Cloudflare Workers |
 | merchant（开发） | 5175 | 生产：Cloudflare Workers |
-| Postgres / Redis / MinIO | 5432 / 6379 / 9000(9001) | PG/Redis 为已有实例 |
+| Postgres / Redis / 对象存储 | 5432 / 6379 / 9000(9001) | PG/Redis 为已有实例；对象存储为 pgsty/silo（MinIO fork） |

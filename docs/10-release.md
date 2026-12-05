@@ -38,6 +38,6 @@
 
 - BSC 测试网部署与 50 笔真实支付：需要测试网资金、部署私钥与 RPC。
 - 图片 CDN：需要对象存储域名与回源配置；代码已支持 `VITE_CDN_BASE_URL`。
-- MinIO：`STORAGE_ENABLED=true` + MinIO 服务；本地默认关闭，商品可继续使用 URL。
+- 对象存储：`STORAGE_ENABLED=true` + S3 兼容服务（compose 内为 pgsty/silo，MinIO fork）；本地默认关闭，商品可继续使用 URL。
 - 预发下单 300 TPS、限流/熔断与灰度演练：需要预发集群与流量入口。
 - 本地 Testcontainers：需要 Docker；无 Docker 时用例自动跳过，CI 会执行。

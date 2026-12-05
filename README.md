@@ -12,7 +12,7 @@ B2C + C2C 开放式商城（移动端 DApp + 平台后台 + 商户后台），**
 | 后端 | Java 25、Spring Boot 3.5、Spring Modulith（模块化单体）、Spring Data JPA、Flyway |
 | 前端 | React 19 + TypeScript + Vite、Ant Design 5（PC）、Tailwind 4（移动端）、wagmi + viem（钱包） |
 | 数据库 | PostgreSQL 16（每个模块一个 schema）、Redis 7（缓存 / 分布式锁 / nonce / 限流） |
-| 对象存储 | MinIO（S3 兼容） |
+| 对象存储 | S3 兼容自托管（pgsty/silo，MinIO fork；或外部 OSS/S3） |
 | 链 | BSC 主网 56 / 测试网 97，USDT BEP-20（6 位精度） |
 | 合约 | Solidity 0.8.24 + Foundry + OpenZeppelin 5 |
 | 部署 | Docker Compose（开发/单机）、Nginx、GitHub Actions；生产可平滑迁移 K8s |
@@ -56,7 +56,7 @@ compose 启动后端 API 与 MinIO（Nginx 使用已有独立服务）；数据�
 ### 本地开发（不用 Docker）
 
 ```bash
-# 1) 基础设施：MinIO 由 compose 启动；PostgreSQL / Redis 使用本机已有实例
+# 1) 基础设施：对象存储（pgsty/silo）由 compose 启动；PostgreSQL / Redis 使用本机已有实例
 cd infra && cp .env.example .env
 # 必须设置强随机 JWT_SECRET（至少 32 字节），示例文件不再提供默认值
 sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env

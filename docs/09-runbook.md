@@ -77,7 +77,8 @@ VITE_API_BASE_URL=https://api.example.com/api/merchant/v1 \
 cd web/apps/merchant && npx wrangler deploy
 ```
 
-- MinIO 仍由 compose 启动（`127.0.0.1:9000`）；`MINIO_PUBLIC_BASE_URL` 必须配置成浏览器可访问的地址（CDN/反向代理），否则前端图片加载失败。
+- 对象存储由 compose 启动（`docker.io/pgsty/silo:latest`，MinIO fork，`127.0.0.1:9000/9001`）：官方 `minio/minio` 镜像已下架，Quay 的镜像也已需要认证。也可改用 `rustfs/rustfs` 或现有 S3/OSS（只改 `MINIO_ENDPOINT`/`MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`/`MINIO_BUCKET`）。
+- `MINIO_PUBLIC_BASE_URL` 必须配置成浏览器可访问的地址（CDN/反向代理），否则前端图片加载失败。
 - 所有进程共享同一个数据库的 Flyway 历史；启动顺序由 compose healthcheck 保证。
 - 日志带 `traceId`（`TraceIdFilter`），响应体统一 `{code,message,data,traceId}`。
 - 告警关注：`/actuator/health` DOWN、支付意图 `TX_SEEN/CONFIRMING` 长时间不前进、indexer cursor 停滞、对账差异 > 0。
