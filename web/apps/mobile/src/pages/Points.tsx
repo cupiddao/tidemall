@@ -282,10 +282,10 @@ export default function Points() {
         <span className="text-[11px] text-[var(--text-3)]">积分好物 · 免费兑</span>
       </div>
 
-      <section
-        className="relative overflow-hidden rounded-2xl px-5 py-5 text-white shadow-[var(--shadow-card)]"
-        style={{ background: "var(--brand-gradient)" }}
-      >
+      <section className="fintech-hero rounded-2xl px-5 py-5 text-white shadow-[var(--shadow-soft)]">
+        <span className="absolute right-4 top-4 rounded-full border border-white/20 bg-white/5 px-2 py-0.5 text-[9px] tracking-[0.22em] text-[#f2dfa8]">
+          POINTS
+        </span>
         <p className="text-xs opacity-80">可用积分</p>
         <p className="font-num mt-1 text-3xl font-bold tracking-tight">
           {token ? formatPoints(balance) : "--"}

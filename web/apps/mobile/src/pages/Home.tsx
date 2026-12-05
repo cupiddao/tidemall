@@ -41,16 +41,16 @@ const CATEGORY_EMOJI: Record<string, string> = {
 };
 
 const CATEGORY_TONES = [
-  "from-[#fff0e8] to-[#ffe4d9]",
-  "from-[#ffeaf1] to-[#ffd9e4]",
-  "from-[#eef4ff] to-[#dce8ff]",
-  "from-[#eafaf3] to-[#d5f4e7]",
-  "from-[#fff8df] to-[#ffefbd]",
-  "from-[#f4efff] to-[#e9ddff]",
-  "from-[#eaf8ff] to-[#d4efff]",
-  "from-[#fff0df] to-[#ffe1ba]",
-  "from-[#f1f2f6] to-[#e4e6ed]",
-  "from-[#f6f7fa] to-[#eceef3]",
+  "from-[#e8f4f8] to-[#d3ecf3]",
+  "from-[#eaf3fb] to-[#d8e8f8]",
+  "from-[#e9f6f2] to-[#d2efe6]",
+  "from-[#f7f1df] to-[#efe2c2]",
+  "from-[#edf1f7] to-[#dfe7f1]",
+  "from-[#e6f4f7] to-[#d0eaf1]",
+  "from-[#eef5ec] to-[#dcecd8]",
+  "from-[#f3f0e6] to-[#e8dfc9]",
+  "from-[#eef2f8] to-[#e1e9f3]",
+  "from-[#f4f6fa] to-[#e8edf5]",
 ];
 
 function toUi(item: ProductSummary): UiProduct {
@@ -105,7 +105,7 @@ export default function Home() {
   if (homeQuery.isLoading && !home) {
     return (
       <div>
-        <div className="h-64 animate-pulse rounded-b-[28px] bg-[linear-gradient(160deg,#ffd4c7,#ffc2cf)]" />
+        <div className="h-64 animate-pulse rounded-b-[28px] bg-[linear-gradient(160deg,#0b2a45,#0e5d77)] opacity-90" />
         <div className="mx-3 -mt-4 h-28 animate-pulse rounded-[18px] bg-white/80" />
         <div className="mx-3 mt-3 h-28 animate-pulse rounded-[18px] bg-white/70" />
         <div className="mx-3 mt-3 h-48 animate-pulse rounded-[18px] bg-white/70" />
@@ -119,7 +119,7 @@ export default function Home() {
 
   return (
     <div className="rise-in">
-      <section className="relative overflow-hidden rounded-b-[28px] bg-[linear-gradient(160deg,#ff7a3d_0%,#ff3d5a_100%)] pb-5 text-white shadow-[0_18px_36px_rgba(255,77,46,0.18)]">
+      <section className="fintech-hero rounded-b-[28px] pb-5 text-white shadow-[0_18px_40px_rgba(8,32,60,0.28)]">
         <span className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-2xl" />
         <span className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-white/10 blur-2xl" />
 
@@ -130,7 +130,7 @@ export default function Home() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[17px] font-bold tracking-[1px]">潮汐集市</p>
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/70">TIDE SELECT</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/70">TIDE FINTECH</p>
             </div>
             {!token ? (
               <Link
@@ -211,7 +211,7 @@ export default function Home() {
       </nav>
 
       {home?.coupons.length ? (
-        <section className="shine relative mx-3 mt-3 overflow-hidden rounded-[16px] bg-brand-gradient-wide p-3.5 text-white shadow-[0_10px_24px_rgba(255,77,46,0.18)]">
+        <section className="shine relative mx-3 mt-3 overflow-hidden rounded-[16px] bg-brand-gradient-wide p-3.5 text-white shadow-[0_10px_26px_rgba(10,39,64,0.20)]">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-extrabold tracking-wide">
@@ -268,13 +268,13 @@ export default function Home() {
       ) : null}
 
       {flashSale ? (
-        <section className="mx-3 mt-3 rounded-[18px] border border-[#ffe3d7] bg-[linear-gradient(120deg,#fff4ec_0%,#fff_65%)] p-3">
+        <section className="mx-3 mt-3 rounded-[18px] border border-[var(--line)] bg-[linear-gradient(120deg,#f1f7fb_0%,#fff_65%)] p-3">
           <div className="flex items-center gap-2">
             <h2 className="flex items-center gap-1 text-[16px] font-extrabold italic tracking-tight">
               <span className="text-[15px]">⚡</span>
               <span className="bg-brand-gradient-wide bg-clip-text text-transparent">限时秒杀</span>
             </h2>
-            <span className="rounded-full bg-[#ffe9e2] px-2 py-0.5 text-[10px] font-semibold text-[#d93b3b]">
+            <span className="rounded-full bg-[var(--gold-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#8a6410]">
               距结束 {saleCountdown(flashSale.endsAt)}
             </span>
             <Link to="/search" className="ml-auto text-[11px] text-[var(--text-3)]">
@@ -286,7 +286,7 @@ export default function Home() {
               const soldPercent = Math.min(100, Math.round((item.sold / Math.max(1, item.sold + item.stock)) * 100));
               return (
                 <Link key={item.skuId} to={`/product/${item.spuId}`} className="w-[88px] shrink-0">
-                  <div className="relative flex h-[88px] items-center justify-center overflow-hidden rounded-[12px] bg-gradient-to-br from-[#fff0e8] to-[#ffdce5]">
+                  <div className="relative flex h-[88px] items-center justify-center overflow-hidden rounded-[12px] bg-gradient-to-br from-[#e8f2f8] to-[#dbe9f4]">
                     {item.coverUrl ? (
                       <img
                         src={assetUrl(item.coverUrl)}
@@ -308,7 +308,7 @@ export default function Home() {
                       {formatUsdt(item.originalPriceMinor)}
                     </p>
                   ) : null}
-                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#ffe2d8]">
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#dfeaf4]">
                     <span className="block h-full rounded-full bg-brand-gradient-wide" style={{ width: `${soldPercent}%` }} />
                   </div>
                 </Link>
@@ -334,7 +334,7 @@ export default function Home() {
         </div>
       </section>
 
-      <p className="mt-6 text-center text-[10px] tracking-[0.2em] text-[var(--text-4)]">TIDE SELECT · 潮汐集市</p>
+      <p className="mt-6 text-center text-[10px] tracking-[0.2em] text-[var(--text-4)]">TIDE FINTECH · 潮汐集市</p>
     </div>
   );
 }

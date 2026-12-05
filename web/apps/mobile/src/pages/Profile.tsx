@@ -27,10 +27,7 @@ export default function Profile() {
 
   return (
     <div className="px-3 pt-6">
-      <div
-        className="rounded-2xl px-5 py-6 text-white shadow-[var(--shadow-card)]"
-        style={{ background: "var(--brand-gradient)" }}
-      >
+      <div className="fintech-hero rounded-2xl px-5 py-6 text-white shadow-[var(--shadow-soft)]">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs opacity-80">{loggedIn ? accountKind : "未登录"}</p>

@@ -9,7 +9,7 @@ export function ProductCard({ product }: { product: UiProduct }) {
       to={`/product/${product.id}`}
       className="block overflow-hidden rounded-[14px] bg-white shadow-[var(--shadow-card)] transition-transform duration-200 active:scale-[0.985]"
     >
-      <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-gradient-to-br from-[#fff1ea] via-[#fff8f2] to-[#ffe5ec]">
+      <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-gradient-to-br from-[#eef4fa] via-[#f7fafd] to-[#e6eef7]">
         {product.coverUrl ? (
           <img
             src={assetUrl(product.coverUrl)}
@@ -18,7 +18,7 @@ export function ProductCard({ product }: { product: UiProduct }) {
             loading="lazy"
           />
         ) : (
-          <span className="text-[52px] drop-shadow-[0_8px_14px_rgba(120,40,20,0.12)]">
+          <span className="text-[52px] drop-shadow-[0_8px_14px_rgba(16,52,86,0.12)]">
             {product.coverEmoji ?? "🛍️"}
           </span>
         )}

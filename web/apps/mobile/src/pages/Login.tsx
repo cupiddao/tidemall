@@ -110,10 +110,7 @@ export default function Login() {
         <span className="w-8" />
       </header>
 
-      <section
-        className="rounded-2xl px-5 py-5 text-white shadow-[var(--shadow-card)]"
-        style={{ background: "var(--brand-gradient)" }}
-      >
+      <section className="fintech-hero rounded-2xl px-5 py-5 text-white shadow-[var(--shadow-soft)]">
         <p className="text-[11px] opacity-80">欢迎回到 TideMall</p>
         <p className="mt-1 text-xl font-semibold">登录后同步订单、优惠券与积分</p>
         <p className="mt-2 text-[11px] leading-5 opacity-80">

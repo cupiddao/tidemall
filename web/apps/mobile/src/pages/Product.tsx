@@ -68,7 +68,7 @@ export default function Product() {
 
   return (
     <div className="pb-28">
-      <div className="relative mx-3 mt-3 h-[340px] overflow-hidden rounded-[24px] bg-gradient-to-br from-[#fff1ea] via-[#fff8f2] to-[#ffe4eb] text-8xl shadow-[var(--shadow-card)]">
+      <div className="relative mx-3 mt-3 h-[340px] overflow-hidden rounded-[24px] bg-gradient-to-br from-[#eef4fa] via-[#f7fafd] to-[#e6eef7] text-8xl shadow-[var(--shadow-card)]">
         {coverUrl ? (
           <img src={coverUrl} alt={title} className="h-full w-full object-cover" />
         ) : (

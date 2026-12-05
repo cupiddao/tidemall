@@ -4,8 +4,8 @@
   "description": "\u5f00\u653e\u5f0f\u5546\u57ce \u00b7 USDT \u652f\u4ed8",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ff4d2e",
+  "background_color": "#f7fafd",
+  "theme_color": "#0a2740",
   "icons": [
     {
       "src": "/icons/icon.svg",

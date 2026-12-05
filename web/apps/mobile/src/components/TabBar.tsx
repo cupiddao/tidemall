@@ -66,7 +66,7 @@ const tabs: Tab[] = [
 export function TabBar() {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-black/[0.04] bg-white/95 shadow-[0_-6px_20px_rgba(20,20,40,0.06)] backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-white/92 shadow-[0_-8px_24px_rgba(10,39,64,0.08)] backdrop-blur-xl"
       style={{ paddingBottom: "var(--safe-bottom)" }}
     >
       <ul className="flex h-[var(--tabbar-h)] items-stretch px-2">
@@ -77,7 +77,7 @@ export function TabBar() {
               end={tab.to === "/"}
               className={({ isActive }) =>
                 `group flex h-full flex-col items-center justify-center gap-0.5 text-[10px] transition-colors ${
-                  isActive ? "font-semibold text-brand" : "text-[#6b6b76]"
+                  isActive ? "font-semibold text-brand" : "text-[#6d7f96]"
                 }`
               }
             >
@@ -86,7 +86,7 @@ export function TabBar() {
                   <span
                     className={`flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 ${
                       isActive
-                        ? "bg-brand-gradient text-white shadow-[0_5px_12px_rgba(255,77,46,0.28)]"
+                        ? "bg-brand-gradient text-white shadow-[0_5px_14px_rgba(15,111,143,0.32)]"
                         : "bg-transparent"
                     }`}
                   >

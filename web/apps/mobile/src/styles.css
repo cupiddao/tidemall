@@ -2,12 +2,13 @@
 @import "@tidemall/ui/tokens.css";
 
 @theme {
-  --color-brand: #ff4d2e;
-  --color-price: #ff3d2e;
-  --color-ink: #1d1d24;
-  --color-muted: #4a4a55;
-  --color-hint: #8a8a96;
-  --radius-card: 14px;
+  --color-brand: #0f6f8f;
+  --color-price: #b42318;
+  --color-gold: #c9a227;
+  --color-ink: #0b1b2b;
+  --color-muted: #3d4f66;
+  --color-hint: #72839b;
+  --radius-card: 16px;
 }
 
 html,
@@ -18,7 +19,12 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg-page);
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(1100px 520px at 8% -8%, rgba(18, 165, 148, 0.10), transparent 62%),
+    radial-gradient(900px 460px at 102% 0%, rgba(15, 111, 143, 0.12), transparent 58%),
+    linear-gradient(180deg, #f7fafd 0%, #edf2f9 100%);
+  background-attachment: fixed;
   color: var(--text-1);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -87,4 +93,39 @@ body {
 }
 .bg-brand-gradient-wide {
   background-image: var(--brand-gradient-wide);
+}
+
+/* ---- 金融科技质感：深蓝卡片 + 细网格 + 金色资产点缀 ---- */
+.fintech-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: #0a2740;
+  background-image:
+    radial-gradient(240px 180px at 88% -14%, rgba(201, 162, 39, 0.30), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    var(--brand-gradient);
+  background-size: 100% 100%, 22px 22px, 22px 22px, 100% 100%;
+  background-repeat: no-repeat, repeat, repeat, no-repeat;
+}
+.fintech-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+.fintech-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
+}
+.text-gold {
+  color: var(--gold);
+}
+.bg-gold-soft {
+  background: var(--gold-soft);
+}
+.num-tabular {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }

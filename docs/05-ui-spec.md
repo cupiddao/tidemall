@@ -1,6 +1,6 @@
 # 05 · UI / 交互规范
 
-> 参考站 `mall.hmhmy.cn` 的产品形态：**移动端 H5 商城（PWA）**、橙红渐变品牌色、开屏 Logo、
+> 参考站 `mall.hmhmy.cn` 的产品形态：**移动端 H5 商城（PWA）**、深海军蓝→青碧的金融科技品牌色、开屏 Logo、
 > 底部五 Tab（首页/分类/积分/购物车/我的）、首页 Banner + 类目宫格 + 秒杀横滑 + 双列瀑布流。我们复刻其**信息架构与版式语言**，
 > 品牌、文案、图片、商品数据全部自建（不复制对方素材与商品内容）。
 
@@ -9,22 +9,23 @@
 ```css
 /* packages/ui/src/tokens.css */
 :root {
-  --brand-500: #ff4d2e;      /* 主色（参考站主色） */
-  --brand-600: #e83f22;
-  --brand-gradient: linear-gradient(160deg, #ff7a3d 0%, #ff3d5a 100%);
-  --bg-page: #f6f7f9;
+  --brand-500: #0f6f8f;      /* 青碧主色：科技感 */
+  --brand-600: #0a5873;
+  --brand-gradient: linear-gradient(140deg, #0a2740 0%, #0f5d7a 55%, #12a594 100%);
+  --gold: #c9a227;           /* 资产/权益点缀（金融感） */
+  --bg-page: #eef3f9;
   --bg-card: #ffffff;
-  --text-1: #1a1a1a;
-  --text-2: #666666;
-  --text-3: #999999;
-  --price: #ff3d2e;          /* 价格色，比主色更红 */
-  --success: #16a34a;
-  --warning: #f59e0b;
+  --text-1: #0b1b2b;
+  --text-2: #3d4f66;
+  --text-3: #72839b;
+  --price: #b42318;          /* 价格色：深红，避免与促销橙混淆 */
+  --success: #0f9d76;
+  --warning: #b7791f;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, .06);
+  --shadow-card: 0 1px 2px rgba(13, 38, 76, .04), 0 6px 18px rgba(13, 38, 76, .06);
   --tabbar-h: 56px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --font-sans: "PingFang SC", "HarmonyOS Sans", "Microsoft YaHei", system-ui, sans-serif;
@@ -32,7 +33,8 @@
 ```
 
 - 移动端栅格：设计宽度 **375px**，页面左右留白 12px，卡片间距 8px；图片比例 1:1（列表）/ 1:1（详情主图）。
-- 圆角：卡片 12px，按钮 pill，图片 8px；阴影极轻。
+- 圆角：卡片 12-16px，按钮 pill，图片 8px；阴影极轻、偏冷色（海军蓝 tint）。
+- 质感：hero/资产卡使用深蓝→青碧渐变 + 细网格 + 金色辉光（`.fintech-hero`），强调「科技 + 金融」；价格/金额统一 `font-num` 等宽数字。
 - 字阶：`12 / 13 / 14 / 16 / 20 / 24`；价格用 `700` 字重 + `¥`/`$` 小号。
 - 深浅色：MVP 只做浅色；变量预留 `[data-theme="dark"]`。
 - 动效：≤ 200ms `ease-out`；骨架屏优先于 spinner；开屏渐变淡出 400ms（参考站同款节奏）。
