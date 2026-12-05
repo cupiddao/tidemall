@@ -1,0 +1,9 @@
+# 商户后台 SPA 部署到 Cloudflare Workers（静态资产）
+# 构建：VITE_API_BASE_URL=https://api.example.com/api/merchant/v1 pnpm --filter @tidemall/merchant build
+# 部署：cd web/apps/merchant && npx wrangler deploy
+name = "tidemall-merchant"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"

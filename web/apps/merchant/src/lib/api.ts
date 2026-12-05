@@ -1,6 +1,6 @@
 import type { ApiEnvelope } from "@tidemall/shared";
 
-const BASE = "/api/merchant/v1";
+const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/merchant/v1";
 const TOKEN_KEY = "tidemall.merchant.accessToken";
 const REFRESH_TOKEN_KEY = "tidemall.merchant.refreshToken";
 const EXPIRES_AT_KEY = "tidemall.merchant.sessionExpiresAt";

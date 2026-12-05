@@ -2,7 +2,7 @@
 
 ## 1. Docker 部署与健康检查
 
-生产环境使用**已有 PostgreSQL / Redis**，compose 只启动应用、前端和 MinIO，不再包含数据库/缓存容器。
+生产环境使用**已有 PostgreSQL / Redis**；compose 只启动后端 API、MinIO 和 **API-only Nginx**。三个前端（移动端 / 平台后台 / 商户后台）由 **Cloudflare Workers** 托管，Nginx 不再代理静态页面。
 
 ```bash
 # 1) 准备环境变量（首次）：DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/REDIS_HOST 等
@@ -17,7 +17,8 @@ docker compose up -d
 docker compose ps
 
 # 3) 健康检查（启动顺序：api-mobile 先跑 Flyway，其余服务等它 healthy）
-curl -fsS http://127.0.0.1:8081/actuator/health   # 容器内网；如需宿主机访问请映射端口或用外部 Nginx
+curl -fsS http://127.0.0.1/healthz               # Nginx 存活
+curl -fsS http://127.0.0.1/api/app/v1/home       # 通过 Nginx 访问后端 API
 docker compose logs -f --tail=200 api-mobile
 
 # 4) 日常运维
@@ -43,17 +44,26 @@ PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 
 端口与入口：
 
-- compose 已移除 Nginx（使用宿主机/云上已有 Nginx 时）：前端与 API 仅在内网 `tidemall` 网络。需要按下面方式把端口映射到宿主机后由已有 Nginx 反代：
+- **Nginx 只做 API 反代**（`infra/nginx/api.conf`）：`/api/app/ → api-mobile:8081`、`/api/admin/ → api-admin:8082`、`/api/merchant/ → api-merchant:8083`，对外仅暴露 `${HTTP_PORT:-80}:80`。
+- 已内置 CORS（`Access-Control-Allow-Origin: *`，Bearer Token 无 Cookie），Cloudflare Workers 上的 SPA 可跨域直连 API；生产建议给 API 域名配 TLS（Cloudflare 代理或证书）。
+- 前端在 Cloudflare Workers 托管，构建时通过 `VITE_API_BASE_URL` 指向 API 域名并上传静态资源：
 
-```yaml
-# docker-compose.override.yml 示例（按需添加）
-services:
-  api-mobile:   { ports: ["127.0.0.1:9081:8081"] }
-  api-admin:    { ports: ["127.0.0.1:9082:8082"] }
-  api-merchant: { ports: ["127.0.0.1:9083:8083"] }
-  web-mobile:   { ports: ["127.0.0.1:8080:80"] }
-  web-admin:    { ports: ["127.0.0.1:8081:80"] }
-  web-merchant: { ports: ["127.0.0.1:8082:80"] }
+```bash
+# 移动端（API 地址必须是浏览器可访问的 https 域名）
+VITE_API_BASE_URL=https://api.example.com/api/app/v1 \
+VITE_MERCHANT_CONSOLE_URL=https://merchant.example.com \
+  pnpm --filter @tidemall/mobile build
+cd web/apps/mobile && npx wrangler deploy   # 使用仓库内 wrangler.toml
+
+# 平台后台
+VITE_API_BASE_URL=https://api.example.com/api/admin/v1 \
+  pnpm --filter @tidemall/admin build
+cd web/apps/admin && npx wrangler deploy
+
+# 商户后台
+VITE_API_BASE_URL=https://api.example.com/api/merchant/v1 \
+  pnpm --filter @tidemall/merchant build
+cd web/apps/merchant && npx wrangler deploy
 ```
 
 - MinIO 仍由 compose 启动（`127.0.0.1:9000`）；`MINIO_PUBLIC_BASE_URL` 必须配置成浏览器可访问的地址（CDN/反向代理），否则前端图片加载失败。

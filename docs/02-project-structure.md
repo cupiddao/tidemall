@@ -118,10 +118,10 @@ contracts/
 
 ```
 infra/
-├── docker-compose.yml           # postgres / redis / minio / 5 个后端 / 3 个前端 / nginx
+├── docker-compose.yml           # 5 个后端 / worker / minio / API-only nginx（前端在 Cloudflare Workers）
 ├── .env.example                 # 端口、数据库、RPC、合约地址、JWT 密钥
-├── docker/{api.Dockerfile,web.Dockerfile,chain-indexer.Dockerfile}
-├── nginx/default.conf           # 三端路由 + 静态资源 + gzip
+├── docker/{api.Dockerfile,chain-indexer.Dockerfile}
+├── nginx/api.conf               # 仅 /api/* 反代 + CORS（静态页面由 Cloudflare Workers 托管）
 └── observability/prometheus.yml
 ```
 
@@ -133,12 +133,13 @@ infra/
 
 ## 7. 端口与域名（本地）
 
-| 服务 | 端口 | 域名（nginx） |
+| 服务 | 端口 | 路径 / 部署 |
 | --- | --- | --- |
-| api-mobile | 8081 | `/api/app/` |
-| api-admin | 8082 | `/api/admin/` |
-| api-merchant | 8083 | `/api/merchant/` |
-| mobile | 5173 | `m.localhost` |
-| admin | 5174 | `admin.localhost` |
-| merchant | 5175 | `merchant.localhost` |
-| Postgres / Redis / MinIO | 5432 / 6379 / 9000(9001) | - |
+| nginx（API-only） | 80 | `/api/app/`、`/api/admin/`、`/api/merchant/` |
+| api-mobile | 8081 | 容器内网，经 nginx 暴露 |
+| api-admin | 8082 | 容器内网，经 nginx 暴露 |
+| api-merchant | 8083 | 容器内网，经 nginx 暴露 |
+| mobile（开发） | 5173 | 生产：Cloudflare Workers |
+| admin（开发） | 5174 | 生产：Cloudflare Workers |
+| merchant（开发） | 5175 | 生产：Cloudflare Workers |
+| Postgres / Redis / MinIO | 5432 / 6379 / 9000(9001) | PG/Redis 为已有实例 |

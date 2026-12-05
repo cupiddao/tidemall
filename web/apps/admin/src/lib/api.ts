@@ -2,7 +2,7 @@ import type { ApiEnvelope } from "@tidemall/shared";
 import type { MinorValue } from "./format";
 import { saveRoles } from "./permission";
 
-const BASE = "/api/admin/v1";
+const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/admin/v1";
 const TOKEN_KEY = "tidemall.admin.accessToken";
 const REFRESH_TOKEN_KEY = "tidemall.admin.refreshToken";
 const EXPIRES_AT_KEY = "tidemall.admin.sessionExpiresAt";
