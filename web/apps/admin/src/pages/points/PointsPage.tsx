@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Col,
+  DatePicker,
   Descriptions,
   Form,
   Input,
@@ -30,6 +31,8 @@ import {
   findPointsAccount,
   grantPoints,
   listPointsLedger,
+  listPointsGrants,
+  exportPointsGrants,
   listPointsProducts,
   uploadPointsCover,
   listPointsRedemptions,
@@ -38,6 +41,7 @@ import {
   deletePointsProduct,
   updatePointsProduct,
   type PointsAccountView,
+  type PointsGrantAdminView,
   type PointsLedgerView,
   type PointsProductView,
   type PointsRedemptionAdminView,
@@ -364,6 +368,16 @@ function GrantTab() {
   const [identifier, setIdentifier] = useState("");
   const [resolved, setResolved] = useState<string | null>(null);
   const [grantForm] = Form.useForm();
+  const [grantKeyword, setGrantKeyword] = useState("");
+  const [grantRange, setGrantRange] = useState<{ from: string; to: string } | null>(null);
+  const [grantRangeKey, setGrantRangeKey] = useState(0);
+  const [grantFilters, setGrantFilters] = useState<{
+    keyword?: string;
+    createdFrom?: string;
+    createdTo?: string;
+  }>({});
+  const [grantPage, setGrantPage] = useState(1);
+  const [grantSize, setGrantSize] = useState(10);
 
   const identifierValue = resolved ? resolved.slice(resolved.indexOf(":") + 1) : null;
   const accountQuery = useQuery({
@@ -378,6 +392,10 @@ function GrantTab() {
     queryFn: () => listPointsLedger(account!.userId),
     enabled: Boolean(account?.userId),
   });
+  const grantsQuery = useQuery({
+    queryKey: ["admin", "points", "grants", grantFilters, grantPage, grantSize],
+    queryFn: () => listPointsGrants({ ...grantFilters, page: grantPage, size: grantSize }),
+  });
   const grantMutation = useMutation({
     mutationFn: grantPoints,
     onSuccess: (updated) => {
@@ -385,6 +403,7 @@ function GrantTab() {
       grantForm.resetFields();
       void queryClient.invalidateQueries({ queryKey: ["admin", "points", "account"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "points", "ledger"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "points", "grants"] });
     },
     onError: (error) => {
       message.error(error instanceof Error ? error.message : "发放失败");
@@ -412,6 +431,52 @@ function GrantTab() {
       render: (value: string) => new Date(value).toLocaleString("zh-CN"),
     },
   ];
+
+  const grantColumns: ColumnsType<PointsGrantAdminView> = [
+    {
+      title: "用户",
+      render: (_, row) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text strong>{row.nickname ?? row.loginName ?? "用户"}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {row.loginName ?? row.wallet ?? row.userId.slice(0, 8)}
+          </Typography.Text>
+        </Space>
+      ),
+    },
+    { title: "钱包地址", dataIndex: "wallet", width: 190, render: (value: string | null) => value ?? "-" },
+    {
+      title: "发放积分",
+      dataIndex: "points",
+      width: 110,
+      render: (value: number) => <Typography.Text type="success">+{formatPoints(value)}</Typography.Text>,
+    },
+    { title: "发放后余额", dataIndex: "balanceAfter", width: 120, render: formatPoints },
+    { title: "备注", dataIndex: "remark", render: (value: string | null) => value ?? "-" },
+    {
+      title: "发放时间",
+      dataIndex: "createdAt",
+      width: 190,
+      render: (value: string) => new Date(value).toLocaleString("zh-CN"),
+    },
+  ];
+
+  function applyGrantFilters() {
+    setGrantPage(1);
+    setGrantFilters({
+      keyword: grantKeyword.trim() || undefined,
+      createdFrom: grantRange?.from,
+      createdTo: grantRange?.to,
+    });
+  }
+
+  async function exportGrants() {
+    try {
+      await exportPointsGrants(grantFilters);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "导出失败");
+    }
+  }
 
   function search() {
     const value = identifier.trim().toLowerCase();
@@ -535,6 +600,71 @@ function GrantTab() {
         <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}>
           支持按钱包地址或账号密码登录名发放；发放会写入一条 GRANT 流水，用户端「积分兑换」页余额实时更新。
         </Typography.Paragraph>
+      </Card>
+
+      <Card
+        title="发放记录"
+        extra={
+          <Button onClick={() => void exportGrants()}>
+            导出 CSV
+          </Button>
+        }
+      >
+        <Space wrap size={8} style={{ marginBottom: 12 }}>
+          <Input
+            value={grantKeyword}
+            allowClear
+            placeholder="钱包地址 / 账号 / 昵称"
+            style={{ width: 220 }}
+            onChange={(event) => setGrantKeyword(event.target.value)}
+            onPressEnter={applyGrantFilters}
+          />
+          <DatePicker.RangePicker
+            key={grantRangeKey}
+            showTime
+            onChange={(dates) =>
+              setGrantRange(
+                dates && dates[0] && dates[1]
+                  ? { from: dates[0].toISOString(), to: dates[1].toISOString() }
+                  : null,
+              )
+            }
+          />
+          <Button type="primary" onClick={applyGrantFilters}>
+            查询
+          </Button>
+          <Button
+            onClick={() => {
+              setGrantKeyword("");
+              setGrantRange(null);
+              setGrantRangeKey((value) => value + 1);
+              setGrantPage(1);
+              setGrantFilters({});
+            }}
+          >
+            重置
+          </Button>
+          <Typography.Text type="secondary">共 {grantsQuery.data?.total ?? 0} 条</Typography.Text>
+        </Space>
+        <Table
+          rowKey="id"
+          size="small"
+          loading={grantsQuery.isLoading}
+          dataSource={grantsQuery.data?.items ?? []}
+          columns={grantColumns}
+          pagination={{
+            current: grantPage,
+            pageSize: grantSize,
+            total: grantsQuery.data?.total ?? 0,
+            showSizeChanger: true,
+            pageSizeOptions: [10, 20, 50, 100],
+            onChange: (nextPage, nextSize) => {
+              setGrantPage(nextPage);
+              setGrantSize(nextSize);
+            },
+            showTotal: (total) => `共 ${total} 条`,
+          }}
+        />
       </Card>
 
       {account ? (

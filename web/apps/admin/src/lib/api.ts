@@ -861,6 +861,36 @@ export function exportPointsRedemptions(query: PointsRedemptionQuery = {}): Prom
   return downloadCsv(`/points/redemptions/export${toQuery({ ...query })}`, "积分兑换记录.csv");
 }
 
+export interface PointsGrantAdminView {
+  id: string;
+  userId: string;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  points: number;
+  balanceAfter: number;
+  remark: string | null;
+  createdAt: string;
+}
+
+export interface PointsGrantQuery {
+  keyword?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listPointsGrants(query: PointsGrantQuery = {}): Promise<PageData<PointsGrantAdminView>> {
+  return request<PageData<PointsGrantAdminView>>(
+    `/points/grants${toQuery({ ...query, page: query.page ?? 1, size: query.size ?? 20 })}`,
+  );
+}
+
+export function exportPointsGrants(query: PointsGrantQuery = {}): Promise<void> {
+  return downloadCsv(`/points/grants/export${toQuery({ ...query })}`, "积分发放记录.csv");
+}
+
 // ---- 系统设置 / 后台账号（v2.0） ----
 
 export interface AdminAccountView {
