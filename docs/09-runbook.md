@@ -160,6 +160,39 @@ docker compose run --rm --entrypoint sh api-mobile \
   -c 'nc -zv "$DB_HOST" "$DB_PORT"; nc -zv "$REDIS_HOST" "$REDIS_PORT"'
 ```
 
+#### 宿主机 PostgreSQL/Redis 的典型修法
+
+`Connection to host.docker.internal:5432 refused` 表示容器能解析地址，但宿主机 PG 没有对 Docker 网络监听（或 `pg_hba` 拒绝）。宿主机上的 PG/Redis 默认只监听 `127.0.0.1`，容器通过 `host.docker.internal`（宿主机桥接地址）连不上。
+
+```bash
+# 1) 看监听地址：只有 127.0.0.1:5432 / 6379 就说明不对容器开放
+sudo ss -ltnp | grep -E ':(5432|6379)\b'
+
+# 2) PostgreSQL：允许 Docker 网段（Debian/Ubuntu 路径示例）
+sudo sed -i "s/^#\?listen_addresses.*/listen_addresses = '*'/" /etc/postgresql/*/main/postgresql.conf
+echo 'host all all 172.16.0.0/12 scram-sha-256' | sudo tee -a /etc/postgresql/*/main/pg_hba.conf
+sudo systemctl restart postgresql
+# 防火墙只放行 Docker 网段
+sudo ufw allow from 172.16.0.0/12 to any port 5432 proto tcp
+
+# 3) Redis：允许 Docker 网段（或用 requirepass + SPRING_DATA_REDIS_PASSWORD）
+#    /etc/redis/redis.conf: bind 0.0.0.0 / protected-mode no
+sudo systemctl restart redis
+
+# 4) 找到 Docker 网关地址，写入 .env
+ip -4 addr show docker0 | grep inet             # 常见 172.17.0.1
+# 或：docker network inspect tidemall_default --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
+# .env:
+#   DB_HOST=172.17.0.1
+#   REDIS_HOST=172.17.0.1
+
+# 5) 重新启动并验证
+docker compose up -d
+docker compose run --rm --entrypoint sh api-mobile -c 'nc -zv "$DB_HOST" 5432; nc -zv "$REDIS_HOST" 6379'
+```
+
+若 PG/Redis 在另一台机器或另一个容器网络：`DB_HOST`/`REDIS_HOST` 填那台机器的可达 IP，并确保防火墙、`pg_hba.conf`、Redis bind 都放行。
+
 ### 3.1 链上确认延迟 / indexer 停滞
 1. 查看 `chain-indexer` 日志与 `payment.indexer_cursor`。
 2. 核对 `BSC_RPC_URL`、`CHAIN_CONFIRMATIONS`、合约地址。
