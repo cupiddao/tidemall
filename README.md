@@ -51,7 +51,7 @@ docker compose up -d
 docker compose ps
 ```
 
-compose 启动后端 API、MinIO 和 **API-only Nginx**；数据库/缓存使用已有的 PostgreSQL / Redis；`api-mobile` 先执行 Flyway，其它服务等它 healthy 后再启动（外部库未就绪时容器自动重启重试）。三个前端由 **Cloudflare Workers** 托管（各应用已有 `wrangler.toml`），Nginx 只反代 `/api/*` 并开启 CORS；备份/回滚见 [运维手册](./docs/09-runbook.md)。
+compose 启动后端 API 与 MinIO（Nginx 使用已有独立服务）；数据库/缓存使用已有的 PostgreSQL / Redis；`api-mobile` 先执行 Flyway，其它服务等它 healthy 后再启动（外部库未就绪时容器自动重启重试）。三个前端由 **Cloudflare Workers** 托管（各应用已有 `wrangler.toml`）；独立 Nginx 用 `infra/nginx/api.conf` 反代 `/api/*`（含 CORS），备份/回滚见 [运维手册](./docs/09-runbook.md)。
 
 ### 本地开发（不用 Docker）
 

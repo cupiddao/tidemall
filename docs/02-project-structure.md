@@ -118,10 +118,10 @@ contracts/
 
 ```
 infra/
-├── docker-compose.yml           # 5 个后端 / worker / minio / API-only nginx（前端在 Cloudflare Workers）
+├── docker-compose.yml           # 5 个后端 / worker / minio（Nginx 与前端为独立服务）
 ├── .env.example                 # 端口、数据库、RPC、合约地址、JWT 密钥
 ├── docker/{api.Dockerfile,chain-indexer.Dockerfile}
-├── nginx/api.conf               # 仅 /api/* 反代 + CORS（静态页面由 Cloudflare Workers 托管）
+├── nginx/api.conf               # 供独立 Nginx 使用：/api/* 反代 + CORS
 └── observability/prometheus.yml
 ```
 
@@ -135,10 +135,10 @@ infra/
 
 | 服务 | 端口 | 路径 / 部署 |
 | --- | --- | --- |
-| nginx（API-only） | 80 | `/api/app/`、`/api/admin/`、`/api/merchant/` |
-| api-mobile | 8081 | 容器内网，经 nginx 暴露 |
-| api-admin | 8082 | 容器内网，经 nginx 暴露 |
-| api-merchant | 8083 | 容器内网，经 nginx 暴露 |
+| 独立 Nginx | 443 | `/api/app/`、`/api/admin/`、`/api/merchant/`（配置文件 infra/nginx/api.conf） |
+| api-mobile | 8081 | 127.0.0.1（供 Nginx 反代） |
+| api-admin | 8082 | 127.0.0.1（供 Nginx 反代） |
+| api-merchant | 8083 | 127.0.0.1（供 Nginx 反代） |
 | mobile（开发） | 5173 | 生产：Cloudflare Workers |
 | admin（开发） | 5174 | 生产：Cloudflare Workers |
 | merchant（开发） | 5175 | 生产：Cloudflare Workers |

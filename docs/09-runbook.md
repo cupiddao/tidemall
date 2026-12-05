@@ -2,7 +2,7 @@
 
 ## 1. Docker 部署与健康检查
 
-生产环境使用**已有 PostgreSQL / Redis**；compose 只启动后端 API、MinIO 和 **API-only Nginx**。三个前端（移动端 / 平台后台 / 商户后台）由 **Cloudflare Workers** 托管，Nginx 不再代理静态页面。
+生产环境使用**已有 PostgreSQL / Redis**；compose 只启动后端 API 与 MinIO，**Nginx 是已有独立服务**（不在 compose 中）。三个前端（移动端 / 平台后台 / 商户后台）由 **Cloudflare Workers** 托管。
 
 ```bash
 # 1) 准备环境变量（首次）：DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/REDIS_HOST 等
@@ -17,8 +17,8 @@ docker compose up -d
 docker compose ps
 
 # 3) 健康检查（启动顺序：api-mobile 先跑 Flyway，其余服务等它 healthy）
-curl -fsS http://127.0.0.1/healthz               # Nginx 存活
-curl -fsS http://127.0.0.1/api/app/v1/home       # 通过 Nginx 访问后端 API
+curl -fsS http://127.0.0.1:8081/actuator/health  # api-mobile（其他 API 端口 8082/8083）
+curl -fsS https://mall.csbot.win/api/app/v1/home # 经独立 Nginx 访问
 docker compose logs -f --tail=200 api-mobile
 
 # 4) 日常运维
@@ -44,8 +44,9 @@ PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 
 端口与入口：
 
-- **Nginx 只做 API 反代**（`infra/nginx/api.conf`）：`/api/app/ → api-mobile:8081`、`/api/admin/ → api-admin:8082`、`/api/merchant/ → api-merchant:8083`，对外仅暴露 `${HTTP_PORT:-80}:80`。
-- 已内置 CORS（`Access-Control-Allow-Origin: *`，Bearer Token 无 Cookie），Cloudflare Workers 上的 SPA 可跨域直连 API；生产建议给 API 域名配 TLS（Cloudflare 代理或证书）。
+- **独立 Nginx 只做 API 反代**：把 `infra/nginx/api.conf` 放到现有 Nginx 的 `conf.d/`（按实际域名与证书路径修改），`/api/app/ → 127.0.0.1:8081`、`/api/admin/ → 127.0.0.1:8082`、`/api/merchant/ → 127.0.0.1:8083`。
+- compose 将 API 发布到宿主机：`${API_BIND:-127.0.0.1}:8081/8082/8083`（可用 `API_MOBILE_PORT` 等覆盖）。Nginx 不在同一台机器时，把 `API_BIND` 改为 `0.0.0.0` 并加防火墙/安全组，或让 Nginx 加入同一 Docker 网络后改用服务名。
+- 配置已内置 CORS + OPTIONS 预检（`Access-Control-Allow-Origin: *`，Bearer Token 无 Cookie），Cloudflare Workers 上的 SPA 可跨域直连 API；TLS 由现有 Nginx 证书提供（示例为 443 + `mall.csbot.win`）。
 - 前端在 Cloudflare Workers 托管，构建时通过 `VITE_API_BASE_URL` 指向 API 域名并上传静态资源：
 
 ```bash
