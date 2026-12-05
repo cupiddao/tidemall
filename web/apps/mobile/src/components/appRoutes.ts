@@ -23,7 +23,6 @@ export const APP_ROUTES = {
   help: "/help",
   settings: "/settings",
   paymentPassword: "/payment-password",
-  merchantApply: "/merchant-apply",
 } as const;
 
 export type AppRoutePath = (typeof APP_ROUTES)[keyof typeof APP_ROUTES];

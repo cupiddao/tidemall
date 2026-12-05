@@ -11,7 +11,6 @@ const Coupons = lazy(() => import("./pages/Coupons"));
 const Help = lazy(() => import("./pages/Help"));
 const Invite = lazy(() => import("./pages/Invite"));
 const Login = lazy(() => import("./pages/Login"));
-const MerchantApply = lazy(() => import("./pages/MerchantApply"));
 const Home = lazy(() => import("./pages/Home"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail"));
 const Orders = lazy(() => import("./pages/Orders"));
@@ -75,7 +74,6 @@ export default function App() {
           <Route path={APP_ROUTES.help} element={<Help />} />
           <Route path={APP_ROUTES.settings} element={<Settings />} />
           <Route path={APP_ROUTES.paymentPassword} element={<PaymentPassword />} />
-          <Route path={APP_ROUTES.merchantApply} element={<MerchantApply />} />
         </Routes>
       </Suspense>
     </>

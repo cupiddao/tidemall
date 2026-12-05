@@ -1416,7 +1416,7 @@ export default function App() {
             description={
               pending
                 ? "平台审核通过后即可使用商户后台；请不要重复提交。"
-                : "请在潮汐集市 App 的“我的 → 申请成为商户”中查看审核意见并重新提交，或联系平台客服。"
+                : "请联系平台管理员查看审核意见或重新提交入驻资料。"
             }
           />
           <Descriptions column={1} size="small" style={{ marginTop: 16 }}>

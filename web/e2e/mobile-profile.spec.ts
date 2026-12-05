@@ -31,13 +31,6 @@ test("profile menu navigates to help and settings while unimplemented rows stay 
   await addressRow.click();
   await expect(page).toHaveURL(/\/me$/);
 
-  // Merchant onboarding is a real page even when the wallet already owns a merchant.
-  await page.getByRole("link", { name: "申请成为商户" }).click();
-  await expect(page).toHaveURL(/\/merchant-apply$/);
-  await expect(page.getByRole("heading", { name: "商户入驻" })).toBeVisible();
-  await page.getByRole("link", { name: /返回/ }).click();
-  await expect(page).toHaveURL(/\/me$/);
-
   // Help & support.
   await page.getByRole("link", { name: "帮助与客服" }).click();
   await expect(page).toHaveURL(/\/help$/);
