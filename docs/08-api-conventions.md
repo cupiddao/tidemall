@@ -147,12 +147,15 @@ X-Chain-Id: 56
 | POST | `/api/admin/v1/products/{id}:approve` | 商品审核通过（上架） |
 | POST | `/api/admin/v1/products/{id}:reject` | 商品审核驳回 |
 | GET | `/api/admin/v1/points/products` | 积分商品列表（含已下架） |
-| POST | `/api/admin/v1/points/products` | 发布积分商品（`coverImage` 支持 base64 data URL） |
+| POST | `/api/admin/v1/points/products` | 发布积分商品（封面先调 `/points/media` 上传拿 URL 再写入 `coverUrl`） |
 | POST | `/api/admin/v1/points/products/{id}:status` | 积分商品上架/下架 |
-| PUT | `/api/admin/v1/points/products/{id}` | 编辑积分商品（库存≥已兑；可替换 `coverImage`） |
+| PUT | `/api/admin/v1/points/products/{id}` | 编辑积分商品（库存≥已兑；传新的 `coverUrl` 替换封面） |
 | DELETE | `/api/admin/v1/points/products/{id}` | 逻辑删除积分商品（保留数据库记录） |
 | GET | `/api/admin/v1/points/users/{wallet}` | 按钱包查询积分账户 |
-| POST | `/api/admin/v1/points/grants` | 发放积分（写 GRANT 流水） |
+| POST | `/api/admin/v1/points/grants` | 发放积分（按钱包或账号登录名，写 GRANT 流水） |
+| GET | `/api/admin/v1/points/grants?keyword=&createdFrom=&createdTo=&page=&size=` | 发放记录分页（keyword 匹配钱包/账号/昵称） |
+| GET | `/api/admin/v1/points/grants/export?keyword=&createdFrom=&createdTo=` | 按条件导出积分发放记录 CSV（中文表头 + BOM/CRLF） |
+| POST | `/api/admin/v1/points/media` | 上传积分商品封面（multipart，≤2MB，返回 `{key,url}`） |
 | GET | `/api/admin/v1/points/ledger?userId=` | 积分流水（最近 50 条） |
 | GET | `/api/admin/v1/points/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询（keyword 匹配钱包/账号/昵称；teamOf 按团队过滤） |
 | GET | `/api/admin/v1/points/team-summary?identifier=` | 团队概要（上级身份 + 团队人数） |
