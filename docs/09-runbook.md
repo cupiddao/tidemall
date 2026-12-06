@@ -9,7 +9,7 @@
 cd infra
 cp .env.example .env
 sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux 用 sed -i
-# 填 DB_HOST（已在宿主机则保持 host.docker.internal）、DB_PASSWORD、BSC_RPC_URL、VITE_* 等
+# 填 DB_HOST / REDIS_HOST（默认 127.0.0.1）、DB_PASSWORD、JWT_SECRET、VITE_* 等
 
 # 2) 构建 + 启动
 docker compose build
@@ -47,7 +47,7 @@ PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 
 启动优化说明：
 
-- **不再依赖 postgres/redis 容器**：应用直连 `DB_HOST`/`REDIS_HOST`；`extra_hosts: host.docker.internal:host-gateway` 兼容 Linux 上数据库在宿主机的情况。
+- **不再依赖 postgres/redis 容器**：后端使用 host 网络，默认直连宿主机 `127.0.0.1` 上的 `DB_HOST`/`REDIS_HOST`；外部库在其它机器时改成对应 IP。
 - **自愈启动**：外部数据库尚未就绪时，容器会因连库失败退出，`restart: unless-stopped` 会自动重试；健康检查 `start_period: 120s` 给 Flyway 首次迁移留足时间，避免被误判 unhealthy。
 - **迁移串行**：`api-mobile` 先启动并执行 Flyway，`api-admin` / `worker` / `chain-indexer` 通过 `depends_on: service_healthy` 等迁移完成后再启动。
 - **优雅停机**：Java 服务 `stop_grace_period: 30s`，滚动重启不截断在途请求。
@@ -55,7 +55,7 @@ PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 端口与入口：
 
 - **独立 Nginx 只做 API 反代**：把 `infra/nginx/api.conf` 放到现有 Nginx 的 `conf.d/`（按实际域名与证书路径修改），`/api/app/ → 127.0.0.1:8081`、`/api/admin/ → 127.0.0.1:8082`。
-- compose 将 API 发布到宿主机：`${API_BIND:-127.0.0.1}:8081/8082`（可用 `API_MOBILE_PORT`/`API_ADMIN_PORT` 覆盖）。Nginx 不在同一台机器时，把 `API_BIND` 改为 `0.0.0.0` 并加防火墙/安全组，或让 Nginx 加入同一 Docker 网络后改用服务名。
+- compose 使用 host 网络，API 直接监听宿主机 `8081/8082`，worker 为 `8084`；独立 Nginx 反代 `127.0.0.1`。如 Nginx 不在本机，需自行加防火墙/安全组，或用 SSH 隧道。
 - 配置已内置 CORS + OPTIONS 预检（`Access-Control-Allow-Origin: *`，Bearer Token 无 Cookie），Cloudflare Workers 上的 SPA 可跨域直连 API；TLS 由现有 Nginx 证书提供（示例为 443 + `mall.csbot.win`）。
 - 前端在 Cloudflare Workers 托管，构建时通过 `VITE_API_BASE_URL` 指向 API 域名并上传静态资源：
 
@@ -100,7 +100,7 @@ failed to set up container networking: driver failed programming external
 connectivity on endpoint tidemall-minio-1 ... bind: address already in use
 ```
 
-说明宿主机端口冲突（compose 默认发布 `9000/9001`（对象存储）和 `8081/8082`（API））。
+说明宿主机端口冲突（对象存储发布 `9000/9001`，API 直接占用 `8081/8082/8084`）。
 
 ```bash
 # 1) 找到占用进程
@@ -110,7 +110,6 @@ cd infra && docker compose down
 # 3) 改端口后重启（.env）
 #    MINIO_PORT=9100
 #    MINIO_CONSOLE_PORT=9101
-#    API_MOBILE_PORT=9081 / API_ADMIN_PORT=9082
 #    同步改 MINIO_PUBLIC_BASE_URL 和独立 Nginx api.conf 的 upstream
 docker compose up -d
 ```
@@ -155,15 +154,15 @@ docker compose run --rm --entrypoint sh api-mobile \
 
 #### 宿主机 PostgreSQL/Redis 的典型修法
 
-`Connection to host.docker.internal:5432 refused` 表示容器能解析地址，但宿主机 PG 没有对 Docker 网络监听（或 `pg_hba` 拒绝）。宿主机上的 PG/Redis 默认只监听 `127.0.0.1`，容器通过 `host.docker.internal`（宿主机桥接地址）连不上。
+host 网络下容器直接访问宿主机 `127.0.0.1`，宿主机 PG/Redis 保持默认监听即可；若仍连接失败，优先检查 `pg_hba.conf` 是否允许 `127.0.0.1/32`、Redis `protected-mode`/`bind` 与密码配置。
 
 ```bash
-# 1) 看监听地址：只有 127.0.0.1:5432 / 6379 就说明不对容器开放
+# 看监听地址（host 网络下应为 127.0.0.1:5432 / 6379）
 sudo ss -ltnp | grep -E ':(5432|6379)\b'
-
-# 2) PostgreSQL：允许 Docker 网段（Debian/Ubuntu 路径示例）
-sudo sed -i "s/^#\?listen_addresses.*/listen_addresses = '*'/" /etc/postgresql/*/main/postgresql.conf
-echo 'host all all 172.16.0.0/12 scram-sha-256' | sudo tee -a /etc/postgresql/*/main/pg_hba.conf
+# PostgreSQL 本地连接测试
+psql -h 127.0.0.1 -U "$DB_USER" -d "$DB_NAME" -c 'select 1'
+# Redis 连接测试
+redis-cli -h 127.0.0.1 ping
 sudo systemctl restart postgresql
 # 防火墙只放行 Docker 网段
 sudo ufw allow from 172.16.0.0/12 to any port 5432 proto tcp
@@ -186,26 +185,21 @@ docker compose run --rm --entrypoint sh api-mobile -c 'nc -zv "$DB_HOST" 5432; n
 
 若 PG/Redis 在另一台机器或另一个容器网络：`DB_HOST`/`REDIS_HOST` 填那台机器的可达 IP，并确保防火墙、`pg_hba.conf`、Redis bind 都放行。
 
-#### 方案 B：host 网络覆盖（仅 Linux，不想改 PG/Redis 监听）
+#### 方案 B：host 网络（已合并为唯一 compose 模式）
 
-仓库提供 `infra/docker-compose.hostnet.yml`：后端容器直接使用宿主机网络，连接 `127.0.0.1` 的 PG/Redis/MinIO，因此宿主机服务保持默认监听即可。
+`docker-compose.yml` 已内置 host 网络：api-mobile/api-admin/worker 直接监听宿主机端口，连接 `127.0.0.1` 的 PG/Redis/MinIO，不再提供覆盖文件。
 
 ```bash
-# 先确保宿主机 8081-8084 端口空闲（停掉直接运行的 Java 服务）
 cd infra
-docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
-
-# 如 PG/Redis 不在默认端口/地址，可覆盖：
-# HOSTNET_DB_HOST=127.0.0.1 HOSTNET_REDIS_HOST=127.0.0.1 \
-# HOSTNET_MINIO_ENDPOINT=http://127.0.0.1:9000 \
-#   docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
+docker compose up -d
 ```
 
 注意：
 
-- host 网络下 Docker 会忽略 compose 的 `ports`（提示 `Published ports are discarded`），API 直接监听宿主机 8081/8082，独立 Nginx 的 upstream 保持不变（`127.0.0.1:8081` 等）。
-- MinIO 仍以容器运行并发布到 `127.0.0.1:9000`；host 网络的后端通过 `127.0.0.1:9000` 访问它（如改了 `MINIO_PORT`，同步设置 `HOSTNET_MINIO_ENDPOINT`）。
-- 仅 Linux 支持；Docker Desktop（macOS/Windows）没有 host 网络。
+- host 网络仅 Linux 支持；Docker Desktop（macOS/Windows）不可用。
+- 宿主机 `8081/8082/8084` 必须空闲（先停掉直接运行的 Java 服务）；Nginx upstream 指向 `127.0.0.1:8081/8082`。
+- MinIO 仍以容器运行并发布到 `127.0.0.1:9000`；如改 `MINIO_PORT`，同步设置 `MINIO_INTERNAL_ENDPOINT`。
+- 外部 PG/Redis/MinIO 在其它机器时，覆盖 `DB_HOST`/`REDIS_HOST`/`MINIO_INTERNAL_ENDPOINT`。
 
 ### 3.1 链上确认延迟 / indexer 停滞
 1. 查看 `chain-indexer` 日志与 `payment.indexer_cursor`。

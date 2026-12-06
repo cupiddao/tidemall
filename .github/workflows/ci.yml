@@ -112,8 +112,7 @@ jobs:
         run: |
           java -jar platform/apps/mall-api-mobile/target/app.jar > mobile.log 2>&1 &
           java -jar platform/apps/mall-api-admin/target/app.jar > admin.log 2>&1 &
-          java -jar platform/apps/mall-api-merchant/target/app.jar > merchant.log 2>&1 &
-          for port in 8081 8082 8083; do
+          for port in 8081 8082; do
             for i in $(seq 1 60); do
               curl -fsS "http://localhost:$port/actuator/health" | grep -q UP && break
               sleep 2
@@ -145,4 +144,3 @@ jobs:
             web/test-results
             mobile.log
             admin.log
-            merchant.log

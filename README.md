@@ -43,13 +43,13 @@ open-mall/
 cd infra
 cp .env.example .env
 sed -i '' "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env   # Linux 用 sed -i
-# 生产已有 PostgreSQL / Redis：填写 DB_HOST / REDIS_HOST（默认 host.docker.internal）
+# 生产已有 PostgreSQL / Redis：填写 DB_HOST / REDIS_HOST（默认 127.0.0.1，host 网络）
 docker compose build
 docker compose up -d
 docker compose ps
 ```
 
-compose 启动后端 API 与 MinIO（Nginx 使用已有独立服务）；数据库/缓存使用已有的 PostgreSQL / Redis（Linux 上不想改 PG/Redis 监听可用 `docker-compose.hostnet.yml` 走 host 网络）；`api-mobile` 先执行 Flyway，其它服务等它 healthy 后再启动（外部库未就绪时容器自动重启重试）。三个前端由 **Cloudflare Workers** 托管（各应用已有 `wrangler.toml`）；独立 Nginx 用 `infra/nginx/api.conf` 反代 `/api/*`（含 CORS），备份/回滚见 [运维手册](./docs/09-runbook.md)。
+compose 启动后端 API 与 MinIO（Nginx 使用已有独立服务）；数据库/缓存使用已有的 PostgreSQL / Redis；后端容器使用 host 网络直连本机 127.0.0.1（Linux 生产部署）；`api-mobile` 先执行 Flyway，其它服务等它 healthy 后再启动（外部库未就绪时容器自动重启重试）。三个前端由 **Cloudflare Workers** 托管（各应用已有 `wrangler.toml`）；独立 Nginx 用 `infra/nginx/api.conf` 反代 `/api/*`（含 CORS），备份/回滚见 [运维手册](./docs/09-runbook.md)。
 
 ### 本地开发（不用 Docker）
 

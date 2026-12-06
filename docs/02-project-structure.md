@@ -117,7 +117,6 @@ contracts/
 ```
 infra/
 ├── docker-compose.yml           # 5 个后端 / worker / minio（Nginx 与前端为独立服务）
-├── docker-compose.hostnet.yml   # Linux 覆盖：后端使用 host 网络直连本机 PG/Redis
 ├── .env.example                 # 端口、数据库、RPC、合约地址、JWT 密钥
 ├── docker/{api.Dockerfile,chain-indexer.Dockerfile}
 ├── nginx/api.conf               # 供独立 Nginx 使用：/api/* 反代 + CORS
