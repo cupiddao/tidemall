@@ -81,3 +81,39 @@ export interface TeamRedemptionsView {
 export function fetchTeamRedemptions(page: number, size: number): Promise<TeamRedemptionsView> {
   return api.get<TeamRedemptionsView>(`/points/team/redemptions?page=${page}&size=${size}`);
 }
+
+export interface PointsYieldPositionView {
+  id: string;
+  redemptionId: string;
+  productTitle: string;
+  principal: number;
+  totalYield: number;
+  estimatedPeriodYield: number;
+  periodsPaid: number;
+  totalPeriods: number;
+  status: string;
+  startsAt: string;
+  nextPayoutAt: string;
+  endsAt: string;
+}
+
+export interface PointsYieldRecordView {
+  id: string;
+  points: number;
+  remark: string;
+  createdAt: string;
+}
+
+export interface PointsYieldOverviewView {
+  monthlyRateBps: number;
+  totalPeriods: number;
+  totalPrincipal: number;
+  totalYield: number;
+  activeCount: number;
+  positions: PointsYieldPositionView[];
+  records: PointsYieldRecordView[];
+}
+
+export function fetchMyPointsYields(): Promise<PointsYieldOverviewView> {
+  return api.get<PointsYieldOverviewView>("/points/yields");
+}

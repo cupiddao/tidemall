@@ -1,7 +1,12 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { APP_ROUTES } from "../components/appRoutes";
-import { fetchMyPointsRedemptions, type PointsRedemptionView } from "../lib/points";
+import {
+  fetchMyPointsRedemptions,
+  fetchMyPointsYields,
+  type PointsRedemptionView,
+  type PointsYieldPositionView,
+} from "../lib/points";
 import { useSessionToken } from "../lib/session";
 
 const STATUS_META: Record<string, { label: string; tone: string; dot: string }> = {
@@ -48,6 +53,61 @@ function RedemptionCard({ redemption }: { redemption: PointsRedemptionView }) {
   );
 }
 
+function YieldPositionCard({ position, monthlyRate }: { position: PointsYieldPositionView; monthlyRate: number }) {
+  const finished = position.status === "FINISHED";
+  const progress = Math.min(100, Math.round((position.periodsPaid / position.totalPeriods) * 100));
+  return (
+    <article className="fintech-card p-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="line-clamp-1 text-sm font-semibold text-[var(--text-1)]">
+            {position.productTitle}
+          </p>
+          <p className="mt-1 text-[11px] text-[var(--text-3)]">
+            本金 {formatPoints(position.principal)} 积分 · 月化 {monthlyRate.toFixed(2)}%
+          </p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
+            finished
+              ? "bg-black/[0.05] text-[var(--text-3)]"
+              : "bg-[var(--brand-soft)] text-brand"
+          }`}
+        >
+          {finished ? "已结束" : "产出中"}
+        </span>
+      </header>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+        <div>
+          <p className="text-[var(--text-3)]">累计产出</p>
+          <p className="font-num mt-0.5 text-sm font-semibold text-[var(--success)]">
+            +{formatPoints(position.totalYield)}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[var(--text-3)]">每期约</p>
+          <p className="font-num mt-0.5 text-sm font-semibold">
+            +{formatPoints(position.estimatedPeriodYield)}
+          </p>
+        </div>
+      </div>
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--line)]">
+        <span className="block h-full rounded-full bg-brand-gradient-wide" style={{ width: `${progress}%` }} />
+      </div>
+      <div className="mt-1.5 flex items-center justify-between text-[10px] text-[var(--text-3)]">
+        <span>
+          第 {position.periodsPaid}/{position.totalPeriods} 期
+        </span>
+        <span>
+          {finished
+            ? "已满 180 天"
+            : `下次产出 ${new Date(position.nextPayoutAt).toLocaleDateString("zh-CN")}`}
+        </span>
+      </div>
+    </article>
+  );
+}
+
 export default function PointsOrders() {
   const token = useSessionToken();
   const query = useQuery({
@@ -56,8 +116,15 @@ export default function PointsOrders() {
     enabled: Boolean(token),
   });
 
+  const yieldsQuery = useQuery({
+    queryKey: ["points", "yields"],
+    queryFn: fetchMyPointsYields,
+    enabled: Boolean(token),
+  });
   const items = query.data ?? [];
   const totalPoints = items.reduce((sum, item) => sum + item.pointsCost, 0);
+  const yields = yieldsQuery.data;
+  const monthlyRate = (yields?.monthlyRateBps ?? 0) / 100;
 
   return (
     <div className="min-h-screen px-3 pb-10 pt-4">
@@ -95,6 +162,48 @@ export default function PointsOrders() {
               </span>
             </div>
           </section>
+
+          {yieldsQuery.data ? (
+            <section className="mt-3">
+              <div className="mb-2 flex items-end justify-between px-1">
+                <div>
+                  <h2 className="text-sm font-semibold">积分产出</h2>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-3)]">
+                    兑换后每 10 天产出一次，最多 180 天（18 期）
+                  </p>
+                </div>
+                <span className="rounded-full bg-[var(--gold-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#8a6410]">
+                  月化 {monthlyRate.toFixed(2)}%
+                </span>
+              </div>
+              {yields!.positions.length ? (
+                <div className="space-y-2">
+                  {yields!.positions.map((position) => (
+                    <YieldPositionCard key={position.id} position={position} monthlyRate={monthlyRate} />
+                  ))}
+                </div>
+              ) : (
+                <p className="fintech-card p-4 text-[11px] text-[var(--text-3)]">
+                  兑换积分商品后自动开始产出，每 10 天到账一次。
+                </p>
+              )}
+              {yields!.records.length ? (
+                <div className="fintech-card mt-2 p-3">
+                  <p className="mb-1.5 text-[11px] font-medium text-[var(--text-2)]">产出明细</p>
+                  <ul className="space-y-1.5">
+                    {yields!.records.slice(0, 5).map((record) => (
+                      <li key={record.id} className="flex items-center justify-between text-[11px]">
+                        <span className="line-clamp-1 text-[var(--text-3)]">{record.remark}</span>
+                        <span className="font-num shrink-0 font-semibold text-[var(--success)]">
+                          +{formatPoints(record.points)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
 
           {query.isLoading ? (
             <p className="py-10 text-center text-sm text-[var(--text-3)]">加载中…</p>
