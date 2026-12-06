@@ -24,8 +24,11 @@ public class RequireRoleAspect {
         Set<String> granted = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
+        if (requireRole.value().length == 0) {
+            throw new BizException(SecurityErrorCode.ROLE_REQUIRED, "role is not configured");
+        }
         boolean allowed = Arrays.stream(requireRole.value())
-                .allMatch(role -> granted.contains("ROLE_" + role));
+                .anyMatch(role -> granted.contains("ROLE_" + role));
         if (!allowed) {
             throw new BizException(SecurityErrorCode.ROLE_REQUIRED, "insufficient role");
         }

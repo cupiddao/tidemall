@@ -39,6 +39,10 @@ final class CsvExport {
 
     private static String escape(Object value) {
         String text = value == null ? "" : String.valueOf(value);
+        // 防止 Excel/WPS 公式注入：= + - @ 以及制表符/回车开头的单元格加文本前缀
+        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
         if (text.indexOf(',') >= 0 || text.indexOf('"') >= 0
                 || text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0) {
             return '"' + text.replace("\"", "\"\"") + '"';

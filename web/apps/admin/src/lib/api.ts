@@ -56,6 +56,21 @@ export function saveSession(session: Session): void {
   notify();
 }
 
+/** 退出登录前通知后端吊销 refresh token（best-effort，不阻塞本地清理）。 */
+export async function revokeSession(): Promise<void> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return;
+  try {
+    await fetch(`${BASE}/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+  } catch {
+    // 网络失败也继续清理本地会话
+  }
+}
+
 export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);

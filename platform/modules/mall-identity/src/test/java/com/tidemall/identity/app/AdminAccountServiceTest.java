@@ -7,6 +7,7 @@ import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.AppUserRepository;
 import com.tidemall.identity.domain.Credential;
 import com.tidemall.identity.domain.CredentialRepository;
+import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,12 +35,14 @@ class AdminAccountServiceTest {
     private CredentialRepository credentials;
     @Mock
     private PasswordHasher hasher;
+    @Mock
+    private RefreshTokenRepository refreshTokens;
 
     private AdminAccountService service;
 
     @BeforeEach
     void setUp() {
-        service = new AdminAccountService(users, credentials, hasher);
+        service = new AdminAccountService(users, credentials, hasher, refreshTokens);
     }
 
     @Test

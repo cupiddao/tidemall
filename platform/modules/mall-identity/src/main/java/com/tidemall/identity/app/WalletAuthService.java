@@ -111,6 +111,10 @@ public class WalletAuthService implements AuthApi {
         }
         AppUser user = users.findById(stored.getUserId())
                 .orElseThrow(() -> new BizException(AuthErrorCode.TOKEN_INVALID, "user not found"));
+        if (!"ACTIVE".equals(user.getStatus())) {
+            refreshTokens.revokeAllForUser(user.getId(), now);
+            throw new BizException(AuthErrorCode.ACCOUNT_DISABLED, "账号已被停用，请联系平台客服");
+        }
         String effectiveDevice = deviceId != null ? deviceId : stored.getDeviceId();
         return tokenIssuer.issue(user, effectiveDevice);
     }

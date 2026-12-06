@@ -64,18 +64,45 @@ public class PointsController {
         return ApiResponse.ok(pointsYieldApi.updateSettings(command));
     }
 
+    private static final java.util.Set<String> ALLOWED_COVER_TYPES =
+            java.util.Set.of("image/png", "image/jpeg", "image/webp", "image/gif");
+
+    /** 校验文件头，避免仅靠客户端 Content-Type 伪造上传 HTML/SVG。 */
+    private static boolean looksLikeImage(byte[] data) {
+        if (data == null || data.length < 12) {
+            return false;
+        }
+        if ((data[0] & 0xFF) == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G') {
+            return true;
+        }
+        if ((data[0] & 0xFF) == 0xFF && (data[1] & 0xFF) == 0xD8 && (data[2] & 0xFF) == 0xFF) {
+            return true;
+        }
+        if (data[0] == 'G' && data[1] == 'I' && data[2] == 'F' && data[3] == '8') {
+            return true;
+        }
+        return data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+                && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P';
+    }
+
     /** 上传积分商品封面：复用 catalog 的 MinIO 存储，返回公网 URL 供 coverUrl 使用。 */
     @PostMapping(value = "/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<StorageApi.StoredFile> uploadCover(@RequestPart("file") MultipartFile file)
             throws IOException {
-        if (file.getContentType() == null || !file.getContentType().startsWith("image/")) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "仅支持图片上传");
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_COVER_TYPES.contains(contentType.toLowerCase())) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED,
+                    "仅支持 PNG/JPEG/WebP/GIF 图片");
         }
         if (file.getSize() > MAX_COVER_BYTES) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED, "封面图片不能超过 2MB");
         }
+        byte[] bytes = file.getBytes();
+        if (!looksLikeImage(bytes)) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "图片文件内容不合法");
+        }
         return ApiResponse.ok(storageApi.upload("points", file.getOriginalFilename(),
-                file.getContentType(), file.getBytes()));
+                contentType, bytes));
     }
 
     @GetMapping("/products")

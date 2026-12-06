@@ -8,6 +8,7 @@ import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.AppUserRepository;
 import com.tidemall.identity.domain.Credential;
 import com.tidemall.identity.domain.CredentialRepository;
+import com.tidemall.identity.domain.RefreshTokenRepository;
 import com.tidemall.identity.domain.FrontUserSearchRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,12 +41,14 @@ class FrontUserAdminServiceTest {
     private CredentialRepository credentials;
     @Mock
     private PasswordHasher hasher;
+    @Mock
+    private RefreshTokenRepository refreshTokens;
 
     private FrontUserAdminService service;
 
     @BeforeEach
     void setUp() {
-        service = new FrontUserAdminService(searchRepository, users, credentials, hasher);
+        service = new FrontUserAdminService(searchRepository, users, credentials, hasher, refreshTokens);
     }
 
     @Test

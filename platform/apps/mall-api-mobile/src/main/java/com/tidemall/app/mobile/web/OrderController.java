@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/app/v1/orders")
@@ -40,8 +39,12 @@ public class OrderController {
     public ApiResponse<OrderApi.OrderView> createWithPoints(
             @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody OrderApi.CreatePointsOrderCommand command) {
-        return ApiResponse.ok(orderApi.createPaidWithPoints(CurrentUser.requireId(), command,
-                idempotencyKey == null ? UUID.randomUUID().toString() : idempotencyKey));
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new com.tidemall.common.core.BizException(
+                    com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED,
+                    "Idempotency-Key header is required");
+        }
+        return ApiResponse.ok(orderApi.createPaidWithPoints(CurrentUser.requireId(), command, idempotencyKey));
     }
 
     @GetMapping

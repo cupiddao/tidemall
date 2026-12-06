@@ -8,6 +8,7 @@ import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.AppUserRepository;
 import com.tidemall.identity.domain.Credential;
 import com.tidemall.identity.domain.CredentialRepository;
+import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,15 +25,18 @@ public class PasswordAuthService implements PasswordAuthApi {
     private final PasswordHasher hasher;
     private final TokenIssuer tokenIssuer;
     private final ReferralService referralService;
+    private final RefreshTokenRepository refreshTokens;
 
     public PasswordAuthService(AppUserRepository users, CredentialRepository credentials,
                                PasswordHasher hasher, TokenIssuer tokenIssuer,
-                               ReferralService referralService) {
+                               ReferralService referralService,
+                               RefreshTokenRepository refreshTokens) {
         this.users = users;
         this.credentials = credentials;
         this.hasher = hasher;
         this.tokenIssuer = tokenIssuer;
         this.referralService = referralService;
+        this.refreshTokens = refreshTokens;
     }
 
     @Override
@@ -63,11 +67,13 @@ public class PasswordAuthService implements PasswordAuthApi {
     public AuthApi.TokenResponse login(PasswordLoginRequest request) {
         String loginName = normalize(request.username());
         Instant now = Instant.now();
-        Credential credential = credentials.findByLoginName(loginName).orElse(null);
-        if (credential == null) {
+        Credential found = credentials.findByLoginName(loginName).orElse(null);
+        if (found == null) {
             hasher.burnTime(request.password());
             throw new BizException(AuthErrorCode.INVALID_CREDENTIALS, "账号或密码错误");
         }
+        // 失败计数必须串行化，避免并发登录请求互相覆盖计数绕过锁定
+        Credential credential = credentials.findByIdForUpdate(found.getUserId()).orElse(found);
         if (credential.isLocked(now)) {
             throw new BizException(AuthErrorCode.ACCOUNT_LOCKED, "登录失败次数过多，请 15 分钟后再试");
         }
@@ -105,6 +111,7 @@ public class PasswordAuthService implements PasswordAuthApi {
         }
         credential.changePassword(hasher.hash(command.newPassword()));
         credentials.save(credential);
+        refreshTokens.revokeAllForUser(userId, now);
     }
 
     private static String normalize(String username) {

@@ -10,11 +10,13 @@ import com.tidemall.identity.domain.AppUserRepository;
 import com.tidemall.identity.domain.Credential;
 import com.tidemall.identity.domain.CredentialRepository;
 import com.tidemall.identity.domain.FrontUserSearchRepository;
+import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,13 +30,16 @@ public class FrontUserAdminService implements FrontUserAdminApi {
     private final AppUserRepository users;
     private final CredentialRepository credentials;
     private final PasswordHasher hasher;
+    private final RefreshTokenRepository refreshTokens;
 
     public FrontUserAdminService(FrontUserSearchRepository searchRepository, AppUserRepository users,
-                                 CredentialRepository credentials, PasswordHasher hasher) {
+                                 CredentialRepository credentials, PasswordHasher hasher,
+                                 RefreshTokenRepository refreshTokens) {
         this.searchRepository = searchRepository;
         this.users = users;
         this.credentials = credentials;
         this.hasher = hasher;
+        this.refreshTokens = refreshTokens;
     }
 
     @Override
@@ -63,6 +68,9 @@ public class FrontUserAdminService implements FrontUserAdminApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "用户不存在"));
         user.changeStatus(status);
         users.save(user);
+        if ("FROZEN".equals(status)) {
+            refreshTokens.revokeAllForUser(userId, Instant.now());
+        }
         Credential credential = credentials.findById(userId).orElse(null);
         return toView(user, credential);
     }
@@ -74,6 +82,7 @@ public class FrontUserAdminService implements FrontUserAdminApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.resetPassword(hasher.hash(password));
         credentials.save(credential);
+        refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
     @Override
@@ -83,6 +92,7 @@ public class FrontUserAdminService implements FrontUserAdminApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.requirePasswordChange();
         credentials.save(credential);
+        refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
     private static FrontUserView toView(AppUser user, Credential credential) {

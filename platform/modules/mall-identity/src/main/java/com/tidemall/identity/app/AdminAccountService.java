@@ -7,10 +7,12 @@ import com.tidemall.identity.domain.AppUser;
 import com.tidemall.identity.domain.AppUserRepository;
 import com.tidemall.identity.domain.Credential;
 import com.tidemall.identity.domain.CredentialRepository;
+import com.tidemall.identity.domain.RefreshTokenRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -27,12 +29,14 @@ public class AdminAccountService implements AdminAccountApi {
     private final AppUserRepository users;
     private final CredentialRepository credentials;
     private final PasswordHasher hasher;
+    private final RefreshTokenRepository refreshTokens;
 
     public AdminAccountService(AppUserRepository users, CredentialRepository credentials,
-                               PasswordHasher hasher) {
+                               PasswordHasher hasher, RefreshTokenRepository refreshTokens) {
         this.users = users;
         this.credentials = credentials;
         this.hasher = hasher;
+        this.refreshTokens = refreshTokens;
     }
 
     @Override
@@ -76,6 +80,7 @@ public class AdminAccountService implements AdminAccountApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.resetPassword(hasher.hash(command.password()));
         credentials.save(credential);
+        refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
     @Override
@@ -85,6 +90,7 @@ public class AdminAccountService implements AdminAccountApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.requirePasswordChange();
         credentials.save(credential);
+        refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
     private static AdminAccountView toView(AppUser user, Credential credential) {

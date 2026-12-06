@@ -43,6 +43,7 @@ import {
   listBanners,
   listAttributes,
   listCategories,
+  revokeSession,
   listCoupons,
   listFlashSales,
   listFloors,
@@ -1225,7 +1226,14 @@ export default function App() {
           <Typography.Title level={5} style={{ margin: 0 }}>
             {active === "points" ? "积分管理" : active === "products" ? "商品发布" : active === "orders" ? "订单管理" : "平台后台"}
           </Typography.Title>
-          <Button size="small" onClick={() => { clearToken(); clearRoles(); setToken(null); }}>退出登录</Button>
+          <Button size="small" onClick={() => {
+            void revokeSession().finally(() => {
+              clearToken();
+              clearRoles();
+              queryClient.clear();
+              setToken(null);
+            });
+          }}>退出登录</Button>
         </Header>
         <Content style={{ padding: 24 }}>
           {active === "points" ? <PointsPage /> : null}
