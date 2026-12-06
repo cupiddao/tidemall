@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { formatUsdt } from "@tidemall/shared";
 import { APP_ROUTES } from "../components/appRoutes";
 import { ProductCard } from "../components/ProductCard";
 import { WalletButton } from "../components/WalletButton";
+import { PointsRedeemDialog } from "../components/PointsRedeemDialog";
 import {
   fetchCategories,
   fetchHome,
@@ -15,6 +17,7 @@ import {
 import { categories, products } from "../mock";
 import type { UiProduct } from "../lib/catalog";
 import { useSessionToken } from "../lib/session";
+import { fetchPointsProducts, type PointsProductView } from "../lib/points";
 import { assetUrl } from "../lib/assets";
 
 const fallbackProducts: UiProduct[] = products.map((product) => ({
@@ -53,6 +56,10 @@ const CATEGORY_TONES = [
   "from-[#f4f6fa] to-[#e8edf5]",
 ];
 
+function formatPoints(value: number): string {
+  return value.toLocaleString("zh-CN");
+}
+
 function toUi(item: ProductSummary): UiProduct {
   return toUiProduct(item);
 }
@@ -84,7 +91,11 @@ export default function Home() {
   const token = useSessionToken();
   const homeQuery = useQuery({ queryKey: ["marketing", "home"], queryFn: fetchHome });
   const categoryQuery = useQuery({ queryKey: ["catalog", "categories"], queryFn: fetchCategories });
+  const pointsProductsQuery = useQuery({ queryKey: ["points", "products"], queryFn: fetchPointsProducts });
+  const [pointsFeedback, setPointsFeedback] = useState<string | null>(null);
+  const [redeemProduct, setRedeemProduct] = useState<PointsProductView | null>(null);
   const home = homeQuery.data;
+  const pointsProducts = pointsProductsQuery.data ?? [];
 
   const apiCategories = categoryQuery.data?.length
     ? categoryQuery.data.slice(0, 10).map((category) => ({ id: category.id, name: category.name }))
@@ -267,6 +278,82 @@ export default function Home() {
         </section>
       ) : null}
 
+      {pointsProducts.length ? (
+        <section className="mt-3">
+          <div className="mb-2 flex items-end justify-between px-1">
+            <div>
+              <h2 className="text-[15px] font-bold tracking-tight text-[var(--text-1)]">积分好物</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--text-3)]">积分直接兑换，无需 USDT</p>
+            </div>
+            <Link to={APP_ROUTES.points} className="text-[11px] text-brand">
+              全部 ›
+            </Link>
+          </div>
+          <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-1 pb-1">
+            {pointsProducts.slice(0, 8).map((product) => {
+              const soldOut = product.stock - product.exchanged <= 0;
+              return (
+                <article key={product.id} className="fintech-card w-[132px] shrink-0 overflow-hidden">
+                  <div className="relative aspect-square bg-[var(--brand-soft)]">
+                    <img
+                      src={assetUrl(product.coverUrl)}
+                      alt={product.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    {soldOut ? (
+                      <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[9px] text-white">
+                        已兑完
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="p-2">
+                    <p className="line-clamp-2 min-h-[2.2em] text-[11px] font-medium leading-snug">
+                      {product.title}
+                    </p>
+                    <p className="mt-1 flex items-baseline gap-1">
+                      <span className="font-num text-sm font-bold text-price">
+                        {formatPoints(product.pointsPrice)}
+                      </span>
+                      <span className="text-[9px] text-[var(--text-3)]">积分/份</span>
+                    </p>
+                    <p className="mt-0.5 text-[9px] text-[var(--text-3)]">
+                      已兑 {product.exchanged}/{product.stock} · 每人限 {product.perUserLimit} 份
+                    </p>
+                    {!token ? (
+                      <Link
+                        to={APP_ROUTES.login}
+                        state={{ from: APP_ROUTES.home }}
+                        className="mt-1.5 block rounded-full bg-brand-gradient py-1 text-center text-[10px] font-semibold text-white"
+                      >
+                        登录后兑换
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={soldOut}
+                        onClick={() => {
+                          setPointsFeedback(null);
+                          setRedeemProduct(product);
+                        }}
+                        className="mt-1.5 w-full rounded-full bg-brand-gradient py-1 text-[10px] font-semibold text-white disabled:opacity-40"
+                      >
+                        {soldOut ? "已兑完" : "积分兑换"}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {pointsFeedback ? (
+            <p className="mx-1 mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] text-emerald-600">
+              {pointsFeedback}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       {flashSale ? (
         <section className="mx-3 mt-3 rounded-[18px] border border-[var(--line)] bg-[linear-gradient(120deg,#f1f7fb_0%,#fff_65%)] p-3">
           <div className="flex items-center gap-2">
@@ -334,6 +421,20 @@ export default function Home() {
         </div>
       </section>
 
+      {redeemProduct ? (
+        <PointsRedeemDialog
+          product={redeemProduct}
+          fromPath={APP_ROUTES.home}
+          onClose={() => setRedeemProduct(null)}
+          onSuccess={(redemption) =>
+            setPointsFeedback(
+              `已兑换「${redemption.productTitle}」×${redemption.quantity}，扣除 ${formatPoints(
+                redemption.pointsCost,
+              )} 积分`,
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }
