@@ -434,6 +434,21 @@ public class OrderService implements OrderApi {
     }
 
     @Override
+    @Transactional
+    public AfterSaleView approveAfterSaleWithPoints(String aftersaleNo, UUID reviewerId, String note) {
+        AfterSaleView decided = decideAfterSale(aftersaleNo, reviewerId, null, true, note);
+        OrderAfterSale afterSale = afterSales.findByAftersaleNo(decided.aftersaleNo())
+                .orElseThrow(() -> new BizException(OrderErrorCode.ORDER_AFTERSALE_NOT_FOUND,
+                        "after-sale not found"));
+        Order order = orders.findById(afterSale.getOrderId())
+                .orElseThrow(() -> new BizException(OrderErrorCode.ORDER_NOT_FOUND, "order not found"));
+        pointsPaymentApi.refundOrder(order.getBuyerId(), order.getPointsCost(), order.getId(),
+                order.getOrderNo());
+        markRefunded(order.getId(), "POINTS");
+        return decided;
+    }
+
+    @Override
     public List<AfterSaleView> listAfterSales(UUID merchantId, String status, int limit) {
         if (limit < 1 || limit > MAX_PAGE_SIZE) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED,

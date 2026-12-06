@@ -57,22 +57,9 @@ tidemall:
     domain: ${AUTH_DOMAIN:localhost}
     nonce-ttl: PT5M
     bootstrap-admin-wallets: ${PLATFORM_ADMIN_WALLETS:}
-  payment:
-    enabled: ${PAYMENT_ENABLED:true}
-    chain-id: ${CHAIN_ID:97}
-    token-address: ${USDT_ADDRESS:0x0000000000000000000000000000000000000000}
-    token-decimals: ${USDT_DECIMALS:18}
-    router-address: ${PAYMENT_ROUTER_ADDRESS:0x0000000000000000000000000000000000000000}
-    confirmations: ${CHAIN_CONFIRMATIONS:3}
   order:
     enabled: ${ORDER_ENABLED:true}
-  settlement:
-    chain-id: ${CHAIN_ID:97}
-    router-address: ${PAYMENT_ROUTER_ADDRESS:0x0000000000000000000000000000000000000000}
   worker:
     order-timeout: PT15M
     auto-complete-after: P7D
     auto-complete-scan-ms: 60000
-    settlement-sync-ms: 30000
-    payment-expiry-scan-ms: 60000
-    recon-cron: "0 0 2 * * *"

@@ -1,4 +1,4 @@
-# Linux 专用覆盖文件：API / worker / chain-indexer 使用 host 网络，
+# Linux 专用覆盖文件：API / worker 使用 host 网络，
 # 直接访问宿主机 127.0.0.1 上的 PostgreSQL / Redis / MinIO，无需改宿主机服务监听地址。
 #
 # 用法：
@@ -27,10 +27,6 @@ services:
     network_mode: host
     environment: *hostnet-env
 
-
-  chain-indexer:
-    network_mode: host
-    environment: *hostnet-env
 
   worker:
     network_mode: host

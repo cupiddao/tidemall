@@ -9,8 +9,6 @@ import com.tidemall.fulfillment.api.FulfillmentApi;
 import com.tidemall.identity.api.AuthApi;
 import com.tidemall.identity.api.UserApi;
 import com.tidemall.order.api.OrderApi;
-import com.tidemall.payment.api.PaymentApi;
-import com.tidemall.payment.api.PaymentErrorCode;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -36,14 +34,11 @@ import java.util.UUID;
 public class OrderAdminController {
 
     private final OrderApi orderApi;
-    private final PaymentApi paymentApi;
     private final FulfillmentApi fulfillmentApi;
     private final UserApi userApi;
 
-    public OrderAdminController(OrderApi orderApi, PaymentApi paymentApi, FulfillmentApi fulfillmentApi,
-                                UserApi userApi) {
+    public OrderAdminController(OrderApi orderApi, FulfillmentApi fulfillmentApi, UserApi userApi) {
         this.orderApi = orderApi;
-        this.paymentApi = paymentApi;
         this.fulfillmentApi = fulfillmentApi;
         this.userApi = userApi;
     }
@@ -81,10 +76,9 @@ public class OrderAdminController {
     @GetMapping("/{orderNo}")
     public ApiResponse<OrderDetail> detail(@PathVariable String orderNo) {
         OrderApi.OrderView order = orderApi.getForAdmin(orderNo);
-        PaymentApi.PaymentIntentView payment = paymentApi.findIntentForAdmin(order.orderNo()).orElse(null);
         FulfillmentApi.ShipmentView shipment = fulfillmentApi.findShipment(order.id()).orElse(null);
         List<OrderApi.StatusHistoryView> timeline = orderApi.getStatusHistory(order.orderNo());
-        return ApiResponse.ok(new OrderDetail(order, payment, shipment, timeline));
+        return ApiResponse.ok(new OrderDetail(order, shipment, timeline));
     }
 
     @GetMapping("/{orderNo}/history")
@@ -92,16 +86,7 @@ public class OrderAdminController {
         return ApiResponse.ok(orderApi.getStatusHistory(orderNo));
     }
 
-    @GetMapping("/{orderNo}/payment")
-    public ApiResponse<PaymentApi.PaymentIntentView> payment(@PathVariable String orderNo) {
-        orderApi.getForAdmin(orderNo);
-        return ApiResponse.ok(paymentApi.findIntentForAdmin(orderNo)
-                .orElseThrow(() -> new BizException(PaymentErrorCode.PAYMENT_NOT_FOUND,
-                        "payment not found")));
-    }
-
     public record OrderDetail(OrderApi.OrderView order,
-                              PaymentApi.PaymentIntentView payment,
                               FulfillmentApi.ShipmentView shipment,
                               List<OrderApi.StatusHistoryView> timeline) {
     }

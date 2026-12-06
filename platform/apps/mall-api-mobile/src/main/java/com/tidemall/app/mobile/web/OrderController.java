@@ -5,7 +5,6 @@ import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.fulfillment.api.FulfillmentApi;
 import com.tidemall.order.api.OrderApi;
-import com.tidemall.settlement.api.SettlementApi;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,12 +23,10 @@ public class OrderController {
 
     private final OrderApi orderApi;
     private final FulfillmentApi fulfillmentApi;
-    private final SettlementApi settlementApi;
 
-    public OrderController(OrderApi orderApi, FulfillmentApi fulfillmentApi, SettlementApi settlementApi) {
+    public OrderController(OrderApi orderApi, FulfillmentApi fulfillmentApi) {
         this.orderApi = orderApi;
         this.fulfillmentApi = fulfillmentApi;
-        this.settlementApi = settlementApi;
     }
 
     @PostMapping
@@ -69,7 +66,6 @@ public class OrderController {
     public ApiResponse<OrderApi.OrderView> confirm(@PathVariable String orderNo) {
         OrderApi.OrderView order = orderApi.confirmReceipt(CurrentUser.requireId(), orderNo);
         fulfillmentApi.markDelivered(order.id());
-        settlementApi.syncOrder(order.id());
         return ApiResponse.ok(order);
     }
 

@@ -5,7 +5,6 @@ import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.security.RequireRole;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.order.api.OrderApi;
-import com.tidemall.payment.api.PaymentApi;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,11 +22,9 @@ public class AfterSaleController {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final OrderApi orderApi;
-    private final PaymentApi paymentApi;
 
-    public AfterSaleController(OrderApi orderApi, PaymentApi paymentApi) {
+    public AfterSaleController(OrderApi orderApi) {
         this.orderApi = orderApi;
-        this.paymentApi = paymentApi;
     }
 
     /**
@@ -48,9 +45,9 @@ public class AfterSaleController {
     @PostMapping("/{aftersaleNo}:approve")
     public ApiResponse<DecisionResponse> approve(@PathVariable String aftersaleNo,
                                                  @RequestBody(required = false) DecisionRequest request) {
-        OrderApi.AfterSaleView afterSale = orderApi.decideAfterSale(aftersaleNo, CurrentUser.requireId(),
-                null, true, request == null ? null : request.note());
-        return ApiResponse.ok(new DecisionResponse(afterSale, paymentApi.prepareRefund(afterSale.orderNo())));
+        OrderApi.AfterSaleView afterSale = orderApi.approveAfterSaleWithPoints(aftersaleNo,
+                CurrentUser.requireId(), request == null ? null : request.note());
+        return ApiResponse.ok(new DecisionResponse(afterSale));
     }
 
     @PostMapping("/{aftersaleNo}:reject")
@@ -58,12 +55,12 @@ public class AfterSaleController {
                                                 @RequestBody(required = false) DecisionRequest request) {
         OrderApi.AfterSaleView afterSale = orderApi.decideAfterSale(aftersaleNo, CurrentUser.requireId(),
                 null, false, request == null ? null : request.note());
-        return ApiResponse.ok(new DecisionResponse(afterSale, null));
+        return ApiResponse.ok(new DecisionResponse(afterSale));
     }
 
     public record DecisionRequest(@Size(max = 500) String note) {
     }
 
-    public record DecisionResponse(OrderApi.AfterSaleView afterSale, PaymentApi.RefundView refund) {
+    public record DecisionResponse(OrderApi.AfterSaleView afterSale) {
     }
 }

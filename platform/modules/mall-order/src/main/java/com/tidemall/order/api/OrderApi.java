@@ -63,6 +63,9 @@ public interface OrderApi {
     AfterSaleView decideAfterSale(String aftersaleNo, UUID reviewerId, UUID merchantId,
                                   boolean approve, String note);
 
+    /** 平台审批通过售后：退回本单积分并完成退款。 */
+    AfterSaleView approveAfterSaleWithPoints(String aftersaleNo, UUID reviewerId, String note);
+
     List<AfterSaleView> listAfterSales(UUID merchantId, String status, int limit);
 
     OrderView ship(UUID merchantId, String orderNo);

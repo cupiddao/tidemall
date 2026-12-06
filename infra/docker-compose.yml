@@ -12,12 +12,6 @@ x-backend-env: &backend-env
   JWT_SECRET: ${JWT_SECRET:?请在 infra/.env 设置 JWT_SECRET（至少 32 字节）}
   AUTH_DOMAIN: ${AUTH_DOMAIN:-localhost}
   PLATFORM_ADMIN_WALLETS: ${PLATFORM_ADMIN_WALLETS:-}
-  CHAIN_ID: ${CHAIN_ID:-56}
-  USDT_ADDRESS: ${USDT_ADDRESS:-}
-  USDT_DECIMALS: ${USDT_DECIMALS:-18}
-  PAYMENT_ROUTER_ADDRESS: ${PAYMENT_ROUTER_ADDRESS:-}
-  CHAIN_CONFIRMATIONS: ${CHAIN_CONFIRMATIONS:-3}
-  PAYMENT_ENABLED: ${PAYMENT_ENABLED:-true}
   ORDER_ENABLED: ${ORDER_ENABLED:-true}
   STORAGE_ENABLED: ${STORAGE_ENABLED:-true}
   # 默认用 compose 内的对象存储；已有 S3/MinIO 时设置 MINIO_INTERNAL_ENDPOINT
@@ -95,9 +89,6 @@ services:
         APP: mall-api-admin
     environment:
       <<: *backend-env
-      BSC_RPC_URL: ${BSC_RPC_URL}
-      PAYMENT_FEE_SYNC_ENABLED: ${PAYMENT_FEE_SYNC_ENABLED:-false}
-      PAYMENT_FEE_SYNC_PRIVATE_KEY: ${PAYMENT_FEE_SYNC_PRIVATE_KEY:-}
     depends_on:
       api-mobile:
         condition: service_healthy
@@ -107,28 +98,6 @@ services:
       timeout: 5s
       retries: 20
       start_period: 120s
-
-  chain-indexer:
-    restart: unless-stopped
-    logging: *default-logging
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    stop_grace_period: 30s
-    image: tidemall/chain-indexer:${TAG:-latest}
-    build:
-      context: ..
-      dockerfile: infra/docker/chain-indexer.Dockerfile
-    environment:
-      <<: *backend-env
-      CHAIN_ENABLED: ${CHAIN_ENABLED:-false}
-      CHAIN_ID: ${CHAIN_ID:-56}
-      BSC_RPC_URL: ${BSC_RPC_URL}
-      USDT_ADDRESS: ${USDT_ADDRESS}
-      PAYMENT_ROUTER_ADDRESS: ${PAYMENT_ROUTER_ADDRESS}
-      CHAIN_CONFIRMATIONS: ${CHAIN_CONFIRMATIONS:-3}
-    depends_on:
-      api-mobile:
-        condition: service_healthy
 
   worker:
     restart: unless-stopped

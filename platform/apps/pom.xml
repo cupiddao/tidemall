@@ -15,6 +15,5 @@
     <module>mall-api-mobile</module>
     <module>mall-api-admin</module>
     <module>mall-worker</module>
-    <module>mall-chain-indexer</module>
   </modules>
 </project>

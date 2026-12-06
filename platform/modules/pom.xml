@@ -19,8 +19,6 @@
     <module>mall-pricing</module>
     <module>mall-cart</module>
     <module>mall-order</module>
-    <module>mall-payment</module>
-    <module>mall-settlement</module>
     <module>mall-fulfillment</module>
     <module>mall-review</module>
     <module>mall-marketing</module>
