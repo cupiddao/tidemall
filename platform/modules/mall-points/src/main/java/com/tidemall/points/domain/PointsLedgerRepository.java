@@ -8,4 +8,6 @@ public interface PointsLedgerRepository {
     PointsLedger save(PointsLedger ledger);
 
     List<PointsLedger> findTop50ByUserIdOrderByCreatedAtDesc(UUID userId);
+
+    List<PointsLedger> findTop50ByUserIdAndTypeOrderByCreatedAtDesc(UUID userId, PointsLedgerType type);
 }

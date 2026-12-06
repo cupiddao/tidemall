@@ -23,6 +23,8 @@ import com.tidemall.points.domain.PointsRedemptionRepository;
 import com.tidemall.points.domain.PointsRedemptionSearchRepository;
 import com.tidemall.points.domain.RedemptionQuery;
 import com.tidemall.points.domain.PointsRedemptionStatus;
+import com.tidemall.points.domain.PointsYieldPosition;
+import com.tidemall.points.domain.PointsYieldPositionRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -49,6 +51,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsRedemptionRepository redemptions;
     private final PointsRedemptionSearchRepository redemptionSearch;
     private final GrantSearchRepository grantSearch;
+    private final PointsYieldPositionRepository yieldPositions;
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
     private final ReferralApi referralApi;
@@ -56,13 +59,15 @@ public class PointsService implements PointsApi, PointsAdminApi {
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
                          PointsRedemptionSearchRepository redemptionSearch, GrantSearchRepository grantSearch,
-                         UserApi userApi, PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi) {
+                         PointsYieldPositionRepository yieldPositions, UserApi userApi,
+                         PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi) {
         this.accounts = accounts;
         this.ledgers = ledgers;
         this.products = products;
         this.redemptions = redemptions;
         this.redemptionSearch = redemptionSearch;
         this.grantSearch = grantSearch;
+        this.yieldPositions = yieldPositions;
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
         this.referralApi = referralApi;
@@ -129,6 +134,9 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 PointsRedemption.complete(userId, product, quantity));
         ledgers.save(PointsLedger.redeem(userId, cost, account.getBalance(),
                 redemption.getId(), "兑换 " + product.getTitle() + " ×" + quantity));
+        // 兑换即创建积分产出仓位：每 10 天产出一次，共 18 期（180 天）
+        yieldPositions.save(PointsYieldPosition.start(userId, redemption.getId(),
+                product.getTitle(), cost, Instant.now()));
         return toRedemptionView(redemption);
     }
 

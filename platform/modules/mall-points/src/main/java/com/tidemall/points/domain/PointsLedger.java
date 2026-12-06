@@ -51,6 +51,12 @@ public class PointsLedger extends BaseEntity {
                 "REDEMPTION", redemptionId, remark);
     }
 
+    public static PointsLedger yield(UUID userId, long points, long balanceAfter, UUID positionId,
+                                     String remark) {
+        return entry(userId, PointsLedgerType.YIELD, points, balanceAfter, "YIELD_POSITION",
+                positionId, remark);
+    }
+
     private static PointsLedger entry(UUID userId, PointsLedgerType type, long delta, long balanceAfter,
                                       String refType, UUID refId, String remark) {
         if (delta == 0) {

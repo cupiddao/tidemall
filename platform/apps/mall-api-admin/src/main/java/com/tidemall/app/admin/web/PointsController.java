@@ -8,6 +8,7 @@ import com.tidemall.common.security.RequireRole;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.points.api.PointsAdminApi;
 import com.tidemall.points.api.PointsApi;
+import com.tidemall.points.api.PointsYieldApi;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
@@ -43,10 +44,24 @@ public class PointsController {
 
     private final PointsAdminApi pointsAdminApi;
     private final StorageApi storageApi;
+    private final PointsYieldApi pointsYieldApi;
 
-    public PointsController(PointsAdminApi pointsAdminApi, StorageApi storageApi) {
+    public PointsController(PointsAdminApi pointsAdminApi, StorageApi storageApi,
+                            PointsYieldApi pointsYieldApi) {
         this.pointsAdminApi = pointsAdminApi;
         this.storageApi = storageApi;
+        this.pointsYieldApi = pointsYieldApi;
+    }
+
+    @GetMapping("/yield-settings")
+    public ApiResponse<PointsYieldApi.YieldSettingsView> yieldSettings() {
+        return ApiResponse.ok(pointsYieldApi.settings());
+    }
+
+    @PutMapping("/yield-settings")
+    public ApiResponse<PointsYieldApi.YieldSettingsView> updateYieldSettings(
+            @Valid @RequestBody PointsYieldApi.UpdateYieldSettingsCommand command) {
+        return ApiResponse.ok(pointsYieldApi.updateSettings(command));
     }
 
     /** 上传积分商品封面：复用 catalog 的 MinIO 存储，返回公网 URL 供 coverUrl 使用。 */

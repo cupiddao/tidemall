@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/points/yields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["yields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/points/team/redemptions": {
         parameters: {
             query?: never;
@@ -1106,6 +1122,59 @@ export interface components {
             status?: string;
             /** Format: int32 */
             available?: number;
+        };
+        ApiResponseYieldOverviewView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["YieldOverviewView"];
+            traceId?: string;
+        };
+        YieldOverviewView: {
+            /** Format: int32 */
+            monthlyRateBps?: number;
+            /** Format: int32 */
+            totalPeriods?: number;
+            /** Format: int64 */
+            totalPrincipal?: number;
+            /** Format: int64 */
+            totalYield?: number;
+            /** Format: int32 */
+            activeCount?: number;
+            positions?: components["schemas"]["YieldPositionView"][];
+            records?: components["schemas"]["YieldRecordView"][];
+        };
+        YieldPositionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            redemptionId?: string;
+            productTitle?: string;
+            /** Format: int64 */
+            principal?: number;
+            /** Format: int64 */
+            totalYield?: number;
+            /** Format: int64 */
+            estimatedPeriodYield?: number;
+            /** Format: int32 */
+            periodsPaid?: number;
+            /** Format: int32 */
+            totalPeriods?: number;
+            status?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            nextPayoutAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+        };
+        YieldRecordView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            points?: number;
+            remark?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         ApiResponseTeamRedemptionsView: {
             code?: string;
@@ -2079,6 +2148,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseProductDetail"];
+                };
+            };
+        };
+    };
+    yields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseYieldOverviewView"];
                 };
             };
         };

@@ -3,6 +3,7 @@ package com.tidemall.app.mobile.web;
 import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.points.api.PointsApi;
+import com.tidemall.points.api.PointsYieldApi;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,9 +24,16 @@ import java.util.UUID;
 public class PointsController {
 
     private final PointsApi pointsApi;
+    private final PointsYieldApi pointsYieldApi;
 
-    public PointsController(PointsApi pointsApi) {
+    public PointsController(PointsApi pointsApi, PointsYieldApi pointsYieldApi) {
         this.pointsApi = pointsApi;
+        this.pointsYieldApi = pointsYieldApi;
+    }
+
+    @GetMapping("/yields")
+    public ApiResponse<PointsYieldApi.YieldOverviewView> yields() {
+        return ApiResponse.ok(pointsYieldApi.overview(CurrentUser.requireId()));
     }
 
     @GetMapping("/account")

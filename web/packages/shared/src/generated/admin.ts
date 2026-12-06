@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/admin/v1/points/yield-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["yieldSettings"];
+        put: operations["updateYieldSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/points/products/{productId}": {
         parameters: {
             query?: never;
@@ -936,6 +952,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateYieldSettingsCommand: {
+            /** Format: int32 */
+            monthlyRateBps?: number;
+        };
+        ApiResponseYieldSettingsView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["YieldSettingsView"];
+            traceId?: string;
+        };
+        YieldSettingsView: {
+            /** Format: int32 */
+            monthlyRateBps?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         UpdateProductCommand: {
             title?: string;
             subtitle?: string;
@@ -2050,6 +2082,50 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    yieldSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseYieldSettingsView"];
+                };
+            };
+        };
+    };
+    updateYieldSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateYieldSettingsCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseYieldSettingsView"];
+                };
+            };
+        };
+    };
     updateProduct: {
         parameters: {
             query?: never;

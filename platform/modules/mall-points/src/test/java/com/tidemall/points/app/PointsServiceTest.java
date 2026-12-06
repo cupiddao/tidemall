@@ -18,6 +18,8 @@ import com.tidemall.points.domain.PointsProductRepository;
 import com.tidemall.points.domain.PointsProductStatus;
 import com.tidemall.points.domain.PointsRedemption;
 import com.tidemall.points.domain.PointsRedemptionRepository;
+import com.tidemall.points.domain.PointsYieldPosition;
+import com.tidemall.points.domain.PointsYieldPositionRepository;
 import com.tidemall.points.domain.PointsRedemptionSearchRepository;
 import com.tidemall.points.domain.RedemptionQuery;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,6 +66,8 @@ class PointsServiceTest {
     @Mock
     private GrantSearchRepository grantSearch;
     @Mock
+    private PointsYieldPositionRepository yieldPositions;
+    @Mock
     private UserApi userApi;
     @Mock
     private PaymentPasswordApi paymentPasswordApi;
@@ -77,7 +81,7 @@ class PointsServiceTest {
     @BeforeEach
     void setUp() {
         service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, grantSearch,
-                userApi, paymentPasswordApi, referralApi);
+                yieldPositions, userApi, paymentPasswordApi, referralApi);
     }
 
     @Test
@@ -138,6 +142,14 @@ class PointsServiceTest {
         assertThat(captor.getValue().getDelta()).isEqualTo(-120);
         assertThat(captor.getValue().getBalanceAfter()).isEqualTo(380);
         assertThat(captor.getValue().getRefType()).isEqualTo("REDEMPTION");
+
+        ArgumentCaptor<PointsYieldPosition> positionCaptor =
+                ArgumentCaptor.forClass(PointsYieldPosition.class);
+        verify(yieldPositions).save(positionCaptor.capture());
+        assertThat(positionCaptor.getValue().getPrincipal()).isEqualTo(120);
+        assertThat(positionCaptor.getValue().getProductTitle()).isEqualTo("咖啡券");
+        assertThat(positionCaptor.getValue().getUserId()).isEqualTo(userId);
+        assertThat(positionCaptor.getValue().getStatus().name()).isEqualTo("ACTIVE");
     }
 
     @Test
