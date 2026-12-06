@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   AppstoreOutlined,
-  GiftOutlined,
-  PayCircleOutlined,
   SettingOutlined,
-  ShoppingCartOutlined,
   StarOutlined,
 } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -74,10 +71,8 @@ import {
   type ProductSummary,
 } from "./lib/api";
 import { clearRoles } from "./lib/permission";
-import { OrdersPage } from "./pages/orders/OrdersPage";
 import { PointsPage } from "./pages/points/PointsPage";
 import { ForcePasswordChange, SystemPage } from "./pages/system/SystemPage";
-import { FinancePage } from "./pages/finance/FinancePage";
 
 const { Header, Sider, Content } = Layout;
 
@@ -821,7 +816,7 @@ function AttributePage() {
   );
 }
 
-function ProductReviewPage() {
+export function ProductReviewPage() {
   const queryClient = useQueryClient();
   const [keyword, setKeyword] = useState("");
   const [merchantId, setMerchantId] = useState<string | undefined>();
@@ -963,7 +958,7 @@ function ProductReviewPage() {
   );
 }
 
-function MarketingPage() {
+export function MarketingPage() {
   const queryClient = useQueryClient();
   const [modal, setModal] = useState<"banner" | "floor" | "flash" | "coupon" | null>(null);
   const [form] = Form.useForm();
@@ -1168,7 +1163,7 @@ export default function App() {
   const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(getToken());
   const [mustChangePassword, setMustChangePassword] = useState(() => isPasswordChangeRequired());
-  const [active, setActive] = useState("marketing");
+  const [active, setActive] = useState("points");
 
   useEffect(() => {
     const sync = () => {
@@ -1212,13 +1207,9 @@ export default function App() {
           onClick={(item) => setActive(item.key)}
           items={[
             { key: "dashboard", icon: <AppstoreOutlined />, label: "工作台" },
-            { key: "marketing", icon: <GiftOutlined />, label: "营销运营" },
             { key: "points", icon: <StarOutlined />, label: "积分管理" },
             { key: "categories", icon: <AppstoreOutlined />, label: "类目管理" },
-            { key: "products", icon: <GiftOutlined />, label: "商品审核" },
             { key: "attributes", icon: <SettingOutlined />, label: "属性模板" },
-            { key: "orders", icon: <ShoppingCartOutlined />, label: "订单与仲裁" },
-            { key: "finance", icon: <PayCircleOutlined />, label: "财务对账" },
             { key: "settings", icon: <SettingOutlined />, label: "系统设置" },
           ]}
         />
@@ -1226,23 +1217,19 @@ export default function App() {
       <Layout>
         <Header style={{ background: "#fff", paddingInline: 24, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Typography.Title level={5} style={{ margin: 0 }}>
-            {active === "marketing" ? "营销运营" : active === "points" ? "积分管理" : "平台后台"}
+            {active === "points" ? "积分管理" : "平台后台"}
           </Typography.Title>
           <Button size="small" onClick={() => { clearToken(); clearRoles(); setToken(null); }}>退出登录</Button>
         </Header>
         <Content style={{ padding: 24 }}>
-          {active === "marketing" ? <MarketingPage /> : null}
           {active === "points" ? <PointsPage /> : null}
           {active === "categories" ? <CategoryPage /> : null}
-          {active === "products" ? <ProductReviewPage /> : null}
           {active === "attributes" ? <AttributePage /> : null}
-          {active === "orders" ? <OrdersPage /> : null}
-          {active === "finance" ? <FinancePage /> : null}
           {active === "settings" ? <SystemPage /> : null}
-          {!["marketing", "points", "categories", "products", "attributes", "orders", "finance", "settings"].includes(active) ? (
+          {!["points", "categories", "attributes", "settings"].includes(active) ? (
             <Card>
               <Alert type="info" showIcon message="该模块将在后续迭代接入。"
-                description="订单与仲裁、财务对账已上线，可从左侧导航进入。" />
+                description="营销、订单、财务等模块已随 Web3/USDT 移除，后续仅保留积分相关配置。" />
             </Card>
           ) : null}
         </Content>

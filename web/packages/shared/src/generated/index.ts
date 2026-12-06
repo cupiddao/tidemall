@@ -8,8 +8,3 @@ export type {
   operations as AdminOperations,
   paths as AdminPaths,
 } from "./admin";
-export type {
-  components as MerchantComponents,
-  operations as MerchantOperations,
-  paths as MerchantPaths,
-} from "./merchant";

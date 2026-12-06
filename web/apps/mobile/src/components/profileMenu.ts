@@ -18,14 +18,7 @@ export interface ProfileMenuEntry {
  * checkout page collects a shipping address inline today.
  */
 export const PROFILE_MENU: readonly ProfileMenuEntry[] = [
-  { label: "我的订单", to: "/orders" },
   { label: "积分订单", to: "/points/orders" },
-  {
-    label: "收货地址",
-    to: null,
-    unavailableReason: "暂未开放",
-    hint: "结算时可直接填写收货信息",
-  },
   { label: "修改登录密码", to: "/change-password" },
   { label: "帮助与客服", to: "/help" },
   { label: "支付密码", to: "/payment-password" },

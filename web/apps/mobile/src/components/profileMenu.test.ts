@@ -16,7 +16,6 @@ describe("profile menu", () => {
     const enabled = PROFILE_MENU.filter(isProfileEntryEnabled);
 
     expect(enabled.map((entry) => entry.label)).toEqual([
-      "我的订单",
       "积分订单",
       "修改登录密码",
       "帮助与客服",
@@ -30,13 +29,7 @@ describe("profile menu", () => {
     }
   });
 
-  it("keeps unsupported features disabled instead of faking a page", () => {
-    const disabled = PROFILE_MENU.filter((entry) => !isProfileEntryEnabled(entry));
-
-    expect(disabled.map((entry) => entry.label)).toEqual(["收货地址"]);
-    for (const entry of disabled) {
-      expect(entry.to).toBeNull();
-      expect(entry.unavailableReason).toBe("暂未开放");
-    }
+  it("has no unsupported menu rows", () => {
+    expect(PROFILE_MENU.filter((entry) => !isProfileEntryEnabled(entry))).toEqual([]);
   });
 });

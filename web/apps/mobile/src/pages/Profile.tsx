@@ -3,13 +3,6 @@ import { APP_ROUTES } from "../components/appRoutes";
 import { PROFILE_MENU, isProfileEntryEnabled } from "../components/profileMenu";
 import { useSessionNickname, useSessionToken } from "../lib/session";
 
-const ORDER_SHORTCUTS = [
-  { label: "待付款", status: "AWAITING_PAYMENT" },
-  { label: "待发货", status: "PAID" },
-  { label: "待收货", status: "SHIPPED" },
-  { label: "售后", status: "AFTER_SALE" },
-] as const;
-
 export default function Profile() {
   const token = useSessionToken();
   const nickname = useSessionNickname();
@@ -42,21 +35,6 @@ export default function Profile() {
             ? "已通过账号密码登录，积分与兑换记录实时同步"
             : "使用账号密码登录，安全便捷"}
         </p>
-      </div>
-
-      <div className="mt-3 grid grid-cols-5 rounded-2xl bg-white py-4 text-center">
-        {ORDER_SHORTCUTS.map((shortcut) => (
-          <Link
-            key={shortcut.label}
-            to={`${APP_ROUTES.orders}?status=${shortcut.status}`}
-            className="text-xs text-[var(--text-2)]"
-          >
-            {shortcut.label}
-          </Link>
-        ))}
-        <Link to={APP_ROUTES.pointsOrders} className="text-xs text-[var(--text-2)]">
-          积分订单
-        </Link>
       </div>
 
       <div className="mt-3 divide-y divide-black/5 rounded-2xl bg-white">
