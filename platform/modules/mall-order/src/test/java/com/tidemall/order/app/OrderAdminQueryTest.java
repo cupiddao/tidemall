@@ -13,6 +13,7 @@ import com.tidemall.order.domain.OrderRepository;
 import com.tidemall.order.domain.OrderStatus;
 import com.tidemall.order.domain.OrderStatusHistory;
 import com.tidemall.order.domain.OrderStatusHistoryRepository;
+import com.tidemall.points.api.PointsPaymentApi;
 import com.tidemall.pricing.api.PricingApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,12 +62,15 @@ class OrderAdminQueryTest {
     @Mock
     private MarketingApi marketingApi;
 
+    @Mock
+    private PointsPaymentApi pointsPaymentApi;
+
     private OrderService service;
 
     @BeforeEach
     void setUp() {
         service = new OrderService(orders, orderItems, history, afterSales, pricingApi, inventoryApi,
-                marketingApi, new OrderProperties());
+                marketingApi, new OrderProperties(), pointsPaymentApi);
     }
 
     @Test

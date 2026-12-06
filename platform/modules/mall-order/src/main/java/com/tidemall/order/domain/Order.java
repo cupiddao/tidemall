@@ -70,6 +70,9 @@ public class Order extends BaseEntity {
     @Column(name = "payment_deadline", nullable = false)
     private Instant paymentDeadline;
 
+    @Column(name = "points_cost", nullable = false)
+    private long pointsCost;
+
     @Column(name = "paid_at")
     private Instant paidAt;
 
@@ -110,6 +113,25 @@ public class Order extends BaseEntity {
                                String buyerNote, Instant paymentDeadline) {
         return new Order(orderNo, idempotencyKey, buyerId, merchantId, currency, subtotalMinor, shippingMinor,
                 discountMinor, totalMinor, commissionMinor, addressSnapshot, buyerNote, paymentDeadline);
+    }
+
+    /** 积分支付订单：下单即已支付，payment_deadline 仅占位。 */
+    public static Order createPaidWithPoints(String orderNo, String idempotencyKey, UUID buyerId,
+                                             UUID merchantId, String currency, long subtotalMinor,
+                                             long shippingMinor, long discountMinor, long totalMinor,
+                                             long commissionMinor, long pointsCost,
+                                             Map<String, Object> addressSnapshot, String buyerNote,
+                                             Instant now) {
+        Order order = new Order(orderNo, idempotencyKey, buyerId, merchantId, currency, subtotalMinor,
+                shippingMinor, discountMinor, totalMinor, commissionMinor, addressSnapshot, buyerNote, now);
+        order.status = OrderStatus.PAID;
+        order.paidAt = now;
+        order.pointsCost = pointsCost;
+        return order;
+    }
+
+    public long getPointsCost() {
+        return pointsCost;
     }
 
     public void transition(OrderStatus target, String actor) {

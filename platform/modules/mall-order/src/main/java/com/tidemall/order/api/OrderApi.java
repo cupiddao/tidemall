@@ -3,6 +3,7 @@ package com.tidemall.order.api;
 import com.tidemall.common.core.PageResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -14,6 +15,9 @@ import java.util.UUID;
 public interface OrderApi {
 
     OrderView create(UUID buyerId, CreateOrderCommand command, String idempotencyKey);
+
+    /** 下单并直接积分支付（无链上支付）。 */
+    OrderView createPaidWithPoints(UUID buyerId, CreatePointsOrderCommand command, String idempotencyKey);
 
     OrderView get(UUID buyerId, String orderNo);
 
@@ -90,6 +94,12 @@ public interface OrderApi {
                         String currency,
                         int commissionBps,
                         Instant paymentDeadline) {
+    }
+
+    record CreatePointsOrderCommand(@Valid List<OrderLine> items,
+                                    Map<String, Object> address,
+                                    @Size(max = 200) String buyerNote,
+                                    @NotBlank String paymentPassword) {
     }
 
     record CreateOrderCommand(@Valid List<OrderLine> items,

@@ -17,6 +17,7 @@ import com.tidemall.order.domain.OrderRepository;
 import com.tidemall.order.domain.OrderStatus;
 import com.tidemall.order.domain.OrderStatusHistory;
 import com.tidemall.order.domain.OrderStatusHistoryRepository;
+import com.tidemall.points.api.PointsPaymentApi;
 import com.tidemall.pricing.api.PricingApi;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -67,11 +68,12 @@ public class OrderService implements OrderApi {
     private final InventoryApi inventoryApi;
     private final MarketingApi marketingApi;
     private final OrderProperties properties;
+    private final PointsPaymentApi pointsPaymentApi;
 
     public OrderService(OrderRepository orders, OrderItemRepository orderItems,
                         OrderStatusHistoryRepository history, OrderAfterSaleRepository afterSales,
                         PricingApi pricingApi, InventoryApi inventoryApi, MarketingApi marketingApi,
-                        OrderProperties properties) {
+                        OrderProperties properties, PointsPaymentApi pointsPaymentApi) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.history = history;
@@ -80,6 +82,7 @@ public class OrderService implements OrderApi {
         this.inventoryApi = inventoryApi;
         this.marketingApi = marketingApi;
         this.properties = properties;
+        this.pointsPaymentApi = pointsPaymentApi;
     }
 
     @Override
@@ -149,6 +152,65 @@ public class OrderService implements OrderApi {
         if (couponCode != null) {
             marketingApi.redeemCoupon(buyerId, couponCode, order.getId());
         }
+        return toView(order, savedItems);
+    }
+
+    @Override
+    @Transactional
+    public OrderView createPaidWithPoints(UUID buyerId, CreatePointsOrderCommand command,
+                                          String idempotencyKey) {
+        if (!properties.isEnabled()) {
+            throw new BizException(OrderErrorCode.ORDER_UNAVAILABLE, "ordering is temporarily degraded");
+        }
+        requireBuyer(buyerId);
+        String key = requireIdempotencyKey(idempotencyKey);
+        var existing = orders.findByBuyerIdAndIdempotencyKey(buyerId, key);
+        if (existing.isPresent()) {
+            Order order = existing.get();
+            return toView(order, orderItems.findByOrderId(order.getId()));
+        }
+        if (command == null || command.items() == null || command.items().isEmpty()) {
+            throw new BizException(OrderErrorCode.ORDER_ITEMS_EMPTY, "at least one order item is required");
+        }
+        if (command.items().size() > MAX_LINES) {
+            throw new BizException(OrderErrorCode.ORDER_ITEM_INVALID, "too many order lines");
+        }
+        Set<UUID> seen = new HashSet<>();
+        List<PricingApi.QuoteLine> lines = new ArrayList<>(command.items().size());
+        for (OrderLine line : command.items()) {
+            if (line == null || line.skuId() == null || line.qty() < 1 || line.qty() > 99) {
+                throw new BizException(OrderErrorCode.ORDER_ITEM_INVALID, "invalid skuId or qty");
+            }
+            if (!seen.add(line.skuId())) {
+                throw new BizException(OrderErrorCode.ORDER_ITEM_INVALID, "duplicate sku in request");
+            }
+            lines.add(new PricingApi.QuoteLine(line.skuId(), line.qty()));
+        }
+        Map<String, Object> address = requireAddress(command.address());
+        String note = trimToNull(command.buyerNote());
+        PricingApi.Quote quote = pricingApi.quote(new PricingApi.QuoteCommand(lines));
+        long total = Math.addExact(quote.subtotalMinor(), quote.shippingMinor());
+        int commissionBps = quote.items().isEmpty() ? 0 : quote.items().getFirst().commissionBps();
+        long commissionMinor = Money.commission(total, commissionBps);
+        for (PricingApi.QuoteItem item : quote.items()) {
+            inventoryApi.reserve(item.skuId(), item.qty());
+            marketingApi.reserveFlash(item.skuId(), item.qty());
+        }
+        long pointsCost = pointsPaymentApi.pointsForUsdtMinor(total);
+        Instant now = Instant.now();
+        Order order = Order.createPaidWithPoints(nextOrderNo(), key, buyerId, quote.merchantId(),
+                quote.currency(), quote.subtotalMinor(), quote.shippingMinor(), 0, total,
+                commissionMinor, pointsCost, address, note, now);
+        orders.save(order);
+        orders.flush();
+        List<OrderItem> savedItems = new ArrayList<>(quote.items().size());
+        for (PricingApi.QuoteItem quoteItem : quote.items()) {
+            savedItems.add(orderItems.save(OrderItem.fromQuote(order.getId(), quoteItem)));
+        }
+        history.save(OrderStatusHistory.of(order.getId(), null, OrderStatus.PAID.name(),
+                ACTOR_BUYER, "order created and paid with points"));
+        pointsPaymentApi.payOrder(buyerId, pointsCost, command.paymentPassword(), order.getId(),
+                order.getOrderNo());
         return toView(order, savedItems);
     }
 

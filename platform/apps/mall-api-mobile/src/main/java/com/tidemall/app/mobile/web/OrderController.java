@@ -36,6 +36,14 @@ public class OrderController {
         return ApiResponse.ok(orderApi.create(CurrentUser.requireId(), command, idempotencyKey));
     }
 
+    @PostMapping(":points")
+    public ApiResponse<OrderApi.OrderView> createWithPoints(
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody OrderApi.CreatePointsOrderCommand command) {
+        return ApiResponse.ok(orderApi.createPaidWithPoints(CurrentUser.requireId(), command,
+                idempotencyKey == null ? UUID.randomUUID().toString() : idempotencyKey));
+    }
+
     @GetMapping
     public ApiResponse<PageResult<OrderApi.OrderSummary>> list(
             @RequestParam(required = false) String status,
