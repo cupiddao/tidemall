@@ -49,6 +49,7 @@ import {
   listFloors,
   listMerchants,
   loginWithPassword,
+  verifyMfaLogin,
   listReviewProducts,
   decideMerchant,
   getMerchantCommission,
@@ -106,6 +107,36 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaError, setMfaError] = useState<string | null>(null);
+  const [mfaForm] = Form.useForm();
+
+  function finishLogin(result: Awaited<ReturnType<typeof loginWithPassword>>) {
+    if (result.mfaRequired && result.mfaToken) {
+      setMfaToken(result.mfaToken);
+      return;
+    }
+    saveSession(result as Parameters<typeof saveSession>[0]);
+    onLogin();
+  }
+
+  async function submitMfa(values: { code: string }) {
+    if (!mfaToken) return;
+    setMfaBusy(true);
+    setMfaError(null);
+    try {
+      const session = await verifyMfaLogin(mfaToken, values.code.trim());
+      saveSession(session);
+      setMfaToken(null);
+      mfaForm.resetFields();
+      onLogin();
+    } catch (cause) {
+      setMfaError(cause instanceof Error ? cause.message : "验证失败");
+    } finally {
+      setMfaBusy(false);
+    }
+  }
 
   async function login() {
     setBusy(true);
@@ -124,9 +155,8 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
       if (!account) throw new Error("钱包未返回地址");
       const nonce = await requestNonce(account, chainId ?? 97);
       const signature = await signMessageAsync({ message: nonce.message });
-      const session = await verifyLogin(account, chainId ?? 97, signature, nonce.nonce);
-      saveSession(session);
-      onLogin();
+      const result = await verifyLogin(account, chainId ?? 97, signature, nonce.nonce);
+      finishLogin(result);
     } catch (cause) {
       setError(describeWalletError(cause));
     } finally {
@@ -138,9 +168,8 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
     setPasswordBusy(true);
     setPasswordError(null);
     try {
-      const session = await loginWithPassword(values.username.trim(), values.password, "admin-console");
-      saveSession(session);
-      onLogin();
+      const result = await loginWithPassword(values.username.trim(), values.password, "admin-console");
+      finishLogin(result);
     } catch (cause) {
       setPasswordError(cause instanceof Error ? cause.message : "登录失败");
     } finally {
@@ -202,6 +231,26 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
           ]}
         />
       </Card>
+
+      <Modal
+        title="两步验证"
+        open={Boolean(mfaToken)}
+        onCancel={() => setMfaToken(null)}
+        onOk={() => mfaForm.submit()}
+        okText="验证"
+        confirmLoading={mfaBusy}
+        destroyOnHidden
+      >
+        <Typography.Paragraph type="secondary">
+          请输入身份验证器中的 6 位动态验证码，或使用恢复码。
+        </Typography.Paragraph>
+        <Form form={mfaForm} layout="vertical" onFinish={(values) => void submitMfa(values)}>
+          <Form.Item name="code" label="验证码" rules={[{ required: true, message: "请输入验证码" }]}>
+            <Input placeholder="6 位动态码 / 恢复码" autoComplete="one-time-code" autoFocus />
+          </Form.Item>
+        </Form>
+        {mfaError ? <Alert type="error" message={mfaError} showIcon /> : null}
+      </Modal>
     </div>
   );
 }

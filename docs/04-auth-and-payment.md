@@ -3,7 +3,23 @@
 
 # 04 · 账号登录与积分支付
 
-## 1. 登录与身份（钱包签名 / 账号密码）
+## 1. 平台管理员 MFA（v2.0）
+
+平台后台管理员可开启 TOTP 两步验证（Google Authenticator / 1Password 等）：
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/admin/v1/auth/mfa/status` | 当前管理员 MFA 状态 |
+| `POST /api/admin/v1/auth/mfa/setup` | 生成 secret、otpauth URL 与 8 个一次性恢复码 |
+| `POST /api/admin/v1/auth/mfa/confirm` | 输入动态码完成绑定，同时吊销所有旧 refresh token |
+| `POST /api/admin/v1/auth/mfa/disable` | 输入动态码或恢复码关闭 MFA |
+| `POST /api/admin/v1/auth/mfa/verify` | 登录挑战校验：`{mfaToken, code, deviceId}` → 令牌 |
+
+登录流程：密码/钱包登录成功后若 MFA 已开启，只返回 5 分钟有效的 `mfaToken`（不返回 access/refresh token），
+校验动态码后才签发令牌；移动端登录平台管理员账号会被拒绝，必须走平台后台完成 MFA。
+TOTP 每次使用记录 step 防重放，挑战最多 5 次失败。
+
+## 2. 登录与身份（钱包签名 / 账号密码）
 
 ### 1.1 登录消息（类 SIWE，自研精简版）
 

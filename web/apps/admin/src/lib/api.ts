@@ -238,19 +238,63 @@ export function requestNonce(address: string, chainId: number): Promise<NonceRes
   return request<NonceResponse>("/auth/nonce", { method: "POST", body: JSON.stringify({ address, chainId }) });
 }
 
-export function verifyLogin(address: string, chainId: number, signature: string, nonce: string): Promise<Session> {
-  return request<Session>("/auth/verify", {
+/** 管理员登录结果：开启 MFA 时只返回 mfaToken，验证动态码后才签发会话。 */
+export interface AdminLoginResult {
+  accessToken: string | null;
+  refreshToken: string | null;
+  expiresInSeconds: number;
+  user: Session["user"];
+  mustChangePassword?: boolean;
+  mfaRequired?: boolean;
+  mfaToken?: string;
+}
+
+/** 账号密码登录（匿名接口）；失败时 AdminApiError 携带后端错误码与 message。 */
+export function loginWithPassword(username: string, password: string, deviceId: string): Promise<AdminLoginResult> {
+  return request<AdminLoginResult>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password, deviceId }),
+  });
+}
+
+export function verifyMfaLogin(mfaToken: string, code: string): Promise<Session> {
+  return request<Session>("/auth/mfa/verify", {
+    method: "POST",
+    body: JSON.stringify({ mfaToken, code, deviceId: "admin-console" }),
+  });
+}
+
+export function verifyLogin(address: string, chainId: number, signature: string, nonce: string): Promise<AdminLoginResult> {
+  return request<AdminLoginResult>("/auth/verify", {
     method: "POST",
     body: JSON.stringify({ address, chainId, signature, nonce, deviceId: "admin-console" }),
   });
 }
 
-/** 账号密码登录（匿名接口）；失败时 AdminApiError 携带后端错误码与 message。 */
-export function loginWithPassword(username: string, password: string, deviceId: string): Promise<Session> {
-  return request<Session>("/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ username, password, deviceId }),
-  });
+export interface MfaStatus {
+  enabled: boolean;
+}
+
+export interface MfaSetup {
+  secret: string;
+  otpauthUrl: string;
+  recoveryCodes: string[];
+}
+
+export function getMfaStatus(): Promise<MfaStatus> {
+  return request<MfaStatus>("/auth/mfa/status");
+}
+
+export function setupMfa(): Promise<MfaSetup> {
+  return request<MfaSetup>("/auth/mfa/setup", { method: "POST" });
+}
+
+export function confirmMfa(code: string): Promise<null> {
+  return request<null>("/auth/mfa/confirm", { method: "POST", body: JSON.stringify({ code }) });
+}
+
+export function disableMfa(code: string): Promise<null> {
+  return request<null>("/auth/mfa/disable", { method: "POST", body: JSON.stringify({ code }) });
 }
 
 export function listBanners(): Promise<BannerView[]> {

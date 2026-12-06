@@ -420,6 +420,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/auth/mfa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/auth/mfa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -652,6 +716,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/auth/mfa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1108,6 +1188,34 @@ export interface components {
             inviteCode?: string;
             deviceId?: string;
         };
+        AdminLoginResponse: {
+            accessToken?: string;
+            refreshToken?: string;
+            /** Format: int64 */
+            expiresInSeconds?: number;
+            user?: components["schemas"]["UserView"];
+            mustChangePassword?: boolean;
+            mfaRequired?: boolean;
+            mfaToken?: string;
+        };
+        ApiResponseAdminLoginResponse: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["AdminLoginResponse"];
+            traceId?: string;
+        };
+        UserView: {
+            /** Format: uuid */
+            id?: string;
+            wallet?: string;
+            nickname?: string;
+            avatarUrl?: string;
+            roles?: string[];
+        };
+        RefreshRequest: {
+            refreshToken?: string;
+            deviceId?: string;
+        };
         ApiResponseTokenResponse: {
             code?: string;
             message?: string;
@@ -1121,18 +1229,6 @@ export interface components {
             expiresInSeconds?: number;
             user?: components["schemas"]["UserView"];
             mustChangePassword?: boolean;
-        };
-        UserView: {
-            /** Format: uuid */
-            id?: string;
-            wallet?: string;
-            nickname?: string;
-            avatarUrl?: string;
-            roles?: string[];
-        };
-        RefreshRequest: {
-            refreshToken?: string;
-            deviceId?: string;
         };
         NonceRequest: {
             address?: string;
@@ -1150,6 +1246,25 @@ export interface components {
             message?: string;
             /** Format: date-time */
             expiresAt?: string;
+        };
+        MfaVerifyRequest: {
+            mfaToken?: string;
+            code?: string;
+            deviceId?: string;
+        };
+        ApiResponseSetupView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["SetupView"];
+            traceId?: string;
+        };
+        SetupView: {
+            secret?: string;
+            otpauthUrl?: string;
+            recoveryCodes?: string[];
+        };
+        CodeRequest: {
+            code?: string;
         };
         LogoutRequest: {
             refreshToken?: string;
@@ -1519,6 +1634,15 @@ export interface components {
             message?: string;
             data?: components["schemas"]["CategoryNode"][];
             traceId?: string;
+        };
+        ApiResponseStatusView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["StatusView"];
+            traceId?: string;
+        };
+        StatusView: {
+            enabled?: boolean;
         };
         ApiResponsePageResultAttributeTemplateView: {
             code?: string;
@@ -2425,7 +2549,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseTokenResponse"];
+                    "*/*": components["schemas"]["ApiResponseAdminLoginResponse"];
                 };
             };
         };
@@ -2478,6 +2602,98 @@ export interface operations {
             };
         };
     };
+    verifyMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminLoginResponse"];
+                };
+            };
+        };
+    };
+    setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSetupView"];
+                };
+            };
+        };
+    };
+    disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
     logout: {
         parameters: {
             query?: never;
@@ -2521,7 +2737,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseTokenResponse"];
+                    "*/*": components["schemas"]["ApiResponseAdminLoginResponse"];
                 };
             };
         };
@@ -2869,6 +3085,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListStatusHistoryView"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStatusView"];
                 };
             };
         };

@@ -23,6 +23,10 @@ import {
   createAdminAccount,
   forceAdminPasswordChange,
   forceFrontUserPasswordChange,
+  confirmMfa,
+  disableMfa,
+  getMfaStatus,
+  setupMfa,
   listAdminAccounts,
   listFrontUsers,
   resetAdminPassword,
@@ -30,6 +34,7 @@ import {
   updateFrontUserStatus,
   type AdminAccountView,
   type FrontUserView,
+  type MfaSetup,
 } from "../../lib/api";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -551,12 +556,103 @@ function FrontUsersTab() {
   );
 }
 
+function MfaTab() {
+  const queryClient = useQueryClient();
+  const status = useQuery({ queryKey: ["admin", "mfa", "status"], queryFn: getMfaStatus });
+  const [setup, setSetup] = useState<MfaSetup | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const setupMutation = useMutation({
+    mutationFn: setupMfa,
+    onSuccess: (data) => { setSetup(data); setError(null); },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "开启失败"),
+  });
+  const confirmMutation = useMutation({
+    mutationFn: () => confirmMfa(code.trim()),
+    onSuccess: () => {
+      message.success("两步验证已开启");
+      setSetup(null);
+      setCode("");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "mfa", "status"] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "验证码错误"),
+  });
+  const disableMutation = useMutation({
+    mutationFn: () => disableMfa(code.trim()),
+    onSuccess: () => {
+      message.success("两步验证已关闭");
+      setCode("");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "mfa", "status"] });
+    },
+    onError: (cause) => setError(cause instanceof Error ? cause.message : "关闭失败"),
+  });
+
+  if (status.isLoading) return <Card title="两步验证" loading />;
+
+  if (status.data?.enabled) {
+    return (
+      <Card title="两步验证">
+        <Alert type="success" showIcon message="两步验证已开启"
+          description="登录时需要输入身份验证器中的 6 位动态验证码。建议将恢复码保存在离线安全位置。" />
+        <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
+          如需关闭，请输入当前动态验证码或恢复码。
+        </Typography.Paragraph>
+        <Space.Compact style={{ width: 360 }}>
+          <Input value={code} onChange={(event) => setCode(event.target.value)} placeholder="动态码 / 恢复码" />
+          <Button danger loading={disableMutation.isPending} onClick={() => disableMutation.mutate()}>关闭 MFA</Button>
+        </Space.Compact>
+        {error ? <Alert style={{ marginTop: 12 }} type="error" message={error} showIcon /> : null}
+      </Card>
+    );
+  }
+
+  return (
+    <Card title="两步验证">
+      {!setup ? (
+        <>
+          <Typography.Paragraph type="secondary">
+            开启后，登录平台后台需要额外输入身份验证器（Google Authenticator / 1Password 等）的 6 位动态码。
+          </Typography.Paragraph>
+          <Button type="primary" loading={setupMutation.isPending} onClick={() => setupMutation.mutate()}>
+            开启两步验证
+          </Button>
+          {error ? <Alert style={{ marginTop: 12 }} type="error" message={error} showIcon /> : null}
+        </>
+      ) : (
+        <>
+          <Alert type="warning" showIcon message="请立即完成绑定"
+            description="将下方密钥添加到身份验证器，输入生成的 6 位验证码完成开启。恢复码只显示这一次。" />
+          <Typography.Paragraph style={{ marginTop: 16 }}>
+            密钥：<Typography.Text copyable code>{setup.secret}</Typography.Text>
+          </Typography.Paragraph>
+          <Typography.Paragraph type="secondary" style={{ wordBreak: "break-all" }}>
+            otpauth：<Typography.Text copyable>{setup.otpauthUrl}</Typography.Text>
+          </Typography.Paragraph>
+          <Typography.Paragraph>
+            恢复码（每个仅可使用一次）：
+            <Typography.Text copyable code>{setup.recoveryCodes.join("  ")}</Typography.Text>
+          </Typography.Paragraph>
+          <Space.Compact style={{ width: 360 }}>
+            <Input value={code} onChange={(event) => setCode(event.target.value)} placeholder="输入 6 位动态验证码" />
+            <Button type="primary" loading={confirmMutation.isPending} onClick={() => confirmMutation.mutate()}>
+              完成绑定
+            </Button>
+          </Space.Compact>
+          {error ? <Alert style={{ marginTop: 12 }} type="error" message={error} showIcon /> : null}
+        </>
+      )}
+    </Card>
+  );
+}
+
 export function SystemPage() {
   return (
     <Tabs
       items={[
         { key: "admins", label: "后台账号", children: <AdminAccountsTab /> },
         { key: "front-users", label: "前端账号", children: <FrontUsersTab /> },
+        { key: "mfa", label: "两步验证", children: <MfaTab /> },
         {
           key: "password",
           label: "修改登录密码",
