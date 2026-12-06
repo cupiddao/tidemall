@@ -1001,6 +1001,7 @@ export async function uploadPointsCover(file: File): Promise<StoredMediaFile> {
 
 export interface PointsYieldSettingsView {
   monthlyRateBps: number;
+  pointsPerUsdt: number;
   updatedAt: string | null;
 }
 
@@ -1008,9 +1009,12 @@ export function getPointsYieldSettings(): Promise<PointsYieldSettingsView> {
   return request<PointsYieldSettingsView>("/points/yield-settings");
 }
 
-export function updatePointsYieldSettings(monthlyRateBps: number): Promise<PointsYieldSettingsView> {
+export function updatePointsYieldSettings(
+  monthlyRateBps: number,
+  pointsPerUsdt: number,
+): Promise<PointsYieldSettingsView> {
   return request<PointsYieldSettingsView>("/points/yield-settings", {
     method: "PUT",
-    body: JSON.stringify({ monthlyRateBps }),
+    body: JSON.stringify({ monthlyRateBps, pointsPerUsdt }),
   });
 }
