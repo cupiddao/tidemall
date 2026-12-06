@@ -36,22 +36,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/merchants/{merchantId}/commission": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["commission"];
-        put: operations["updateCommission"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/v1/categories/{categoryId}": {
         parameters: {
             query?: never;
@@ -196,16 +180,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/recon:run": {
+    "/api/admin/v1/products": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list_1"];
         put?: never;
-        post: operations["run"];
+        post: operations["publish"];
         delete?: never;
         options?: never;
         head?: never;
@@ -308,70 +292,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/merchants/{merchantId}:suspend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["suspend"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/merchants/{merchantId}:resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["resume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/merchants/{merchantId}:reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["reject_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/merchants/{merchantId}:approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["approve_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/v1/marketing/floors": {
         parameters: {
             query?: never;
@@ -430,22 +350,6 @@ export interface paths {
         get: operations["banners"];
         put?: never;
         post: operations["createBanner"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/payouts/{payoutNo}:cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["cancelPayout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -555,7 +459,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -573,7 +477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reject_2"];
+        post: operations["reject_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -589,7 +493,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["approve_2"];
+        post: operations["approve_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -604,22 +508,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["search"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -756,22 +644,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/orders/{orderNo}/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["payment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/v1/orders/{orderNo}/history": {
         parameters: {
             query?: never;
@@ -788,150 +660,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/v1/merchants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_4"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/recon/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["reconReports"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/recon/reports/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportReconReports"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/payouts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["payouts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/payouts/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportPayouts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/payments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["payments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/payments/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportPayments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/ledger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ledger_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/v1/finance/ledger/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportLedger"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/v1/aftersales": {
         parameters: {
             query?: never;
@@ -939,7 +667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1012,36 +740,6 @@ export interface components {
             createdAt?: string;
             /** Format: int32 */
             redeemedByMe?: number;
-        };
-        CommissionRequest: {
-            /** Format: int32 */
-            commissionBps: number;
-        };
-        ApiResponseMerchantView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["MerchantView"];
-            traceId?: string;
-        };
-        MerchantView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            ownerUserId?: string;
-            name?: string;
-            slug?: string;
-            type?: string;
-            status?: string;
-            /** Format: int32 */
-            commissionBps?: number;
-            payoutAddress?: string;
-            contactName?: string;
-            contactPhone?: string;
-            reviewNote?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
         };
         UpdateCategoryCommand: {
             name?: string;
@@ -1158,28 +856,18 @@ export interface components {
             data?: components["schemas"]["AdminAccountView"];
             traceId?: string;
         };
-        ApiResponseReconReportView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["ReconReportView"];
-            traceId?: string;
-        };
-        ReconReportView: {
-            /** Format: date */
-            reportDate?: string;
+        PlatformProductCommand: {
+            /** Format: uuid */
+            categoryId: string;
+            title?: string;
+            subtitle?: string;
+            description?: string;
+            coverUrl?: string;
             /** Format: int64 */
-            chainId?: number;
+            priceMinor?: number;
             /** Format: int32 */
-            totalIntents?: number;
-            /** Format: int32 */
-            confirmedIntents?: number;
-            /** Format: int32 */
-            mismatches?: number;
-            details?: {
-                [key: string]: Record<string, never>;
-            }[];
-            /** Format: date-time */
-            createdAt?: string;
+            stock?: number;
+            skuTitle?: string;
         };
         ReviewRequest: {
             reason?: string;
@@ -1403,35 +1091,6 @@ export interface components {
             /** Format: int32 */
             sort?: number;
         };
-        CancelPayoutRequest: {
-            reason?: string;
-        };
-        ApiResponsePayoutView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PayoutView"];
-            traceId?: string;
-        };
-        PayoutView: {
-            /** Format: uuid */
-            id?: string;
-            payoutNo?: string;
-            /** Format: uuid */
-            merchantId?: string;
-            payoutAddress?: string;
-            /** Format: int64 */
-            amountMinor?: number;
-            status?: string;
-            /** Format: int64 */
-            chainId?: number;
-            txHash?: string;
-            /** Format: date-time */
-            submittedAt?: string;
-            /** Format: date-time */
-            confirmedAt?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
         CreateCategoryCommand: {
             /** Format: uuid */
             parentId?: string;
@@ -1534,24 +1193,6 @@ export interface components {
         };
         DecisionResponse: {
             afterSale?: components["schemas"]["AfterSaleView"];
-            refund?: components["schemas"]["RefundView"];
-        };
-        RefundView: {
-            orderNo?: string;
-            orderKey?: string;
-            status?: string;
-            /** Format: int64 */
-            chainId?: number;
-            tokenAddress?: string;
-            /** Format: int32 */
-            tokenDecimals?: number;
-            routerAddress?: string;
-            chainAmount?: string;
-            refundTxHash?: string;
-            /** Format: date-time */
-            requestedAt?: string;
-            /** Format: date-time */
-            refundedAt?: string;
         };
         ApiResponsePageResultFrontUserView: {
             code?: string;
@@ -1758,7 +1399,6 @@ export interface components {
         };
         OrderDetail: {
             order?: components["schemas"]["OrderView"];
-            payment?: components["schemas"]["PaymentIntentView"];
             shipment?: components["schemas"]["ShipmentView"];
             timeline?: components["schemas"]["StatusHistoryView"][];
         };
@@ -1818,41 +1458,6 @@ export interface components {
             createdAt?: string;
             items?: components["schemas"]["OrderItemView"][];
         };
-        PaymentIntentView: {
-            /** Format: uuid */
-            id?: string;
-            orderNo?: string;
-            orderKey?: string;
-            status?: string;
-            /** Format: int64 */
-            chainId?: number;
-            tokenAddress?: string;
-            /** Format: int32 */
-            tokenDecimals?: number;
-            routerAddress?: string;
-            merchantAddress?: string;
-            /** Format: int64 */
-            amountMinor?: number;
-            chainAmount?: string;
-            /** Format: int32 */
-            feeBps?: number;
-            /** Format: int64 */
-            feeAmountMinor?: number;
-            /** Format: date-time */
-            expiresAt?: string;
-            txHash?: string;
-            /** Format: int64 */
-            blockNumber?: number;
-            /** Format: int32 */
-            confirmations?: number;
-            /** Format: int32 */
-            requiredConfirmations?: number;
-            /** Format: date-time */
-            confirmedAt?: string;
-            refundTxHash?: string;
-            /** Format: date-time */
-            refundedAt?: string;
-        };
         ShipmentView: {
             /** Format: uuid */
             id?: string;
@@ -1879,45 +1484,11 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
-        ApiResponsePaymentIntentView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PaymentIntentView"];
-            traceId?: string;
-        };
         ApiResponseListStatusHistoryView: {
             code?: string;
             message?: string;
             data?: components["schemas"]["StatusHistoryView"][];
             traceId?: string;
-        };
-        ApiResponsePageResultMerchantView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PageResultMerchantView"];
-            traceId?: string;
-        };
-        PageResultMerchantView: {
-            items?: components["schemas"]["MerchantView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        ApiResponseCommissionView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["CommissionView"];
-            traceId?: string;
-        };
-        CommissionView: {
-            merchant?: components["schemas"]["MerchantView"];
-            /** Format: int64 */
-            chainId?: number;
-            routerAddress?: string;
-            chainSyncEnabled?: boolean;
         };
         ApiResponseListFloorView: {
             code?: string;
@@ -1942,80 +1513,6 @@ export interface components {
             message?: string;
             data?: components["schemas"]["BannerView"][];
             traceId?: string;
-        };
-        ApiResponsePageResultReconReportView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PageResultReconReportView"];
-            traceId?: string;
-        };
-        PageResultReconReportView: {
-            items?: components["schemas"]["ReconReportView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        ApiResponsePageResultPayoutView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PageResultPayoutView"];
-            traceId?: string;
-        };
-        PageResultPayoutView: {
-            items?: components["schemas"]["PayoutView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        ApiResponsePageResultPaymentIntentView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PageResultPaymentIntentView"];
-            traceId?: string;
-        };
-        PageResultPaymentIntentView: {
-            items?: components["schemas"]["PaymentIntentView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        ApiResponsePageResultLedgerEntryView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PageResultLedgerEntryView"];
-            traceId?: string;
-        };
-        LedgerEntryView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            orderId?: string;
-            entryType?: string;
-            /** Format: int64 */
-            amountMinor?: number;
-            status?: string;
-            /** Format: date-time */
-            availableAt?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        PageResultLedgerEntryView: {
-            items?: components["schemas"]["LedgerEntryView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
         };
         ApiResponseListCategoryNode: {
             code?: string;
@@ -2174,54 +1671,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseVoid"];
-                };
-            };
-        };
-    };
-    commission: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                merchantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseCommissionView"];
-                };
-            };
-        };
-    };
-    updateCommission: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                merchantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommissionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMerchantView"];
                 };
             };
         };
@@ -2490,10 +1939,16 @@ export interface operations {
             };
         };
     };
-    run: {
+    list_1: {
         parameters: {
             query?: {
-                date?: string;
+                keyword?: string;
+                merchantId?: string;
+                categoryId?: string;
+                includeDescendants?: boolean;
+                status?: string;
+                page?: number;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -2507,7 +1962,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseReconReportView"];
+                    "*/*": components["schemas"]["ApiResponsePageResultProductSummary"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformProductCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseProductView"];
                 };
             };
         };
@@ -2707,102 +2186,6 @@ export interface operations {
             };
         };
     };
-    suspend: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                merchantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMerchantView"];
-                };
-            };
-        };
-    };
-    resume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                merchantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMerchantView"];
-                };
-            };
-        };
-    };
-    reject_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                merchantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMerchantView"];
-                };
-            };
-        };
-    };
-    approve_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                merchantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseMerchantView"];
-                };
-            };
-        };
-    };
     floors: {
         parameters: {
             query?: never;
@@ -2979,32 +2362,6 @@ export interface operations {
             };
         };
     };
-    cancelPayout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                payoutNo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CancelPayoutRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePayoutView"];
-                };
-            };
-        };
-    };
     tree: {
         parameters: {
             query?: never;
@@ -3169,7 +2526,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: {
                 keyword?: string;
@@ -3219,7 +2576,7 @@ export interface operations {
             };
         };
     };
-    reject_2: {
+    reject_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3245,7 +2602,7 @@ export interface operations {
             };
         };
     };
-    approve_2: {
+    approve_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3292,34 +2649,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResultFrontUserView"];
-                };
-            };
-        };
-    };
-    list_2: {
-        parameters: {
-            query?: {
-                keyword?: string;
-                merchantId?: string;
-                categoryId?: string;
-                includeDescendants?: boolean;
-                status?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultProductSummary"];
                 };
             };
         };
@@ -3522,28 +2851,6 @@ export interface operations {
             };
         };
     };
-    payment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orderNo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePaymentIntentView"];
-                };
-            };
-        };
-    };
     history: {
         parameters: {
             query?: never;
@@ -3567,238 +2874,6 @@ export interface operations {
         };
     };
     list_4: {
-        parameters: {
-            query?: {
-                status?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultMerchantView"];
-                };
-            };
-        };
-    };
-    reconReports: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultReconReportView"];
-                };
-            };
-        };
-    };
-    exportReconReports: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    payouts: {
-        parameters: {
-            query?: {
-                merchantId?: string;
-                status?: string;
-                createdFrom?: string;
-                createdTo?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultPayoutView"];
-                };
-            };
-        };
-    };
-    exportPayouts: {
-        parameters: {
-            query?: {
-                merchantId?: string;
-                status?: string;
-                createdFrom?: string;
-                createdTo?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    payments: {
-        parameters: {
-            query?: {
-                status?: string;
-                orderNo?: string;
-                createdFrom?: string;
-                createdTo?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultPaymentIntentView"];
-                };
-            };
-        };
-    };
-    exportPayments: {
-        parameters: {
-            query?: {
-                status?: string;
-                orderNo?: string;
-                createdFrom?: string;
-                createdTo?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    ledger_1: {
-        parameters: {
-            query?: {
-                merchantId?: string;
-                orderId?: string;
-                entryType?: string;
-                status?: string;
-                createdFrom?: string;
-                createdTo?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageResultLedgerEntryView"];
-                };
-            };
-        };
-    };
-    exportLedger: {
-        parameters: {
-            query?: {
-                merchantId?: string;
-                orderId?: string;
-                entryType?: string;
-                status?: string;
-                createdFrom?: string;
-                createdTo?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    list_5: {
         parameters: {
             query?: {
                 status?: string;

@@ -148,7 +148,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/app/v1/orders/{orderNo}/payment-intent": {
+    "/api/app/v1/orders/points": {
         parameters: {
             query?: never;
             header?: never;
@@ -157,7 +157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["createIntent"];
+        post: operations["createWithPoints"];
         delete?: never;
         options?: never;
         head?: never;
@@ -548,22 +548,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/app/v1/orders/{orderNo}/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["payment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/app/v1/home": {
         parameters: {
             query?: never;
@@ -846,46 +830,13 @@ export interface components {
             createdAt?: string;
             items?: components["schemas"]["OrderItemView"][];
         };
-        ApiResponsePaymentIntentView: {
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["PaymentIntentView"];
-            traceId?: string;
-        };
-        PaymentIntentView: {
-            /** Format: uuid */
-            id?: string;
-            orderNo?: string;
-            orderKey?: string;
-            status?: string;
-            /** Format: int64 */
-            chainId?: number;
-            tokenAddress?: string;
-            /** Format: int32 */
-            tokenDecimals?: number;
-            routerAddress?: string;
-            merchantAddress?: string;
-            /** Format: int64 */
-            amountMinor?: number;
-            chainAmount?: string;
-            /** Format: int32 */
-            feeBps?: number;
-            /** Format: int64 */
-            feeAmountMinor?: number;
-            /** Format: date-time */
-            expiresAt?: string;
-            txHash?: string;
-            /** Format: int64 */
-            blockNumber?: number;
-            /** Format: int32 */
-            confirmations?: number;
-            /** Format: int32 */
-            requiredConfirmations?: number;
-            /** Format: date-time */
-            confirmedAt?: string;
-            refundTxHash?: string;
-            /** Format: date-time */
-            refundedAt?: string;
+        CreatePointsOrderCommand: {
+            items?: components["schemas"]["OrderLine"][];
+            address?: {
+                [key: string]: Record<string, never>;
+            };
+            buyerNote?: string;
+            paymentPassword?: string;
         };
         ApplyRequest: {
             name?: string;
@@ -1857,16 +1808,20 @@ export interface operations {
             };
         };
     };
-    createIntent: {
+    createWithPoints: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                orderNo: string;
+            header?: {
+                "Idempotency-Key"?: string;
             };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePointsOrderCommand"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -1874,7 +1829,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponsePaymentIntentView"];
+                    "*/*": components["schemas"]["ApiResponseOrderView"];
                 };
             };
         };
@@ -2456,28 +2411,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseShipmentView"];
-                };
-            };
-        };
-    };
-    payment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orderNo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePaymentIntentView"];
                 };
             };
         };
