@@ -17,17 +17,6 @@ function HomeIcon() {
   );
 }
 
-function GridIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[19px] w-[19px]">
-      <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
-      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
-      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
-      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
-    </svg>
-  );
-}
-
 function CoinIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[19px] w-[19px]">
@@ -57,7 +46,6 @@ function UserIcon() {
 
 const tabs: Tab[] = [
   { to: "/", label: "首页", icon: <HomeIcon /> },
-  { to: "/category", label: "分类", icon: <GridIcon /> },
   { to: "/points", label: "积分", icon: <CoinIcon /> },
   { to: "/cart", label: "购物车", icon: <BagIcon /> },
   { to: "/me", label: "我的", icon: <UserIcon /> },

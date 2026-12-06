@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { APP_ROUTES } from "../components/appRoutes";
 import { ProductCard } from "../components/ProductCard";
-import { fetchCategories, fetchProducts, toUiProduct } from "../lib/catalog";
+import { fetchProducts, toUiProduct } from "../lib/catalog";
 import { useSessionToken } from "../lib/session";
 
 function SearchIcon() {
@@ -19,12 +19,10 @@ export default function Home() {
   const token = useSessionToken();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
-  const categoryQuery = useQuery({ queryKey: ["catalog", "categories"], queryFn: fetchCategories });
   const productsQuery = useQuery({
     queryKey: ["catalog", "products", "home"],
     queryFn: () => fetchProducts({ page: 1, size: 20 }),
   });
-  const categories = (categoryQuery.data ?? []).filter((item) => item.status === "ACTIVE").slice(0, 10);
   const products = (productsQuery.data?.items ?? []).map(toUiProduct);
 
   function submitSearch() {
@@ -66,20 +64,6 @@ export default function Home() {
           </Link>
         ) : null}
       </header>
-
-      {categories.length ? (
-        <nav className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
-          {categories.map((category) => (
-            <Link
-              key={category.id}
-              to={`/category?categoryId=${category.id}`}
-              className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[11px] text-[var(--text-2)] shadow-[var(--shadow-card)]"
-            >
-              {category.name}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
 
       <section className="mt-4">
         <div className="mb-2 flex items-end justify-between px-1">

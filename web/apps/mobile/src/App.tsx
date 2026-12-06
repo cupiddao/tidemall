@@ -4,7 +4,6 @@ import { APP_ROUTES } from "./components/appRoutes";
 import { TabBar } from "./components/TabBar";
 
 const Cart = lazy(() => import("./pages/Cart"));
-const Category = lazy(() => import("./pages/Category"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const Help = lazy(() => import("./pages/Help"));
@@ -53,7 +52,6 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
-            <Route path={APP_ROUTES.category} element={<Category />} />
             <Route path={APP_ROUTES.search} element={<Search />} />
             <Route path={APP_ROUTES.cart} element={<Cart />} />
             <Route path={APP_ROUTES.points} element={<Points />} />
