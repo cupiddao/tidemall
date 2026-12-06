@@ -16,6 +16,7 @@ describe("profile menu", () => {
     const enabled = PROFILE_MENU.filter(isProfileEntryEnabled);
 
     expect(enabled.map((entry) => entry.label)).toEqual([
+      "我的订单",
       "积分订单",
       "修改登录密码",
       "帮助与客服",

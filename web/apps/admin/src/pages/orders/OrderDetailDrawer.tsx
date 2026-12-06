@@ -3,13 +3,14 @@ import { Card, Descriptions, Drawer, Skeleton, Space, Table, Timeline, Typograph
 import type { ColumnsType } from "antd/es/table";
 import {
   getOrderDetail,
+  getPointsYieldSettings,
   type AdminOrderItem,
   type OrderTimelineEntry,
 } from "../../lib/api";
 import type { MinorValue } from "../../lib/format";
 import { formatDateTime } from "../../lib/format";
 import { ORDER_STATUS_LABELS, SHIPMENT_STATUS_LABELS } from "../../lib/status";
-import { AmountText, IdText, StatusTag, TxLink } from "../../components/Cells";
+import { IdText, StatusTag } from "../../components/Cells";
 import { EmptyState, ErrorState } from "../../components/QueryStates";
 
 export interface OrderDetailDrawerProps {
@@ -35,7 +36,9 @@ function describeAddress(address?: Record<string, unknown> | null): string {
   return parts.length > 0 ? parts.join(" · ") : JSON.stringify(address);
 }
 
-const itemColumns: ColumnsType<AdminOrderItem> = [
+function buildItemColumns(rate: number): ColumnsType<AdminOrderItem> {
+  const points = (value: MinorValue) => `${Math.max(1, Math.ceil((Number(value) * rate) / 1_000_000)).toLocaleString("zh-CN")} 积分`;
+  return [
   { title: "商品", dataIndex: "spuTitle", render: (value?: string) => value ?? "-" },
   { title: "规格", dataIndex: "skuTitle", render: (value?: string | null) => value ?? "-" },
   {
@@ -43,7 +46,7 @@ const itemColumns: ColumnsType<AdminOrderItem> = [
     dataIndex: "unitPriceMinor",
     align: "right",
     width: 110,
-    render: (value: MinorValue) => <AmountText value={value} />,
+    render: (value: MinorValue) => points(value),
   },
   {
     title: "数量",
@@ -57,9 +60,10 @@ const itemColumns: ColumnsType<AdminOrderItem> = [
     dataIndex: "amountMinor",
     align: "right",
     width: 120,
-    render: (value: MinorValue) => <AmountText value={value} />,
+    render: (value: MinorValue) => points(value),
   },
-];
+  ];
+}
 
 function timelineItem(entry: OrderTimelineEntry, index: number) {
   return {
@@ -87,8 +91,11 @@ export function OrderDetailDrawer({ orderNo, open, onClose }: OrderDetailDrawerP
     enabled: open && Boolean(orderNo),
   });
 
+  const settings = useQuery({ queryKey: ["admin", "points", "yield-settings"], queryFn: getPointsYieldSettings });
+  const rate = settings.data?.pointsPerUsdt ?? 100;
+  const points = (value?: MinorValue) => `${Math.max(1, Math.ceil((Number(value ?? 0) * rate) / 1_000_000)).toLocaleString("zh-CN")} 积分`;
+  const itemColumns = buildItemColumns(rate);
   const order = detail.data?.order;
-  const payment = detail.data?.payment ?? null;
   const shipment = detail.data?.shipment ?? null;
   const timeline = detail.data?.timeline ?? [];
 
@@ -113,10 +120,7 @@ export function OrderDetailDrawer({ orderNo, open, onClose }: OrderDetailDrawerP
               { key: "orderNo", label: "订单号", children: <IdText value={order.orderNo} /> },
               { key: "status", label: "订单状态", children: <StatusTag status={order.status} labels={ORDER_STATUS_LABELS} /> },
               { key: "buyerId", label: "买家", children: <IdText value={order.buyerId} /> },
-              { key: "merchantId", label: "商户", children: <IdText value={order.merchantId} /> },
-              { key: "currency", label: "币种", children: order.currency ?? "-" },
               { key: "createdAt", label: "下单时间", children: formatDateTime(order.createdAt) },
-              { key: "paymentDeadline", label: "支付截止", children: formatDateTime(order.paymentDeadline) },
               { key: "paidAt", label: "支付时间", children: formatDateTime(order.paidAt) },
               { key: "completedAt", label: "完成时间", children: formatDateTime(order.completedAt) },
               { key: "buyerNote", label: "买家备注", children: order.buyerNote ?? "-" },
@@ -129,11 +133,11 @@ export function OrderDetailDrawer({ orderNo, open, onClose }: OrderDetailDrawerP
             bordered
             title="金额明细"
             items={[
-              { key: "subtotal", label: "商品小计", children: <AmountText value={order.subtotalMinor} /> },
-              { key: "shipping", label: "运费", children: <AmountText value={order.shippingMinor} /> },
-              { key: "discount", label: "优惠", children: <AmountText value={order.discountMinor} /> },
-              { key: "total", label: "订单总额", children: <AmountText value={order.totalMinor} strong /> },
-              { key: "commission", label: "平台佣金", children: <AmountText value={order.commissionMinor} /> },
+              { key: "subtotal", label: "商品小计", children: points(order.subtotalMinor) },
+              { key: "shipping", label: "运费", children: points(order.shippingMinor) },
+              { key: "discount", label: "优惠", children: points(order.discountMinor) },
+              { key: "total", label: "订单总额", children: points(order.totalMinor) },
+              
             ]}
           />
 
@@ -154,35 +158,6 @@ export function OrderDetailDrawer({ orderNo, open, onClose }: OrderDetailDrawerP
               pagination={false}
               locale={{ emptyText: <EmptyState description="暂无商品明细" /> }}
             />
-          </Card>
-
-          <Card size="small" title="支付信息">
-            {payment ? (
-              <Descriptions
-                size="small"
-                column={2}
-                bordered
-                items={[
-                  { key: "status", label: "支付状态", children: <StatusTag status={payment.status} /> },
-                  { key: "amount", label: "支付金额", children: <AmountText value={payment.amountMinor} strong /> },
-                  { key: "chainId", label: "链 ID", children: payment.chainId ?? "-" },
-                  {
-                    key: "confirmations",
-                    label: "确认数",
-                    children:
-                      payment.confirmations === null || payment.confirmations === undefined
-                        ? "-"
-                        : `${payment.confirmations}/${payment.requiredConfirmations ?? "-"}`,
-                  },
-                  { key: "txHash", label: "支付交易", children: <TxLink hash={payment.txHash} chainId={payment.chainId} /> },
-                  { key: "expiresAt", label: "过期时间", children: formatDateTime(payment.expiresAt) },
-                  { key: "confirmedAt", label: "确认时间", children: formatDateTime(payment.confirmedAt) },
-                  { key: "orderKey", label: "链上订单键", children: <Typography.Text copyable>{payment.orderKey ?? "-"}</Typography.Text> },
-                ]}
-              />
-            ) : (
-              <EmptyState description="暂无支付记录" />
-            )}
           </Card>
 
           <Card size="small" title="物流信息">

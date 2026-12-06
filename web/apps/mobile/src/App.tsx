@@ -3,6 +3,7 @@ import { Outlet, Route, Routes } from "react-router-dom";
 import { APP_ROUTES } from "./components/appRoutes";
 import { TabBar } from "./components/TabBar";
 
+const Checkout = lazy(() => import("./pages/Checkout"));
 const Help = lazy(() => import("./pages/Help"));
 const Login = lazy(() => import("./pages/Login"));
 const Home = lazy(() => import("./pages/Home"));
@@ -11,6 +12,8 @@ const Points = lazy(() => import("./pages/Points"));
 const PointsOrders = lazy(() => import("./pages/PointsOrders"));
 const PointsTeam = lazy(() => import("./pages/PointsTeam"));
 const ChangePassword = lazy(() => import("./pages/ChangePassword"));
+const OrderDetail = lazy(() => import("./pages/OrderDetail"));
+const Orders = lazy(() => import("./pages/Orders"));
 const Product = lazy(() => import("./pages/Product"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Search = lazy(() => import("./pages/Search"));
@@ -52,6 +55,9 @@ export default function App() {
           {/* 登录页全屏展示，不套 TabBar 布局。 */}
           <Route path={APP_ROUTES.login} element={<Login />} />
           <Route path={APP_ROUTES.product} element={<Product />} />
+          <Route path={APP_ROUTES.checkout} element={<Checkout />} />
+          <Route path={APP_ROUTES.orders} element={<Orders />} />
+          <Route path={APP_ROUTES.orderDetail} element={<OrderDetail />} />
           <Route path={APP_ROUTES.pointsTeam} element={<PointsTeam />} />
           <Route path={APP_ROUTES.pointsOrders} element={<PointsOrders />} />
           <Route path={APP_ROUTES.changePassword} element={<ChangePassword />} />
