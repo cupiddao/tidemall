@@ -996,3 +996,21 @@ export async function uploadPointsCover(file: File): Promise<StoredMediaFile> {
   }
   return body.data;
 }
+
+// ---- 积分产出设置（v2.0） ----
+
+export interface PointsYieldSettingsView {
+  monthlyRateBps: number;
+  updatedAt: string | null;
+}
+
+export function getPointsYieldSettings(): Promise<PointsYieldSettingsView> {
+  return request<PointsYieldSettingsView>("/points/yield-settings");
+}
+
+export function updatePointsYieldSettings(monthlyRateBps: number): Promise<PointsYieldSettingsView> {
+  return request<PointsYieldSettingsView>("/points/yield-settings", {
+    method: "PUT",
+    body: JSON.stringify({ monthlyRateBps }),
+  });
+}

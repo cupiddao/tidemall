@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -38,6 +38,8 @@ import {
   listPointsRedemptions,
   exportPointsRedemptions,
   getPointsTeamSummary,
+  getPointsYieldSettings,
+  updatePointsYieldSettings,
   deletePointsProduct,
   updatePointsProduct,
   type PointsAccountView,
@@ -683,6 +685,72 @@ function GrantTab() {
   );
 }
 
+function YieldSettingsTab() {
+  const queryClient = useQueryClient();
+  const [form] = Form.useForm();
+  const settingsQuery = useQuery({
+    queryKey: ["admin", "points", "yield-settings"],
+    queryFn: getPointsYieldSettings,
+  });
+  const saveMutation = useMutation({
+    mutationFn: (monthlyRateBps: number) => updatePointsYieldSettings(monthlyRateBps),
+    onSuccess: () => {
+      message.success("积分产出月化率已更新，下一期产出按新月化计算");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "points", "yield-settings"] });
+    },
+    onError: (error) => message.error(error instanceof Error ? error.message : "保存失败"),
+  });
+
+  const ratePercent = (settingsQuery.data?.monthlyRateBps ?? 0) / 100;
+
+  useEffect(() => {
+    if (settingsQuery.data) {
+      form.setFieldsValue({ ratePercent: settingsQuery.data.monthlyRateBps / 100 });
+    }
+  }, [settingsQuery.data, form]);
+
+  const examplePeriod = Math.floor((1000 * ratePercent * 10) / (100 * 30));
+
+  return (
+    <Card title="积分产出设置">
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+        积分专区兑换成功后，按兑换消耗的积分作为本金：每 10 天产出一次，最多 180 天（18 期）。
+        每期产出 = 本金 × 月化率 × 10 / 30；修改月化率后，下一期及之后按新月化计算，已产出的不变。
+      </Typography.Paragraph>
+      <Form
+        form={form}
+        layout="inline"
+        initialValues={{ ratePercent }}
+        onFinish={(values) =>
+          saveMutation.mutate(Math.round(Number(values.ratePercent) * 100))
+        }
+      >
+        <Form.Item
+          name="ratePercent"
+          label="月化率（%）"
+          rules={[{ required: true, message: "请输入月化率" }]}
+        >
+          <InputNumber min={0} max={100} step={0.01} precision={2} style={{ width: 160 }} />
+        </Form.Item>
+        <Form.Item>
+          <Button type="primary" htmlType="submit" loading={saveMutation.isPending}>
+            保存
+          </Button>
+        </Form.Item>
+      </Form>
+      <Space direction="vertical" size={4} style={{ marginTop: 16 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          当前月化率：<Typography.Text strong>{ratePercent.toFixed(2)}%</Typography.Text>
+        </Typography.Text>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          示例：本金 1000 积分、月化 {ratePercent.toFixed(2)}% → 每期约 {examplePeriod} 积分，
+          18 期合计约 {examplePeriod * 18} 积分。
+        </Typography.Text>
+      </Space>
+    </Card>
+  );
+}
+
 function RedemptionsTab() {
   const [keyword, setKeyword] = useState("");
   const [teamOfInput, setTeamOfInput] = useState("");
@@ -925,6 +993,7 @@ export function PointsPage() {
         items={[
           { key: "products", label: "积分商品", children: <ProductsTab /> },
           { key: "grant", label: "积分发放", children: <GrantTab /> },
+          { key: "yield", label: "产出设置", children: <YieldSettingsTab /> },
           { key: "redemptions", label: "兑换记录", children: <RedemptionsTab /> },
         ]}
       />
