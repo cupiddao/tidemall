@@ -58,6 +58,15 @@ public class PointsAccount extends BaseEntity {
         this.spentTotal = Math.addExact(spentTotal, points);
     }
 
+    /** 售后退款：退回余额并冲减累计消耗，不计入累计获得。 */
+    public void refund(long points) {
+        if (points <= 0) {
+            throw new IllegalArgumentException("points to refund must be positive");
+        }
+        this.balance = Math.addExact(balance, points);
+        this.spentTotal = Math.max(0, spentTotal - points);
+    }
+
     public UUID getUserId() {
         return userId;
     }

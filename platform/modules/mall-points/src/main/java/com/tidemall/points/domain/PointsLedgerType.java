@@ -4,5 +4,6 @@ public enum PointsLedgerType {
     GRANT,
     REDEEM,
     ADJUST,
-    YIELD
+    YIELD,
+    REFUND
 }

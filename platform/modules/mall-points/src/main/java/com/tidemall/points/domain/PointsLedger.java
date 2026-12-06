@@ -51,6 +51,12 @@ public class PointsLedger extends BaseEntity {
                 "REDEMPTION", redemptionId, remark);
     }
 
+    public static PointsLedger refund(UUID userId, long points, long balanceAfter, UUID orderId,
+                                      String remark) {
+        return entry(userId, PointsLedgerType.REFUND, points, balanceAfter, "ORDER_REFUND",
+                orderId, remark);
+    }
+
     public static PointsLedger catalogRedeem(UUID userId, long points, long balanceAfter,
                                              UUID redemptionId, String remark) {
         return entry(userId, PointsLedgerType.REDEEM, -points, balanceAfter, "CATALOG_REDEMPTION",
