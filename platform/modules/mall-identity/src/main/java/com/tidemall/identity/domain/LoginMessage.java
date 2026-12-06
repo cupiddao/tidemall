@@ -12,13 +12,13 @@ public final class LoginMessage {
 
     public static String build(String address, String nonce, long chainId, String domain,
                                Instant issuedAt, Instant expiration) {
-        return "tidemall.app wants you to sign in with your wallet:\n"
+        return "Sign in with your wallet:\n"
                 + address + "\n\n"
                 + "Nonce: " + nonce + "\n"
                 + "Chain ID: " + chainId + "\n"
                 + "Issued At: " + issuedAt + "\n"
                 + "Expiration Time: " + expiration + "\n"
                 + "Domain: " + domain + "\n"
-                + "Statement: Sign in to TideMall. This request will not trigger a blockchain transaction or cost any gas.";
+                + "Statement: Sign in to this platform. This request will not trigger a blockchain transaction or cost any gas.";
     }
 }

@@ -23,7 +23,7 @@ public final class PayoutAddressChangeMessage {
 
     public static String build(long chainId, UUID merchantId, String oldAddress, String newAddress,
                                Instant issuedAt) {
-        return "TideMall payout address change\n"
+        return "Payout address change\n"
                 + "domain: " + DOMAIN + "\n"
                 + "chainId: " + chainId + "\n"
                 + "merchantId: " + merchantId + "\n"

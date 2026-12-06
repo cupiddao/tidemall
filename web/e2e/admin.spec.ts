@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 test("admin console loads dashboard and review modules", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("潮汐集市 · 平台")).toBeVisible();
+  await expect(page.getByText("平台后台", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "营销运营" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "首页楼层" })).toBeVisible();
 

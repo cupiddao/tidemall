@@ -188,7 +188,7 @@ test("merchant console loads seeded modules and products", async ({ page, reques
 
   await page.goto("/");
 
-  await expect(page.getByText("潮汐集市 · 商户")).toBeVisible();
+  await expect(page.getByText("商户后台", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "商品管理" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "订单发货" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "结算提现" })).toBeVisible();
@@ -522,7 +522,7 @@ test("merchant rotates payout address with an owner signature", async ({ page, r
     () => (window as unknown as { __signedMessages?: string[] }).__signedMessages ?? [],
   );
   const expectedMessage = [
-    "TideMall payout address change",
+    "Payout address change",
     "domain: tidemall.merchant.payout-address",
     `chainId: ${body.chainId}`,
     `merchantId: ${mine.data.id}`,

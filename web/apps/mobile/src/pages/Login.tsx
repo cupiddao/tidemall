@@ -111,7 +111,7 @@ export default function Login() {
       </header>
 
       <section className="fintech-hero rounded-2xl px-5 py-5 text-white shadow-[var(--shadow-soft)]">
-        <p className="text-[11px] opacity-80">欢迎回到 TideMall</p>
+        <p className="text-[11px] opacity-80">欢迎回来</p>
         <p className="mt-1 text-xl font-semibold">登录后同步订单、优惠券与积分</p>
         <p className="mt-2 text-[11px] leading-5 opacity-80">
           支持钱包签名与账号密码登录，没有账号可直接注册。
@@ -317,7 +317,7 @@ export default function Login() {
       )}
 
       <p className="mt-3 px-1 text-center text-[10px] leading-5 text-[var(--text-3)]">
-        账号密码仅用于登录 TideMall，平台不会索要私钥或助记词。
+        账号密码仅用于登录本平台，平台不会索要私钥或助记词。
       </p>
     </div>
   );

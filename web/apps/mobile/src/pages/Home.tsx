@@ -129,8 +129,8 @@ export default function Home() {
               潮
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[17px] font-bold tracking-[1px]">潮汐集市</p>
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/70">TIDE FINTECH</p>
+              <p className="text-[17px] font-bold tracking-[1px]">商城</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/70">USDT MARKET</p>
             </div>
             {!token ? (
               <Link
@@ -334,7 +334,6 @@ export default function Home() {
         </div>
       </section>
 
-      <p className="mt-6 text-center text-[10px] tracking-[0.2em] text-[var(--text-4)]">TIDE FINTECH · 潮汐集市</p>
     </div>
   );
 }

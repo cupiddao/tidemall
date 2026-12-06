@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 test("orders console exposes query and arbitration tabs plus order detail", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("潮汐集市 · 平台")).toBeVisible();
+  await expect(page.getByText("平台后台", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("menuitem", { name: "订单与仲裁" }).click();
 
@@ -64,7 +64,7 @@ test("orders console exposes query and arbitration tabs plus order detail", asyn
 
 test("finance console exposes recon, payments, ledger and payouts tabs", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("潮汐集市 · 平台")).toBeVisible();
+  await expect(page.getByText("平台后台", { exact: true }).first()).toBeVisible();
 
   const token = await page.evaluate((key) => localStorage.getItem(key), ACCESS_TOKEN_KEY);
   expect(token).toBeTruthy();

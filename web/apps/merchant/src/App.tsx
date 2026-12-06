@@ -201,7 +201,7 @@ function buildPayoutAddressChangeMessage(input: {
   issuedAt: string;
 }): string {
   return [
-    "TideMall payout address change",
+    "Payout address change",
     "domain: tidemall.merchant.payout-address",
     `chainId: ${input.chainId}`,
     `merchantId: ${input.merchantId}`,
@@ -398,7 +398,7 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
 
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f5f5f5" }}>
-      <Card style={{ width: 420 }} title="潮汐集市 · 商户后台">
+      <Card style={{ width: 420 }} title="商户后台">
         <Typography.Paragraph type="secondary">
           使用商户账号或 owner 钱包登录。
         </Typography.Paragraph>
@@ -1408,7 +1408,7 @@ export default function App() {
     const pending = merchant.status === "PENDING";
     return (
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f5f5f5" }}>
-        <Card style={{ width: 520 }} title="潮汐集市 · 商户入驻">
+        <Card style={{ width: 520 }} title="商户入驻">
           <Alert
             showIcon
             type={pending ? "warning" : "error"}
@@ -1461,7 +1461,7 @@ export default function App() {
     <Layout style={{ minHeight: "100vh" }}>
       <Sider theme="dark" width={216}>
         <div style={{ color: "#fff", fontWeight: 700, padding: "20px 16px", letterSpacing: 2 }}>
-          潮汐集市 · 商户
+          商户后台
         </div>
         <Menu
           theme="dark"

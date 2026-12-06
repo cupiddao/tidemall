@@ -5,7 +5,7 @@
 ### 1.1 登录消息（类 SIWE，自研精简版）
 
 ```
-tidemall.app wants you to sign in with your wallet:
+Sign in with your wallet:
 {address}
 
 Nonce: {nonce}
@@ -13,7 +13,7 @@ Chain ID: {chainId}
 Issued At: {iso8601}
 Expiration Time: {iso8601}
 Domain: {host}
-Statement: Sign in to TideMall. This request will not trigger a blockchain transaction or cost any gas.
+Statement: Sign in to this platform. This request will not trigger a blockchain transaction or cost any gas.
 ```
 
 - `nonce`：32 字节随机 hex，Redis `SET NX` 存 **5 分钟**，`GETDEL` 消费，一次性。

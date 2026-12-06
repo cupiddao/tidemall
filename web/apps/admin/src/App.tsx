@@ -151,7 +151,7 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
 
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#f5f5f5" }}>
-      <Card style={{ width: 420 }} title="潮汐集市 · 平台后台">
+      <Card style={{ width: 420 }} title="平台后台">
         <Typography.Paragraph type="secondary">
           使用平台管理员账号或钱包登录。
         </Typography.Paragraph>
@@ -1204,7 +1204,7 @@ export default function App() {
     <Layout style={{ minHeight: "100vh" }}>
       <Sider theme="dark" width={208}>
         <div style={{ color: "#fff", fontWeight: 700, padding: "20px 16px", letterSpacing: 2 }}>
-          潮汐集市 · 平台
+          平台后台
         </div>
         <Menu
           theme="dark"
