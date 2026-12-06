@@ -43,6 +43,7 @@ export function CatalogRedeemDialog({
   const queryClient = useQueryClient();
   const rateQuery = usePointsRate();
   const [quantity, setQuantity] = useState(1);
+  const [quantityText, setQuantityText] = useState("1");
   const [pin, setPin] = useState("");
   const passwordStatusQuery = useQuery({
     queryKey: ["payment-password"],
@@ -71,6 +72,21 @@ export function CatalogRedeemDialog({
   const passwordSet = passwordStatusQuery.data?.set === true;
   const passwordMissing = passwordStatusQuery.data?.set === false;
   const canConfirm = passwordSet && isValidPaymentPassword(pin) && !mutation.isPending;
+
+  function applyQuantity(next: number) {
+    const clamped = Math.min(Math.max(next, 1), limit);
+    setQuantity(clamped);
+    setQuantityText(String(clamped));
+  }
+
+  function handleQuantityInput(text: string) {
+    const digits = text.replace(/\D/g, "").slice(0, 4);
+    setQuantityText(digits);
+    const parsed = Number.parseInt(digits, 10);
+    if (!Number.isNaN(parsed) && parsed >= 1) {
+      setQuantity(Math.min(parsed, limit));
+    }
+  }
   const error = mutation.isError && mutation.error instanceof Error ? mutation.error.message : null;
 
   return createPortal(
@@ -102,17 +118,25 @@ export function CatalogRedeemDialog({
               type="button"
               aria-label="减少数量"
               disabled={quantity <= 1}
-              onClick={() => setQuantity(quantity - 1)}
+              onClick={() => applyQuantity(quantity - 1)}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-white text-base leading-none text-[var(--text-2)] disabled:opacity-40"
             >
               −
             </button>
-            <span className="font-num w-6 text-center text-sm font-semibold">{quantity}</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="兑换数量"
+              value={quantityText}
+              onChange={(event) => handleQuantityInput(event.target.value)}
+              onBlur={() => applyQuantity(Number.parseInt(quantityText, 10))}
+              className="font-num h-7 w-12 rounded-lg border border-black/10 bg-white text-center text-sm font-semibold outline-none focus:border-brand"
+            />
             <button
               type="button"
               aria-label="增加数量"
               disabled={quantity >= limit}
-              onClick={() => setQuantity(quantity + 1)}
+              onClick={() => applyQuantity(quantity + 1)}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-white text-base leading-none text-[var(--text-2)] disabled:opacity-40"
             >
               +
