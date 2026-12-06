@@ -12,6 +12,7 @@ import {
   Table,
   Tag,
   Typography,
+  Upload,
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -21,6 +22,7 @@ import {
   listCategories,
   listReviewProducts,
   type CategoryNode,
+  uploadProductCover,
   type ProductSummary,
 } from "../../lib/api";
 
@@ -46,6 +48,8 @@ export function ProductPublishPage() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const products = useQuery({ queryKey: ["admin", "products", "publish"], queryFn: () => listReviewProducts({ size: 100, status: "ALL" }) });
   const categories = useQuery({ queryKey: ["admin", "categories"], queryFn: listCategories });
   const settings = useQuery({ queryKey: ["admin", "points", "yield-settings"], queryFn: getPointsYieldSettings });
@@ -78,11 +82,34 @@ export function ProductPublishPage() {
     onSuccess: (product) => {
       message.success(`「${product.title}」已发布上架`);
       setOpen(false);
+      setCoverPreview(null);
       form.resetFields();
       void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
     },
     onError: (error) => message.error(error instanceof Error ? error.message : "发布失败"),
   });
+
+  async function handleCover(file: File) {
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      message.error("仅支持 PNG / JPEG / WebP / GIF 图片");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      message.error("封面图片不能超过 2MB");
+      return;
+    }
+    setUploadingCover(true);
+    try {
+      const stored = await uploadProductCover(file);
+      form.setFieldsValue({ coverUrl: stored.url });
+      setCoverPreview(stored.url);
+      message.success("封面上传成功");
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "封面上传失败");
+    } finally {
+      setUploadingCover(false);
+    }
+  }
 
   const columns: ColumnsType<ProductSummary> = [
     {
@@ -129,7 +156,7 @@ export function ProductPublishPage() {
   return (
     <Card
       title="商品发布"
-      extra={<Button type="primary" onClick={() => setOpen(true)}>发布商品</Button>}
+      extra={<Button type="primary" onClick={() => { form.resetFields(); setCoverPreview(null); setOpen(true); }}>发布商品</Button>}
     >
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
         平台自营商品，发布后立即上架；价格以积分展示（按后台「积分设置」中的兑换比例换算）。
@@ -146,7 +173,7 @@ export function ProductPublishPage() {
       <Modal
         title="发布商品"
         open={open}
-        onCancel={() => setOpen(false)}
+        onCancel={() => { setOpen(false); setCoverPreview(null); form.resetFields(); }}
         okText="发布并上架"
         confirmLoading={publishMutation.isPending}
         onOk={() => form.submit()}
@@ -174,7 +201,25 @@ export function ProductPublishPage() {
               <Input placeholder="默认规格" />
             </Form.Item>
           </Space>
-          <Form.Item name="coverUrl" label="封面图片 URL" rules={[{ max: 512 }]}>
+          <Form.Item label="封面图片">
+            <Space direction="vertical" size={8}>
+              {coverPreview ? (
+                <img src={coverPreview} alt="封面预览"
+                  style={{ height: 96, width: 128, objectFit: "cover", borderRadius: 8, border: "1px solid #f0f0f0" }} />
+              ) : null}
+              <Upload
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                showUploadList={false}
+                beforeUpload={(file) => { void handleCover(file); return false; }}
+              >
+                <Button loading={uploadingCover}>{coverPreview ? "重新上传封面" : "上传封面（≤2MB）"}</Button>
+              </Upload>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                图片上传到对象存储；也可手动填写外链。
+              </Typography.Text>
+            </Space>
+          </Form.Item>
+          <Form.Item name="coverUrl" label="封面 URL（自动填入，可修改）" rules={[{ max: 512 }]}>
             <Input placeholder="/icons/icon.svg 或 https://..." />
           </Form.Item>
           <Form.Item name="description" label="商品描述" rules={[{ max: 5000 }]}>

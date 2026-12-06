@@ -1072,6 +1072,17 @@ export async function uploadPointsCover(file: File): Promise<StoredMediaFile> {
   return body.data;
 }
 
+export async function uploadProductCover(file: File): Promise<StoredMediaFile> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetchWithAuth("/products/media", { method: "POST", body: formData });
+  const body = (await response.json()) as ApiEnvelope<StoredMediaFile>;
+  if (!response.ok || body.code !== "OK" || !body.data) {
+    throw new AdminApiError(body.code, body.message ?? "上传失败", response.status);
+  }
+  return body.data;
+}
+
 // ---- 积分产出设置（v2.0） ----
 
 export interface PointsYieldSettingsView {

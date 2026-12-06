@@ -1,6 +1,7 @@
 package com.tidemall.app.admin.web;
 
 import com.tidemall.catalog.api.CatalogApi;
+import com.tidemall.catalog.api.StorageApi;
 import com.tidemall.common.core.PageResult;
 import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.security.RequireRole;
@@ -15,6 +16,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
+
+import java.io.IOException;
 
 import java.util.UUID;
 
@@ -23,12 +29,26 @@ import java.util.UUID;
 @RequireRole("PLATFORM_ADMIN")
 public class ProductReviewController {
 
+    private static final long MAX_COVER_BYTES = 2 * 1024 * 1024;
+
     private final CatalogApi catalogApi;
     private final PlatformProductService platformProductService;
+    private final StorageApi storageApi;
 
-    public ProductReviewController(CatalogApi catalogApi, PlatformProductService platformProductService) {
+    public ProductReviewController(CatalogApi catalogApi, PlatformProductService platformProductService,
+                                   StorageApi storageApi) {
         this.catalogApi = catalogApi;
         this.platformProductService = platformProductService;
+        this.storageApi = storageApi;
+    }
+
+    /** 发布商品封面上传：校验图片后写入对象存储，返回公网 URL。 */
+    @PostMapping(value = "/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<StorageApi.StoredFile> uploadCover(@RequestPart("file") MultipartFile file)
+            throws IOException {
+        byte[] bytes = ImageUploads.requireImage(file, MAX_COVER_BYTES);
+        return ApiResponse.ok(storageApi.upload("products", file.getOriginalFilename(),
+                file.getContentType(), bytes));
     }
 
     @PostMapping
