@@ -108,32 +108,6 @@ services:
       retries: 20
       start_period: 120s
 
-  api-merchant:
-    restart: unless-stopped
-    logging: *default-logging
-    ports:
-      - "${API_BIND:-127.0.0.1}:${API_MERCHANT_PORT:-8083}:8083"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    stop_grace_period: 30s
-    image: tidemall/api-merchant:${TAG:-latest}
-    build:
-      context: ..
-      dockerfile: infra/docker/api.Dockerfile
-      args:
-        APP: mall-api-merchant
-    environment:
-      <<: *backend-env
-    depends_on:
-      api-mobile:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 120s
-
   chain-indexer:
     restart: unless-stopped
     logging: *default-logging

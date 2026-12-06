@@ -30,7 +30,6 @@ export default function Product() {
   const coverEmoji = fallback?.cover ?? "🛍️";
   const priceMinor = sku?.priceMinor ?? fallback?.priceMinor ?? 0;
   const points = catalogPointsPrice(priceMinor, rateQuery.data?.pointsPerUsdt ?? 100);
-  const merchant = detail?.merchantName ?? fallback?.merchant ?? "平台认证商户";
   const description = detail?.description
     ?? "本商品支持积分兑换，兑换后将从积分账户扣除对应积分，并生成积分兑换记录。";
 
@@ -95,13 +94,6 @@ export default function Product() {
           <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[10px] text-[var(--text-2)]">
             平台认证
           </span>
-        </div>
-      </section>
-
-      <section className="mx-3 mt-3 flex items-center justify-between rounded-[16px] bg-white p-4 shadow-[var(--shadow-card)]">
-        <div>
-          <p className="text-sm font-medium">{merchant}</p>
-          <p className="mt-0.5 text-[11px] text-[var(--text-3)]">已通过平台认证</p>
         </div>
       </section>
 

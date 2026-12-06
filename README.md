@@ -1,6 +1,6 @@
 # TideMall · 潮汐集市
 
-B2C + C2C 开放式商城（移动端 DApp + 平台后台 + 商户后台），**USDT（BSC/BEP-20）计价与支付**，钱包签名登录。
+积分兑换商城（移动端 H5 + 平台后台），**USDT（BSC/BEP-20）计价与积分兑换**，账号密码登录。
 
 > 本仓库包含：架构与数据模型设计、模块化后端骨架（Java 25 / Spring Boot）、三端前端骨架（React）、
 > BSC 收款合约（Foundry）、Docker 部署编排，以及 **13 个可直接放入 VS Code 的自定义 Agent 定义文件**。
@@ -71,9 +71,8 @@ mvn -f platform/pom.xml -pl apps/mall-api-mobile -am spring-boot:run
 # PLATFORM_ADMIN_WALLETS=0x439e2f2bdd81f65d564bcdbb574132d121052899
 
 # 3) 前端
-cd web && pnpm install && pnpm dev          # mobile:5173 / admin:5174 / merchant:5175
+cd web && pnpm install && pnpm dev          # mobile:5173 / admin:5174
 # 移动端 dev server 会把 /api 代理到 http://localhost:8081，先启动 mall-api-mobile
-# 商户后台 dev server 会把 /api 代理到 http://localhost:8083，先启动 mall-api-merchant
 
 # 4) 链上支付索引器（需要 BSC RPC；CHAIN_ENABLED=true 时启动轮询）
 mvn -f platform/pom.xml -pl apps/mall-chain-indexer -am spring-boot:run
@@ -110,7 +109,6 @@ k6 run scripts/load/k6-smoke.js                # 查询压测（BASE_URL 可覆�
 | 迁移脚本与查询优化 | `data-engineer` |
 | 移动端 DApp | `mobile-app` |
 | 平台后台 | `console-admin` |
-| 商户后台 | `console-merchant` |
 | Docker / CI / 监控 | `devops` |
 | 测试与验收 | `qa-engineer` |
 | 安全评审（只读） | `security-auditor` |
@@ -127,10 +125,8 @@ k6 run scripts/load/k6-smoke.js                # 查询压测（BASE_URL 可覆�
 - ✅ `marketing` 后端 M5 主链路：首页 Banner/楼层 CMS、秒杀场次与秒杀价、优惠券领取/校验/核销
 - ✅ 移动端首页/搜索/详情/购物车/结算/订单/支付/订单详情（物流、确认收货、售后）已接入真实接口（`vite` dev 代理 `/api` → `localhost:8081`；分类入口已隐藏）
 - ✅ 移动端首页聚合 Banner/楼层/秒杀、领券中心、结算优惠券；暖色渐变首屏、瀑布流卡片与渐变 TabBar；路由懒加载 + 图片懒加载 + PWA 离线壳
-- ✅ 商户入驻：平台审核、商户后台状态门禁（移动端申请入口已移除，入驻由平台侧处理）
-- ✅ 商户后台：钱包登录、订单发货、售后处理、结算账本与全额提现
 - ✅ 平台后台：钱包登录、商户/类目/商品审核、属性模板、营销运营 CMS、订单仲裁与财务对账
-- ✅ 账号密码注册/登录（v2.0）：`identity.credential` + BCrypt + 失败锁定；移动端「登录/注册」页、平台与商户后台双登录方式
+- ✅ 账号密码注册/登录（v2.0）：`identity.credential` + BCrypt + 失败锁定；移动端「登录/注册」页与平台后台账号登录
 - ✅ 邀请码与上下级（v2.0）：每个用户唯一邀请码，注册/首次钱包登录可绑定上级；「邀请好友」页展示邀请码、链接与好友列表
 - ✅ 系统设置前端账号管理（v2.0）：分页查询移动端账号、冻结/启用、重置密码与强制改密
 - ✅ 后台账号管理与强制改密（v2.0）：系统设置内新建/重置后台账号、强制下次登录改密，登录后拦截到改密页

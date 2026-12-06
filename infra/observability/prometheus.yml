@@ -11,10 +11,6 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["api-admin:8082"]
-  - job_name: mall-api-merchant
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: ["api-merchant:8083"]
   - job_name: mall-chain-indexer
     metrics_path: /actuator/prometheus
     static_configs:

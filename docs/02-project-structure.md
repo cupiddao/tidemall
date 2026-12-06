@@ -44,7 +44,6 @@ platform/
 └── apps/                                # 可独立部署的 Spring Boot 进程
     ├── mall-api-mobile/                 # :8081  /api/app/**      面向 DApp
     ├── mall-api-admin/                  # :8082  /api/admin/**    面向平台后台
-    ├── mall-api-merchant/               # :8083  /api/merchant/** 面向商户后台
     ├── mall-worker/                     # :8084  定时任务（关单/结算/对账/通知重试）
     └── mall-chain-indexer/              # :8085  链上监听（不对外暴露）
 ```
@@ -93,7 +92,6 @@ web/
     │       ├── components/{TabBar,ProductCard,WalletButton}.tsx
     │       └── pages/{Home,Category,Cart,Profile,Product,Checkout,Orders}.tsx
     ├── admin/                   # :5174  React + AntD 5（平台后台）
-    └── merchant/                # :5175  React + AntD 5（商户后台）
 ```
 
 **约定**
@@ -140,8 +138,6 @@ infra/
 | 独立 Nginx | 443 | `/api/app/`、`/api/admin/`、`/api/merchant/`（配置文件 infra/nginx/api.conf） |
 | api-mobile | 8081 | 127.0.0.1（供 Nginx 反代） |
 | api-admin | 8082 | 127.0.0.1（供 Nginx 反代） |
-| api-merchant | 8083 | 127.0.0.1（供 Nginx 反代） |
 | mobile（开发） | 5173 | 生产：Cloudflare Workers |
 | admin（开发） | 5174 | 生产：Cloudflare Workers |
-| merchant（开发） | 5175 | 生产：Cloudflare Workers |
 | Postgres / Redis / 对象存储 | 5432 / 6379 / 9000(9001) | PG/Redis 为已有实例；对象存储为 pgsty/silo（MinIO fork） |

@@ -8,10 +8,10 @@ TAG="${PREVIOUS_TAG:?set PREVIOUS_TAG to the previous image tag}"
 COMPOSE="$ROOT/infra/docker-compose.yml"
 
 echo "[rollback] stopping current backend"
-docker compose -f "$COMPOSE" stop api-mobile api-admin api-merchant chain-indexer worker || true
+docker compose -f "$COMPOSE" stop api-mobile api-admin chain-indexer worker || true
 
 echo "[rollback] starting previous tag $TAG"
-TAG="$TAG" docker compose -f "$COMPOSE" up -d api-mobile api-admin api-merchant chain-indexer worker
+TAG="$TAG" docker compose -f "$COMPOSE" up -d api-mobile api-admin chain-indexer worker
 
 echo "[rollback] waiting for health"
 for i in $(seq 1 60); do

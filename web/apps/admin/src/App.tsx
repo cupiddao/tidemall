@@ -4,7 +4,6 @@ import {
   GiftOutlined,
   PayCircleOutlined,
   SettingOutlined,
-  ShopOutlined,
   ShoppingCartOutlined,
   StarOutlined,
 } from "@ant-design/icons";
@@ -207,7 +206,7 @@ function LoginPanel({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function MerchantPage() {
+export function MerchantPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<string | undefined>();
   const [decision, setDecision] = useState<{ merchant: MerchantView; action: "reject" | "suspend" } | null>(
@@ -1215,7 +1214,6 @@ export default function App() {
             { key: "dashboard", icon: <AppstoreOutlined />, label: "工作台" },
             { key: "marketing", icon: <GiftOutlined />, label: "营销运营" },
             { key: "points", icon: <StarOutlined />, label: "积分管理" },
-            { key: "merchants", icon: <ShopOutlined />, label: "商户审核" },
             { key: "categories", icon: <AppstoreOutlined />, label: "类目管理" },
             { key: "products", icon: <GiftOutlined />, label: "商品审核" },
             { key: "attributes", icon: <SettingOutlined />, label: "属性模板" },
@@ -1235,14 +1233,13 @@ export default function App() {
         <Content style={{ padding: 24 }}>
           {active === "marketing" ? <MarketingPage /> : null}
           {active === "points" ? <PointsPage /> : null}
-          {active === "merchants" ? <MerchantPage /> : null}
           {active === "categories" ? <CategoryPage /> : null}
           {active === "products" ? <ProductReviewPage /> : null}
           {active === "attributes" ? <AttributePage /> : null}
           {active === "orders" ? <OrdersPage /> : null}
           {active === "finance" ? <FinancePage /> : null}
           {active === "settings" ? <SystemPage /> : null}
-          {!["marketing", "points", "merchants", "categories", "products", "attributes", "orders", "finance", "settings"].includes(active) ? (
+          {!["marketing", "points", "categories", "products", "attributes", "orders", "finance", "settings"].includes(active) ? (
             <Card>
               <Alert type="info" showIcon message="该模块将在后续迭代接入。"
                 description="订单与仲裁、财务对账已上线，可从左侧导航进入。" />

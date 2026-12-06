@@ -4,9 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MOBILE_URL="${MOBILE_API_URL:-http://localhost:8081}"
 ADMIN_URL="${ADMIN_API_URL:-http://localhost:8082}"
-MERCHANT_URL="${MERCHANT_API_URL:-http://localhost:8083}"
 
-for pair in "$MOBILE_URL:app" "$ADMIN_URL:admin" "$MERCHANT_URL:merchant"; do
+for pair in "$MOBILE_URL:app" "$ADMIN_URL:admin"; do
   base="${pair%:*}"
   name="${pair##*:}"
   curl -fsS "$base/v3/api-docs" -o "$ROOT/openapi/$name.json"

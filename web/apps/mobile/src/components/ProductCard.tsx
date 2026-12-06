@@ -44,7 +44,7 @@ export function ProductCard({ product }: { product: UiProduct }) {
           <span className="text-[10px] text-[var(--text-3)]">积分兑换</span>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--text-3)]">
-          <span className="line-clamp-1">{product.merchant ?? "平台认证商户"}</span>
+          <span className="line-clamp-1">平台自营</span>
           <span className="shrink-0 rounded bg-[var(--gold-soft)] px-1.5 py-0.5 text-[9px] text-[#8a6410]">
             无需 USDT
           </span>

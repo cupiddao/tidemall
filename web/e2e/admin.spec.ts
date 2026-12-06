@@ -16,10 +16,6 @@ test("admin console loads dashboard and review modules", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "营销运营" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "首页楼层" })).toBeVisible();
 
-  await page.getByRole("menuitem", { name: "商户审核" }).click();
-  await expect(page.locator(".ant-card-head-title", { hasText: "商户审核" })).toBeVisible();
-  await expect(page.getByRole("table")).toBeVisible();
-
   await page.getByRole("menuitem", { name: "类目管理" }).click();
   await expect(page.locator(".ant-card-head-title", { hasText: "类目管理" })).toBeVisible();
 

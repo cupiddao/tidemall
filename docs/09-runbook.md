@@ -2,7 +2,7 @@
 
 ## 1. Docker 部署与健康检查
 
-生产环境使用**已有 PostgreSQL / Redis**；compose 只启动后端 API 与 MinIO，**Nginx 是已有独立服务**（不在 compose 中）。三个前端（移动端 / 平台后台 / 商户后台）由 **Cloudflare Workers** 托管。
+生产环境使用**已有 PostgreSQL / Redis**；compose 只启动后端 API 与 MinIO，**Nginx 是已有独立服务**（不在 compose 中）。两个前端（移动端 / 平台后台）由 **Cloudflare Workers** 托管。
 
 ```bash
 # 1) 准备环境变量（首次）：DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/REDIS_HOST 等
@@ -17,7 +17,7 @@ docker compose up -d
 docker compose ps
 
 # 3) 健康检查（启动顺序：api-mobile 先跑 Flyway，其余服务等它 healthy）
-curl -fsS http://127.0.0.1:8081/actuator/health  # api-mobile（其他 API 端口 8082/8083）
+curl -fsS http://127.0.0.1:8081/actuator/health  # api-mobile（api-admin 为 8082）
 curl -fsS https://mall.csbot.win/api/app/v1/home # 经独立 Nginx 访问
 docker compose logs -f --tail=200 api-mobile
 
@@ -49,13 +49,13 @@ PREVIOUS_TAG=2026-12-03-1 ./scripts/rollback.sh
 
 - **不再依赖 postgres/redis 容器**：应用直连 `DB_HOST`/`REDIS_HOST`；`extra_hosts: host.docker.internal:host-gateway` 兼容 Linux 上数据库在宿主机的情况。
 - **自愈启动**：外部数据库尚未就绪时，容器会因连库失败退出，`restart: unless-stopped` 会自动重试；健康检查 `start_period: 120s` 给 Flyway 首次迁移留足时间，避免被误判 unhealthy。
-- **迁移串行**：`api-mobile` 先启动并执行 Flyway，`api-admin` / `api-merchant` / `worker` / `chain-indexer` 通过 `depends_on: service_healthy` 等迁移完成后再启动。
+- **迁移串行**：`api-mobile` 先启动并执行 Flyway，`api-admin` / `worker` / `chain-indexer` 通过 `depends_on: service_healthy` 等迁移完成后再启动。
 - **优雅停机**：Java 服务 `stop_grace_period: 30s`，滚动重启不截断在途请求。
 
 端口与入口：
 
-- **独立 Nginx 只做 API 反代**：把 `infra/nginx/api.conf` 放到现有 Nginx 的 `conf.d/`（按实际域名与证书路径修改），`/api/app/ → 127.0.0.1:8081`、`/api/admin/ → 127.0.0.1:8082`、`/api/merchant/ → 127.0.0.1:8083`。
-- compose 将 API 发布到宿主机：`${API_BIND:-127.0.0.1}:8081/8082/8083`（可用 `API_MOBILE_PORT` 等覆盖）。Nginx 不在同一台机器时，把 `API_BIND` 改为 `0.0.0.0` 并加防火墙/安全组，或让 Nginx 加入同一 Docker 网络后改用服务名。
+- **独立 Nginx 只做 API 反代**：把 `infra/nginx/api.conf` 放到现有 Nginx 的 `conf.d/`（按实际域名与证书路径修改），`/api/app/ → 127.0.0.1:8081`、`/api/admin/ → 127.0.0.1:8082`。
+- compose 将 API 发布到宿主机：`${API_BIND:-127.0.0.1}:8081/8082`（可用 `API_MOBILE_PORT`/`API_ADMIN_PORT` 覆盖）。Nginx 不在同一台机器时，把 `API_BIND` 改为 `0.0.0.0` 并加防火墙/安全组，或让 Nginx 加入同一 Docker 网络后改用服务名。
 - 配置已内置 CORS + OPTIONS 预检（`Access-Control-Allow-Origin: *`，Bearer Token 无 Cookie），Cloudflare Workers 上的 SPA 可跨域直连 API；TLS 由现有 Nginx 证书提供（示例为 443 + `mall.csbot.win`）。
 - 前端在 Cloudflare Workers 托管，构建时通过 `VITE_API_BASE_URL` 指向 API 域名并上传静态资源：
 
@@ -69,12 +69,6 @@ cd web/apps/mobile && npx wrangler deploy   # 使用仓库内 wrangler.toml
 VITE_API_BASE_URL=https://api.example.com/api/admin/v1 \
   pnpm --filter @tidemall/admin build
 cd web/apps/admin && npx wrangler deploy
-
-# 商户后台
-VITE_API_BASE_URL=https://api.example.com/api/merchant/v1 \
-  pnpm --filter @tidemall/merchant build
-cd web/apps/merchant && npx wrangler deploy
-```
 
 - 对象存储由 compose 启动（`docker.io/pgsty/silo:latest`，MinIO fork，`127.0.0.1:9000/9001`）：官方 `minio/minio` 镜像已下架，Quay 的镜像也已需要认证。也可改用 `rustfs/rustfs` 或现有 S3/OSS（只改 `MINIO_ENDPOINT`/`MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`/`MINIO_BUCKET`）。
 - `MINIO_PUBLIC_BASE_URL` 必须配置成浏览器可访问的地址（CDN/反向代理），否则前端图片加载失败。独立 Nginx 反代对象存储的示例见 `infra/nginx/minio.conf`（默认 `https://s3.csbot.win/tidemall`，也可复用 `/media/` 路径）。
@@ -92,7 +86,7 @@ cd web/apps/merchant && npx wrangler deploy
 
 ```bash
 # 只暂停支付，浏览/下单/已支付订单不受影响
-PAYMENT_ENABLED=false docker compose up -d api-mobile api-admin api-merchant worker
+PAYMENT_ENABLED=false docker compose up -d api-mobile api-admin worker
 ```
 
 ## 3. 故障处理
@@ -106,17 +100,17 @@ failed to set up container networking: driver failed programming external
 connectivity on endpoint tidemall-minio-1 ... bind: address already in use
 ```
 
-说明宿主机端口冲突（compose 默认发布 `9000/9001`（对象存储）和 `8081/8082/8083`（API））。
+说明宿主机端口冲突（compose 默认发布 `9000/9001`（对象存储）和 `8081/8082`（API））。
 
 ```bash
 # 1) 找到占用进程
-sudo ss -ltnp | grep -E ':(9000|9001|8081|8082|8083)\b'
+sudo ss -ltnp | grep -E ':(9000|9001|8081|8082)\b'
 # 2) 清理上一次的容器
 cd infra && docker compose down
 # 3) 改端口后重启（.env）
 #    MINIO_PORT=9100
 #    MINIO_CONSOLE_PORT=9101
-#    API_MOBILE_PORT=9081 / API_ADMIN_PORT=9082 / API_MERCHANT_PORT=9083
+#    API_MOBILE_PORT=9081 / API_ADMIN_PORT=9082
 #    同步改 MINIO_PUBLIC_BASE_URL 和独立 Nginx api.conf 的 upstream
 docker compose up -d
 ```
@@ -209,7 +203,7 @@ docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
 
 注意：
 
-- host 网络下 Docker 会忽略 compose 的 `ports`（提示 `Published ports are discarded`），API 直接监听宿主机 8081/8082/8083，独立 Nginx 的 upstream 保持不变（`127.0.0.1:8081` 等）。
+- host 网络下 Docker 会忽略 compose 的 `ports`（提示 `Published ports are discarded`），API 直接监听宿主机 8081/8082，独立 Nginx 的 upstream 保持不变（`127.0.0.1:8081` 等）。
 - MinIO 仍以容器运行并发布到 `127.0.0.1:9000`；host 网络的后端通过 `127.0.0.1:9000` 访问它（如改了 `MINIO_PORT`，同步设置 `HOSTNET_MINIO_ENDPOINT`）。
 - 仅 Linux 支持；Docker Desktop（macOS/Windows）没有 host 网络。
 
@@ -234,7 +228,7 @@ docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
 
 ```bash
 # 1) 冻结发布（可选：暂停支付）
-PAYMENT_ENABLED=false docker compose up -d api-mobile api-admin api-merchant
+PAYMENT_ENABLED=false docker compose up -d api-mobile api-admin
 # 2) 回退应用镜像
 PREVIOUS_TAG=2026-11-02-1 ./scripts/rollback.sh
 # 3) 验证

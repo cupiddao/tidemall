@@ -27,9 +27,6 @@ services:
     network_mode: host
     environment: *hostnet-env
 
-  api-merchant:
-    network_mode: host
-    environment: *hostnet-env
 
   chain-indexer:
     network_mode: host
