@@ -66,7 +66,7 @@ export function CatalogRedeemDialog({
     },
   });
 
-  const limit = Math.min(Math.max(maxQuantity, 1), 99);
+  const limit = Math.min(Math.max(maxQuantity, 1), 1_000_000);
   const unitPoints = catalogPointsPrice(unitPriceMinor, rateQuery.data?.pointsPerUsdt ?? 100);
   const totalPoints = unitPoints * quantity;
   const passwordSet = passwordStatusQuery.data?.set === true;
@@ -80,7 +80,7 @@ export function CatalogRedeemDialog({
   }
 
   function handleQuantityInput(text: string) {
-    const digits = text.replace(/\D/g, "").slice(0, 4);
+    const digits = text.replace(/\D/g, "").slice(0, 7);
     setQuantityText(digits);
     const parsed = Number.parseInt(digits, 10);
     if (!Number.isNaN(parsed) && parsed >= 1) {
@@ -130,7 +130,7 @@ export function CatalogRedeemDialog({
               value={quantityText}
               onChange={(event) => handleQuantityInput(event.target.value)}
               onBlur={() => applyQuantity(Number.parseInt(quantityText, 10))}
-              className="font-num h-7 w-12 rounded-lg border border-black/10 bg-white text-center text-sm font-semibold outline-none focus:border-brand"
+              className="font-num h-8 w-24 rounded-lg border border-black/10 bg-white px-1 text-center text-base font-semibold outline-none focus:border-brand"
             />
             <button
               type="button"

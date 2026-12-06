@@ -60,7 +60,7 @@ class PointsCatalogRedemptionServiceTest {
 
     private CatalogApi.SkuSnapshot sku(long priceMinor) {
         return new CatalogApi.SkuSnapshot(skuId, spuId, UUID.randomUUID(), "蓝牙耳机", "白色", Map.of(),
-                "/icons/icon.svg", priceMinor, null, "ACTIVE", "ACTIVE");
+                "/icons/icon.svg", priceMinor, null, "ACTIVE", "ON_SALE");
     }
 
     @Test
@@ -106,7 +106,7 @@ class PointsCatalogRedemptionServiceTest {
     @Test
     void rejectsInactiveSku() {
         CatalogApi.SkuSnapshot inactive = new CatalogApi.SkuSnapshot(skuId, spuId, UUID.randomUUID(),
-                "蓝牙耳机", "白色", Map.of(), "/icons/icon.svg", 100, null, "INACTIVE", "ACTIVE");
+                "蓝牙耳机", "白色", Map.of(), "/icons/icon.svg", 100, null, "INACTIVE", "ON_SALE");
         when(catalogApi.findSkuSnapshot(skuId)).thenReturn(Optional.of(inactive));
 
         assertThatThrownBy(() -> service.redeem(userId,

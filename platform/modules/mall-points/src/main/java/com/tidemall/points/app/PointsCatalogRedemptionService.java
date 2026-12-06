@@ -24,7 +24,7 @@ import java.util.UUID;
 @Service
 public class PointsCatalogRedemptionService implements PointsCatalogApi {
 
-    private static final int MAX_QUANTITY = 99;
+    private static final int MAX_QUANTITY = 1_000_000;
     private static final BigInteger PRICE_SCALE = BigInteger.valueOf(1_000_000L);
 
     private final CatalogApi catalogApi;

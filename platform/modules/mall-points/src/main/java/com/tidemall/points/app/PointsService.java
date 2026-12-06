@@ -40,7 +40,7 @@ import java.util.UUID;
 @Service
 public class PointsService implements PointsApi, PointsAdminApi {
 
-    private static final int MAX_REDEMPTION_QUANTITY = 99;
+    private static final int MAX_REDEMPTION_QUANTITY = 1_000_000;
     private static final int MAX_COVER_BYTES = 200 * 1024;
     private static final java.util.regex.Pattern COVER_DATA_URL =
             java.util.regex.Pattern.compile("^data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\\r\\n]+)$");
