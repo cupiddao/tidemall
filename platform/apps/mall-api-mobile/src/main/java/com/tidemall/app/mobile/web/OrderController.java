@@ -39,7 +39,7 @@ public class OrderController {
         return ApiResponse.ok(orderApi.create(CurrentUser.requireId(), command, idempotencyKey));
     }
 
-    @PostMapping(":points")
+    @PostMapping("/points")
     public ApiResponse<OrderApi.OrderView> createWithPoints(
             @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody OrderApi.CreatePointsOrderCommand command) {
