@@ -158,6 +158,9 @@ X-Chain-Id: 56
 | GET | `/api/admin/v1/points/yield-settings` | 积分产出月化率设置 |
 | PUT | `/api/admin/v1/points/yield-settings` | 更新积分产出月化率（bps） |
 | GET | `/api/app/v1/points/yields` | 我的积分产出概览（仓位 + 产出明细） |
+| GET | `/api/app/v1/points/rate` | 积分兑换比例（1 USDT = N 积分，匿名） |
+| POST | `/api/app/v1/points/catalog:redeem` | 商城商品积分兑换（扣积分、生成记录，不走订单） |
+| GET | `/api/app/v1/points/catalog-redemptions` | 我的商城商品积分兑换记录 |
 | POST | `/api/admin/v1/points/media` | 上传积分商品封面（multipart，≤2MB，返回 `{key,url}`） |
 | GET | `/api/admin/v1/points/ledger?userId=` | 积分流水（最近 50 条） |
 | GET | `/api/admin/v1/points/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询（keyword 匹配钱包/账号/昵称；teamOf 按团队过滤） |

@@ -4,7 +4,7 @@
 
 | 检查项 | 命令 | 状态 |
 | --- | --- | --- |
-| 后端回归 | `mvn -f platform/pom.xml verify` | ✅ 281 tests（含 points 37 条、账号密码 10 条、支付密码 9 条、邀请关系 6 条、后台账号 5 条、前端账号 5 条；4 个 Testcontainers 用例本机无 Docker 时跳过，CI 执行） |
+| 后端回归 | `mvn -f platform/pom.xml verify` | ✅ 286 tests（含 points 42 条、账号密码 10 条、支付密码 9 条、邀请关系 6 条、后台账号 5 条、前端账号 5 条；4 个 Testcontainers 用例本机无 Docker 时跳过，CI 执行） |
 | 前端回归 | `pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build` | ✅ |
 | 端到端回归 | `pnpm --dir web test:e2e` | ✅ 19 个 Playwright 用例（移动端首页/加购/个人中心、平台后台检索/审核/订单钱包查询/仲裁/财务导出、商户订单工作台/订单号服务端搜索/物流查询/收款地址轮换、入驻申请/驳回重提、类目/属性编辑、商户佣金、三端登录自动续期） |
 | 本地链闭环 | `./scripts/e2e-anvil.sh` | ✅ Anvil 真实合约支付，意图 CONFIRMED、订单 PAID |
