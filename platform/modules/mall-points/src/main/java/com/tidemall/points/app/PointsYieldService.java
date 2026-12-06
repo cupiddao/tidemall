@@ -60,8 +60,10 @@ public class PointsYieldService implements PointsYieldApi {
         }
         PointsSetting setting = settings.findSingleton().orElseGet(PointsSetting::initial);
         setting.changeMonthlyRate(command.monthlyRateBps());
+        setting.changePointsPerUsdt(command.pointsPerUsdt());
         settings.save(setting);
-        return new YieldSettingsView(setting.getMonthlyRateBps(), setting.getUpdatedAt());
+        return new YieldSettingsView(setting.getMonthlyRateBps(), setting.getPointsPerUsdt(),
+                setting.getUpdatedAt());
     }
 
     @Override
@@ -137,9 +139,10 @@ public class PointsYieldService implements PointsYieldApi {
     private YieldSettingsView toSettingsView() {
         PointsSetting setting = settings.findSingleton().orElse(null);
         if (setting == null) {
-            return new YieldSettingsView(0, null);
+            return new YieldSettingsView(0, 100, null);
         }
-        return new YieldSettingsView(setting.getMonthlyRateBps(), setting.getUpdatedAt());
+        return new YieldSettingsView(setting.getMonthlyRateBps(), setting.getPointsPerUsdt(),
+                setting.getUpdatedAt());
     }
 
     private static YieldPositionView toPositionView(PointsYieldPosition position, int rateBps) {

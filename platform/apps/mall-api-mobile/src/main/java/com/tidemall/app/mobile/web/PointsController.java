@@ -3,6 +3,7 @@ package com.tidemall.app.mobile.web;
 import com.tidemall.common.security.CurrentUser;
 import com.tidemall.common.web.ApiResponse;
 import com.tidemall.points.api.PointsApi;
+import com.tidemall.points.api.PointsCatalogApi;
 import com.tidemall.points.api.PointsYieldApi;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -25,10 +26,32 @@ public class PointsController {
 
     private final PointsApi pointsApi;
     private final PointsYieldApi pointsYieldApi;
+    private final PointsCatalogApi pointsCatalogApi;
 
-    public PointsController(PointsApi pointsApi, PointsYieldApi pointsYieldApi) {
+    public PointsController(PointsApi pointsApi, PointsYieldApi pointsYieldApi,
+                            PointsCatalogApi pointsCatalogApi) {
         this.pointsApi = pointsApi;
         this.pointsYieldApi = pointsYieldApi;
+        this.pointsCatalogApi = pointsCatalogApi;
+    }
+
+    @GetMapping("/rate")
+    public ApiResponse<RateView> rate() {
+        return ApiResponse.ok(new RateView(pointsCatalogApi.pointsPerUsdt()));
+    }
+
+    public record RateView(int pointsPerUsdt) {
+    }
+
+    @PostMapping("/catalog:redeem")
+    public ApiResponse<PointsCatalogApi.CatalogRedemptionView> redeemCatalog(
+            @Valid @RequestBody PointsCatalogApi.CatalogRedeemCommand command) {
+        return ApiResponse.ok(pointsCatalogApi.redeem(CurrentUser.requireId(), command));
+    }
+
+    @GetMapping("/catalog-redemptions")
+    public ApiResponse<List<PointsCatalogApi.CatalogRedemptionView>> catalogRedemptions() {
+        return ApiResponse.ok(pointsCatalogApi.myRedemptions(CurrentUser.requireId()));
     }
 
     @GetMapping("/yields")

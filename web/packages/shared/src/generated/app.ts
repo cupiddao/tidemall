@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/points/catalog:redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeemCatalog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/orders": {
         parameters: {
             query?: never;
@@ -436,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/v1/points/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app/v1/points/products": {
         parameters: {
             query?: never;
@@ -444,6 +476,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["products_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/v1/points/catalog-redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalogRedemptions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -678,6 +726,39 @@ export interface components {
             /** Format: uuid */
             productId?: string;
             productTitle?: string;
+            /** Format: int64 */
+            pointsCost?: number;
+            /** Format: int32 */
+            quantity?: number;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        CatalogRedeemCommand: {
+            /** Format: uuid */
+            spuId: string;
+            /** Format: uuid */
+            skuId: string;
+            /** Format: int32 */
+            quantity?: number;
+            paymentPassword?: string;
+        };
+        ApiResponseCatalogRedemptionView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["CatalogRedemptionView"];
+            traceId?: string;
+        };
+        CatalogRedemptionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            spuId?: string;
+            /** Format: uuid */
+            skuId?: string;
+            spuTitle?: string;
+            skuTitle?: string;
+            coverUrl?: string;
             /** Format: int64 */
             pointsCost?: number;
             /** Format: int32 */
@@ -1216,6 +1297,16 @@ export interface components {
             data?: components["schemas"]["RedemptionView"][];
             traceId?: string;
         };
+        ApiResponseRateView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["RateView"];
+            traceId?: string;
+        };
+        RateView: {
+            /** Format: int32 */
+            pointsPerUsdt?: number;
+        };
         ApiResponseListProductView: {
             code?: string;
             message?: string;
@@ -1243,6 +1334,12 @@ export interface components {
             createdAt?: string;
             /** Format: int32 */
             redeemedByMe?: number;
+        };
+        ApiResponseListCatalogRedemptionView: {
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["CatalogRedemptionView"][];
+            traceId?: string;
         };
         AccountView: {
             /** Format: uuid */
@@ -1638,6 +1735,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseRedemptionView"];
+                };
+            };
+        };
+    };
+    redeemCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogRedeemCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCatalogRedemptionView"];
                 };
             };
         };
@@ -2215,6 +2336,26 @@ export interface operations {
             };
         };
     };
+    rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRateView"];
+                };
+            };
+        };
+    };
     products_1: {
         parameters: {
             query?: never;
@@ -2231,6 +2372,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListProductView"];
+                };
+            };
+        };
+    };
+    catalogRedemptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCatalogRedemptionView"];
                 };
             };
         };

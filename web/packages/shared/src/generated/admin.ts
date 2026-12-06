@@ -955,6 +955,8 @@ export interface components {
         UpdateYieldSettingsCommand: {
             /** Format: int32 */
             monthlyRateBps?: number;
+            /** Format: int32 */
+            pointsPerUsdt?: number;
         };
         ApiResponseYieldSettingsView: {
             code?: string;
@@ -965,6 +967,8 @@ export interface components {
         YieldSettingsView: {
             /** Format: int32 */
             monthlyRateBps?: number;
+            /** Format: int32 */
+            pointsPerUsdt?: number;
             /** Format: date-time */
             updatedAt?: string;
         };

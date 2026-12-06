@@ -26,10 +26,11 @@ public interface PointsYieldApi {
     /** 结算所有到期仓位，返回实际产生产出的仓位数（供 worker 定时调用）。 */
     int accrueDue(int limit);
 
-    record YieldSettingsView(int monthlyRateBps, Instant updatedAt) {
+    record YieldSettingsView(int monthlyRateBps, int pointsPerUsdt, Instant updatedAt) {
     }
 
-    record UpdateYieldSettingsCommand(@Min(0) @Max(10000) int monthlyRateBps) {
+    record UpdateYieldSettingsCommand(@Min(0) @Max(10000) int monthlyRateBps,
+                                     @Min(1) @Max(1000000) int pointsPerUsdt) {
     }
 
     record YieldPositionView(UUID id,

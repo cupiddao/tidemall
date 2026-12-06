@@ -19,6 +19,9 @@ public class PointsSetting extends BaseEntity {
     @Column(name = "monthly_rate_bps", nullable = false)
     private int monthlyRateBps;
 
+    @Column(name = "points_per_usdt", nullable = false)
+    private int pointsPerUsdt;
+
     protected PointsSetting() {
     }
 
@@ -26,6 +29,7 @@ public class PointsSetting extends BaseEntity {
         PointsSetting setting = new PointsSetting();
         setting.id = SINGLETON_ID;
         setting.monthlyRateBps = 0;
+        setting.pointsPerUsdt = 100;
         return setting;
     }
 
@@ -36,11 +40,22 @@ public class PointsSetting extends BaseEntity {
         this.monthlyRateBps = monthlyRateBps;
     }
 
+    public void changePointsPerUsdt(int pointsPerUsdt) {
+        if (pointsPerUsdt < 1 || pointsPerUsdt > 1_000_000) {
+            throw new IllegalArgumentException("pointsPerUsdt must be between 1 and 1000000");
+        }
+        this.pointsPerUsdt = pointsPerUsdt;
+    }
+
     public Integer getId() {
         return id;
     }
 
     public int getMonthlyRateBps() {
         return monthlyRateBps;
+    }
+
+    public int getPointsPerUsdt() {
+        return pointsPerUsdt;
     }
 }
