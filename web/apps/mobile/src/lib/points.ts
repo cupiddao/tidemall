@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 
 export interface PointsAccountView {
@@ -116,4 +117,52 @@ export interface PointsYieldOverviewView {
 
 export function fetchMyPointsYields(): Promise<PointsYieldOverviewView> {
   return api.get<PointsYieldOverviewView>("/points/yields");
+}
+
+export interface PointsRateView {
+  pointsPerUsdt: number;
+}
+
+/** 1 USDT = N 积分（匿名可访问） */
+export function fetchPointsRate(): Promise<PointsRateView> {
+  return api.get<PointsRateView>("/points/rate");
+}
+
+/** 积分价 = ceil(USDT 价格 × N / 1e6)，至少 1 积分。 */
+export function catalogPointsPrice(priceMinor: number, pointsPerUsdt: number): number {
+  return Math.max(1, Math.ceil((priceMinor * pointsPerUsdt) / 1_000_000));
+}
+
+export function usePointsRate() {
+  return useQuery({
+    queryKey: ["points", "rate"],
+    queryFn: fetchPointsRate,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface CatalogRedemptionView {
+  id: string;
+  spuId: string;
+  skuId: string;
+  spuTitle: string;
+  skuTitle: string;
+  coverUrl: string | null;
+  pointsCost: number;
+  quantity: number;
+  status: string;
+  createdAt: string;
+}
+
+export function fetchMyCatalogRedemptions(): Promise<CatalogRedemptionView[]> {
+  return api.get<CatalogRedemptionView[]>("/points/catalog-redemptions");
+}
+
+export function redeemCatalogProduct(input: {
+  spuId: string;
+  skuId: string;
+  quantity: number;
+  paymentPassword: string;
+}): Promise<CatalogRedemptionView> {
+  return api.post<CatalogRedemptionView>("/points/catalog:redeem", input);
 }

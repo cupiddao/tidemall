@@ -6,24 +6,21 @@
     <meta name="theme-color" content="#0a2740" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="商城" />
-    <meta name="description" content="支持 USDT 支付的开放式商城" />
+    <meta name="apple-mobile-web-app-title" content="积分兑换" />
+    <meta name="description" content="积分兑换" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>商城</title>
+    <title>积分兑换</title>
     <style>
       #splash { z-index: 9999; background: linear-gradient(160deg, #0a2740 0%, #0f5d7a 58%, #12a594 100%); color: #fff;
         position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
         justify-content: center; gap: 18px; transition: opacity .4s, visibility .4s;
         font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
       #splash.hide { opacity: 0; visibility: hidden; }
-      #splash .logo { width: 84px; height: 84px; border-radius: 24px; background: #fff; color: #0f6f8f;
-        display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800;
-        box-shadow: 0 16px 40px rgba(8, 32, 60, .38); }
       #splash .name { letter-spacing: 6px; font-size: 15px; opacity: .9; }
     </style>
   </head>
   <body>
-    <div id="splash"><div class="logo">潮</div></div>
+    <div id="splash"></div>
     <div id="root"></div>
     <script>
       window.setTimeout(function () {

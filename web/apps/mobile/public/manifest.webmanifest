@@ -1,7 +1,7 @@
 {
-  "name": "\u5546\u57ce",
-  "short_name": "\u5546\u57ce",
-  "description": "\u5f00\u653e\u5f0f\u5546\u57ce \u00b7 USDT \u652f\u4ed8",
+  "name": "\u79ef\u5206\u5151\u6362",
+  "short_name": "\u79ef\u5206\u5151\u6362",
+  "description": "\u79ef\u5206\u5151\u6362",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f7fafd",

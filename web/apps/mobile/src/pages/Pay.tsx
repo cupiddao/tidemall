@@ -10,7 +10,6 @@ import {
   useWriteContract,
 } from "wagmi";
 import { ApiError, ERC20_ABI, PAYMENT_ROUTER_ABI, countdown, formatUsdt, shortenAddress } from "@tidemall/shared";
-import { WalletButton } from "../components/WalletButton";
 import { useSessionToken } from "../lib/session";
 import { createPaymentIntent, getPaymentIntent, type PaymentIntentView } from "../lib/payment";
 
@@ -129,7 +128,13 @@ export default function Pay() {
       <div className="px-4 pt-10 text-center">
         <p className="text-sm text-[var(--text-2)]">连接钱包登录后继续支付</p>
         <div className="mt-4 flex justify-center">
-          <WalletButton />
+          <Link
+            to="/login"
+            state={{ from: `/pay/${orderNo}` }}
+            className="rounded-full bg-brand-gradient px-5 py-2 text-sm font-semibold text-white"
+          >
+            去登录
+          </Link>
         </div>
       </div>
     );
@@ -218,7 +223,13 @@ export default function Pay() {
 
               {!isConnected || !address ? (
                 <div className="mt-4 flex justify-center">
-                  <WalletButton />
+                  <Link
+            to="/login"
+            state={{ from: `/pay/${orderNo}` }}
+            className="rounded-full bg-brand-gradient px-5 py-2 text-sm font-semibold text-white"
+          >
+            去登录
+          </Link>
                 </div>
               ) : (
                 <button

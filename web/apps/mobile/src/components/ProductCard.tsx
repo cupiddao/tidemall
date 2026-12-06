@@ -1,13 +1,17 @@
 import { Link } from "react-router-dom";
-import { formatUsdt } from "@tidemall/shared";
 import type { UiProduct } from "../lib/catalog";
 import { assetUrl } from "../lib/assets";
+import { catalogPointsPrice, usePointsRate } from "../lib/points";
 
+/** 商城商品卡：隐藏 USDT 价格，只展示积分兑换数量。 */
 export function ProductCard({ product }: { product: UiProduct }) {
+  const rateQuery = usePointsRate();
+  const points = catalogPointsPrice(product.priceMinor, rateQuery.data?.pointsPerUsdt ?? 100);
+
   return (
     <Link
       to={`/product/${product.id}`}
-      className="block overflow-hidden rounded-[14px] bg-white shadow-[var(--shadow-card)] transition-transform duration-200 active:scale-[0.985]"
+      className="block overflow-hidden rounded-[16px] bg-white shadow-[var(--shadow-card)] transition-transform duration-200 active:scale-[0.985]"
     >
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-gradient-to-br from-[#eef4fa] via-[#f7fafd] to-[#e6eef7]">
         {product.coverUrl ? (
@@ -27,9 +31,6 @@ export function ProductCard({ product }: { product: UiProduct }) {
             {product.tag}
           </span>
         ) : null}
-        <span className="absolute right-2 top-2 rounded-full bg-white/80 px-1.5 py-0.5 text-[9px] font-medium text-[var(--text-3)] backdrop-blur-sm">
-          自营
-        </span>
       </div>
 
       <div className="p-2.5">
@@ -37,18 +38,16 @@ export function ProductCard({ product }: { product: UiProduct }) {
           {product.title}
         </p>
         <div className="mt-1.5 flex items-baseline gap-1">
-          <span className="font-num text-[17px] font-extrabold leading-none text-price">
-            {formatUsdt(product.priceMinor)}
+          <span className="font-num text-[18px] font-extrabold leading-none text-price">
+            {points.toLocaleString("zh-CN")}
           </span>
-          {product.originalPriceMinor && product.originalPriceMinor > product.priceMinor ? (
-            <span className="font-num text-[10px] text-[var(--text-4)] line-through">
-              {formatUsdt(product.originalPriceMinor)}
-            </span>
-          ) : null}
+          <span className="text-[10px] text-[var(--text-3)]">积分兑换</span>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--text-3)]">
           <span className="line-clamp-1">{product.merchant ?? "平台认证商户"}</span>
-          <span className="shrink-0 rounded bg-[var(--brand-soft)] px-1.5 py-0.5 text-[9px] text-brand">USDT</span>
+          <span className="shrink-0 rounded bg-[var(--gold-soft)] px-1.5 py-0.5 text-[9px] text-[#8a6410]">
+            无需 USDT
+          </span>
         </div>
       </div>
     </Link>

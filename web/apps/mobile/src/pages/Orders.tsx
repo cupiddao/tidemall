@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { countdown, formatUsdt } from "@tidemall/shared";
-import { WalletButton } from "../components/WalletButton";
 import { useSessionToken } from "../lib/session";
 import { cancelOrder, listOrders } from "../lib/shop";
 
@@ -37,7 +36,13 @@ export default function Orders() {
       <div className="px-4 pt-10 text-center">
         <p className="text-sm text-[var(--text-2)]">登录后查看订单</p>
         <div className="mt-4 flex justify-center">
-          <WalletButton />
+          <Link
+            to="/login"
+            state={{ from: window.location.pathname }}
+            className="rounded-full bg-brand-gradient px-5 py-2 text-sm font-semibold text-white"
+          >
+            去登录
+          </Link>
         </div>
       </div>
     );

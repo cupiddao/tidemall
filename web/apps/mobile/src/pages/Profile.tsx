@@ -1,10 +1,7 @@
 import { Link } from "react-router-dom";
-import { shortenAddress } from "@tidemall/shared";
-import { useAccount } from "wagmi";
 import { APP_ROUTES } from "../components/appRoutes";
 import { PROFILE_MENU, isProfileEntryEnabled } from "../components/profileMenu";
-import { WalletButton } from "../components/WalletButton";
-import { getStoredWallet, useSessionNickname, useSessionToken } from "../lib/session";
+import { useSessionNickname, useSessionToken } from "../lib/session";
 
 const ORDER_SHORTCUTS = [
   { label: "待付款", status: "AWAITING_PAYMENT" },
@@ -16,14 +13,9 @@ const ORDER_SHORTCUTS = [
 export default function Profile() {
   const token = useSessionToken();
   const nickname = useSessionNickname();
-  const { address } = useAccount();
-  const wallet = address ?? getStoredWallet();
   const loggedIn = Boolean(token);
-
-  // 钱包用户展示钱包地址；纯账号密码用户没有钱包，展示昵称或账号兜底，
-  // 这里绝不能渲染空白地址。
-  const accountLabel = wallet ?? (nickname || (loggedIn ? "已登录账号" : "未连接钱包"));
-  const accountKind = wallet ? "钱包账号" : "账号";
+  const accountLabel = nickname || (loggedIn ? "已登录账号" : "未登录");
+  const accountKind = "账号";
 
   return (
     <div className="px-3 pt-6">
@@ -31,9 +23,7 @@ export default function Profile() {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs opacity-80">{loggedIn ? accountKind : "未登录"}</p>
-            <p className="mt-1 truncate text-lg font-semibold">
-              {wallet ? shortenAddress(wallet) : accountLabel}
-            </p>
+            <p className="mt-1 truncate text-lg font-semibold">{accountLabel}</p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
             {!loggedIn ? (
@@ -45,15 +35,12 @@ export default function Profile() {
                 登录 / 注册
               </Link>
             ) : null}
-            <WalletButton />
           </div>
         </div>
         <p className="mt-4 text-[11px] opacity-80">
           {loggedIn
-            ? wallet
-              ? "已通过钱包签名登录，订单与优惠券状态实时同步"
-              : "已通过账号密码登录，订单与优惠券状态实时同步"
-            : "支持钱包签名或账号密码登录，不触发链上交易，不消耗 Gas"}
+            ? "已通过账号密码登录，积分与兑换记录实时同步"
+            : "使用账号密码登录，安全便捷"}
         </p>
       </div>
 

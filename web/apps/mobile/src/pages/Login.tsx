@@ -3,12 +3,10 @@ import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "@tidemall/shared";
 import { APP_ROUTES } from "../components/appRoutes";
-import { WalletButton } from "../components/WalletButton";
 import { loginWithPassword, registerAccount, saveSession } from "../lib/api";
 import { isValidInviteCodeFormat, normalizeInviteCode } from "../lib/referral";
-import { useSessionToken } from "../lib/session";
 
-type Tab = "wallet" | "login" | "register";
+type Tab = "login" | "register";
 
 const USERNAME_HINT = "4-64 位，字母或数字开头，可含字母、数字、. _ @ -";
 
@@ -28,7 +26,6 @@ function describeAuthError(cause: unknown): string {
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const token = useSessionToken();
 
   const state = location.state as { from?: string; invite?: string } | null;
   const returnTo = state?.from && state.from.startsWith("/") ? state.from : APP_ROUTES.me;
@@ -45,7 +42,6 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [walletError, setWalletError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -112,17 +108,16 @@ export default function Login() {
 
       <section className="fintech-hero rounded-2xl px-5 py-5 text-white shadow-[var(--shadow-soft)]">
         <p className="text-[11px] opacity-80">欢迎回来</p>
-        <p className="mt-1 text-xl font-semibold">登录后同步订单、优惠券与积分</p>
+        <p className="mt-1 text-xl font-semibold">登录后同步积分与兑换记录</p>
         <p className="mt-2 text-[11px] leading-5 opacity-80">
-          支持钱包签名与账号密码登录，没有账号可直接注册。
+          使用账号密码登录，没有账号可直接注册。
         </p>
       </section>
 
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-card)]">
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-card)]">
         {(
           [
-            { key: "wallet", label: "钱包登录" },
-            { key: "login", label: "账号密码" },
+            { key: "login", label: "账号密码登录" },
             { key: "register", label: "注册" },
           ] as const
         ).map((item) => (
@@ -132,7 +127,6 @@ export default function Login() {
             onClick={() => {
               setTab(item.key);
               setError(null);
-              setWalletError(null);
             }}
             aria-pressed={tab === item.key}
             className={`rounded-full py-2 text-xs font-medium transition-colors ${
@@ -146,47 +140,6 @@ export default function Login() {
         ))}
       </div>
 
-      {tab === "wallet" ? (
-        <section className="mt-3 rounded-2xl bg-white p-5 shadow-[var(--shadow-card)]">
-          <h2 className="text-sm font-semibold">钱包登录</h2>
-          <p className="mt-2 text-[11px] leading-5 text-[var(--text-2)]">
-            连接钱包并签名即可登录，只做身份验证，不发起链上交易、不消耗 Gas。已注册的账号也可在「账号密码」Tab 登录。
-          </p>
-          <label className="mt-4 block text-xs text-[var(--text-2)]">
-            邀请码（选填）
-            <input
-              type="text"
-              value={inviteCode}
-              onChange={(event) => setInviteCode(event.target.value.toUpperCase())}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={16}
-              placeholder="填写邀请人邀请码，可不填"
-              className={inputClass}
-            />
-          </label>
-          <p className="mt-1 text-[10px] leading-4 text-[var(--text-3)]">
-            首次通过钱包登录会自动注册，填写邀请码可绑定邀请人。
-          </p>
-          <div className="mt-4 flex justify-center">
-            <WalletButton inviteCode={inviteCode} onError={setWalletError} />
-          </div>
-          {walletError ? (
-            <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[11px] leading-5 text-red-500">
-              {walletError}
-            </p>
-          ) : null}
-          {token ? (
-            <p role="status" className="mt-4 text-center text-[11px] text-[var(--text-2)]">
-              已登录，
-              <Link to={returnTo} className="text-brand underline">
-                返回
-              </Link>
-            </p>
-          ) : null}
-        </section>
-      ) : (
         <form
           onSubmit={(event) => void handleSubmit(event)}
           className="mt-3 rounded-2xl bg-white p-5 shadow-[var(--shadow-card)]"
@@ -314,7 +267,6 @@ export default function Login() {
             </button>
           </p>
         </form>
-      )}
 
       <p className="mt-3 px-1 text-center text-[10px] leading-5 text-[var(--text-3)]">
         账号密码仅用于登录本平台，平台不会索要私钥或助记词。

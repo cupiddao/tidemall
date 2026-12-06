@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatUsdt } from "@tidemall/shared";
-import { WalletButton } from "../components/WalletButton";
 import { useSessionToken } from "../lib/session";
 import {
   applyCartCleanup,
@@ -170,7 +169,13 @@ export default function Checkout() {
       <div className="px-4 pt-10 text-center">
         <p className="text-sm text-[var(--text-2)]">连接钱包登录后继续结算</p>
         <div className="mt-4 flex justify-center">
-          <WalletButton />
+          <Link
+            to="/login"
+            state={{ from: window.location.pathname }}
+            className="rounded-full bg-brand-gradient px-5 py-2 text-sm font-semibold text-white"
+          >
+            去登录
+          </Link>
         </div>
       </div>
     );

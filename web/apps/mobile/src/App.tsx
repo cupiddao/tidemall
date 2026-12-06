@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Outlet, Route, Routes } from "react-router-dom";
 import { APP_ROUTES } from "./components/appRoutes";
-import { SessionWalletSync } from "./components/SessionWalletSync";
 import { TabBar } from "./components/TabBar";
 
 const Cart = lazy(() => import("./pages/Cart"));
@@ -50,7 +49,6 @@ function PageFallback() {
 export default function App() {
   return (
     <>
-      <SessionWalletSync />
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route element={<Layout />}>

@@ -1,24 +1,25 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { formatUsdt } from "@tidemall/shared";
-import { WalletButton } from "../components/WalletButton";
+import { APP_ROUTES } from "../components/appRoutes";
+import { CatalogRedeemDialog } from "../components/CatalogRedeemDialog";
 import { fetchProduct } from "../lib/catalog";
+import { catalogPointsPrice, usePointsRate } from "../lib/points";
 import { useSessionToken } from "../lib/session";
-import { addToCart } from "../lib/shop";
 import { findProduct } from "../mock";
 
 export default function Product() {
   const { spuId } = useParams();
   const navigate = useNavigate();
   const token = useSessionToken();
-  const queryClient = useQueryClient();
-  const [hint, setHint] = useState<string | null>(null);
+  const [redeemOpen, setRedeemOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ["catalog", "product", spuId],
     queryFn: () => fetchProduct(spuId!),
     enabled: Boolean(spuId),
   });
+  const rateQuery = usePointsRate();
 
   const detail = query.data;
   const fallback = spuId ? findProduct(spuId) : undefined;
@@ -28,19 +29,10 @@ export default function Product() {
   const coverUrl = detail?.coverUrl ?? null;
   const coverEmoji = fallback?.cover ?? "🛍️";
   const priceMinor = sku?.priceMinor ?? fallback?.priceMinor ?? 0;
-  const originalPriceMinor = sku?.originalPriceMinor ?? fallback?.originalPriceMinor ?? null;
+  const points = catalogPointsPrice(priceMinor, rateQuery.data?.pointsPerUsdt ?? 100);
   const merchant = detail?.merchantName ?? fallback?.merchant ?? "平台认证商户";
   const description = detail?.description
-    ?? "支持 USDT（BEP-20）支付，付款进入智能合约托管，确认收货 7 天后自动结算给商户。如遇未发货或质量问题，可在订单页发起售后，由平台仲裁后原路退款。";
-
-  const cartMutation = useMutation({
-    mutationFn: () => addToCart(sku!.id, 1),
-    onSuccess: () => {
-      setHint("已加入购物车");
-      void queryClient.invalidateQueries({ queryKey: ["cart"] });
-    },
-    onError: (error) => setHint(error instanceof Error ? error.message : "加入购物车失败"),
-  });
+    ?? "本商品支持积分兑换，兑换后将从积分账户扣除对应积分，并生成积分兑换记录。";
 
   if (query.isLoading) {
     return <div className="p-6 text-sm text-[var(--text-2)]">加载中…</div>;
@@ -57,13 +49,14 @@ export default function Product() {
     );
   }
 
-  function buyNow() {
-    if (!sku) {
+  function openRedeem() {
+    if (!sku) return;
+    if (!token) {
+      navigate(APP_ROUTES.login, { state: { from: `/product/${spuId}` } });
       return;
     }
-    // `buyNow` tells checkout to leave the cart untouched after the order is
-    // created (the user may already own other quantities of this SKU).
-    navigate("/checkout", { state: { lines: [{ skuId: sku.id, qty: 1 }], source: "buyNow" } });
+    setFeedback(null);
+    setRedeemOpen(true);
   }
 
   return (
@@ -82,38 +75,34 @@ export default function Product() {
         >
           ‹
         </button>
-        <span className="absolute right-3 top-3 rounded-full bg-black/20 px-2.5 py-1 text-[10px] text-white backdrop-blur">
-          1 / 1
-        </span>
       </div>
 
       <section className="relative z-10 mx-3 -mt-5 rounded-[18px] bg-white p-4 shadow-[var(--shadow-soft)]">
         <div className="flex items-baseline gap-2">
-          <span className="font-num text-[28px] font-extrabold leading-none text-price">{formatUsdt(priceMinor)}</span>
-          {originalPriceMinor && originalPriceMinor > priceMinor ? (
-            <span className="font-num text-xs text-[var(--text-4)] line-through">{formatUsdt(originalPriceMinor)}</span>
-          ) : null}
-          <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[10px] font-medium text-brand">USDT</span>
+          <span className="font-num text-[28px] font-extrabold leading-none text-price">
+            {points.toLocaleString("zh-CN")}
+          </span>
+          <span className="text-xs font-medium text-[var(--text-3)]">积分兑换</span>
         </div>
         <h1 className="mt-2.5 text-[17px] font-semibold leading-snug">{title}</h1>
         <p className="mt-2 text-[11px] text-[var(--text-3)]">
-          {sku ? `库存 ${sku.available} · ` : "暂时缺货 · "}48h 内发货 · 支持 7 天无理由
+          {sku ? `库存 ${sku.available} · ` : "暂时缺货 · "}积分兑换后生成兑换记录
         </p>
         <div className="mt-3 flex gap-2">
-          <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[10px] text-[var(--text-2)]">USDT 托管</span>
-          <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[10px] text-[var(--text-2)]">平台认证</span>
-          <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[10px] text-[var(--text-2)]">7 天无理由</span>
+          <span className="rounded-full bg-[var(--gold-soft)] px-2.5 py-1 text-[10px] text-[#8a6410]">
+            积分兑换
+          </span>
+          <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[10px] text-[var(--text-2)]">
+            平台认证
+          </span>
         </div>
       </section>
 
       <section className="mx-3 mt-3 flex items-center justify-between rounded-[16px] bg-white p-4 shadow-[var(--shadow-card)]">
         <div>
           <p className="text-sm font-medium">{merchant}</p>
-          <p className="mt-0.5 text-[11px] text-[var(--text-3)]">已通过平台认证 · 托管交易</p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-3)]">已通过平台认证</p>
         </div>
-        <button type="button" className="rounded-full border border-brand/60 px-3 py-1 text-xs text-brand">
-          进店
-        </button>
       </section>
 
       <section className="mx-3 mt-3 rounded-[16px] bg-white p-4 text-sm leading-7 text-[var(--text-2)] shadow-[var(--shadow-card)]">
@@ -123,34 +112,56 @@ export default function Product() {
 
       {!token ? (
         <section className="mx-3 mt-3 flex items-center justify-between rounded-[16px] bg-white p-4 shadow-[var(--shadow-card)]">
-          <span className="text-xs text-[var(--text-2)]">登录后可加入购物车与下单</span>
-          <WalletButton />
+          <span className="text-xs text-[var(--text-2)]">登录后可使用积分兑换</span>
+          <Link
+            to={APP_ROUTES.login}
+            state={{ from: `/product/${spuId}` }}
+            className="rounded-full bg-brand-gradient px-4 py-1.5 text-[11px] font-semibold text-white"
+          >
+            去登录
+          </Link>
         </section>
       ) : null}
 
-      {hint ? <p className="mx-3 mt-2 text-center text-xs text-brand">{hint}</p> : null}
+      {feedback ? (
+        <p className="mx-3 mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-center text-[11px] text-emerald-600">
+          {feedback}
+        </p>
+      ) : null}
 
       <div
-        className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-black/[0.04] bg-white/95 px-3 py-3 shadow-[0_-6px_20px_rgba(20,20,40,0.06)] backdrop-blur-xl"
+        className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-[var(--line)] bg-white/95 px-3 py-3 shadow-[0_-8px_24px_rgba(10,39,64,0.08)] backdrop-blur-xl"
         style={{ paddingBottom: "calc(12px + var(--safe-bottom))" }}
       >
         <button
           type="button"
-          disabled={!sku || !token || cartMutation.isPending}
-          onClick={() => cartMutation.mutate()}
-          className="flex-1 rounded-full border border-brand py-2.5 text-sm text-brand disabled:opacity-50"
+          onClick={openRedeem}
+          disabled={!sku || (sku.available ?? 0) <= 0}
+          className="flex-1 rounded-full bg-brand-gradient py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
-          {cartMutation.isPending ? "加入中…" : "加入购物车"}
-        </button>
-        <button
-          type="button"
-          onClick={buyNow}
-          disabled={!sku || !token || priceMinor <= 0}
-          className="flex-1 rounded-full bg-brand py-2.5 text-sm font-medium text-white disabled:opacity-50"
-        >
-          立即购买
+          {sku && (sku.available ?? 0) > 0 ? `积分兑换（${points.toLocaleString("zh-CN")} 积分）` : "暂时缺货"}
         </button>
       </div>
+
+      {redeemOpen && sku ? (
+        <CatalogRedeemDialog
+          spuId={spuId!}
+          skuId={sku.id}
+          title={title}
+          skuTitle={sku.title}
+          coverUrl={coverUrl}
+          unitPriceMinor={sku.priceMinor}
+          maxQuantity={Math.min(sku.available, 99)}
+          onClose={() => setRedeemOpen(false)}
+          onSuccess={(redemption) => {
+            setFeedback(
+              `已兑换「${redemption.spuTitle}」×${redemption.quantity}，扣除 ${redemption.pointsCost.toLocaleString(
+                "zh-CN",
+              )} 积分`,
+            );
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -2,8 +2,10 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { APP_ROUTES } from "../components/appRoutes";
 import {
+  fetchMyCatalogRedemptions,
   fetchMyPointsRedemptions,
   fetchMyPointsYields,
+  type CatalogRedemptionView,
   type PointsRedemptionView,
   type PointsYieldPositionView,
 } from "../lib/points";
@@ -121,6 +123,12 @@ export default function PointsOrders() {
     queryFn: fetchMyPointsYields,
     enabled: Boolean(token),
   });
+  const catalogQuery = useQuery({
+    queryKey: ["points", "catalog-redemptions"],
+    queryFn: fetchMyCatalogRedemptions,
+    enabled: Boolean(token),
+  });
+  const catalogRedemptions = catalogQuery.data ?? [];
   const items = query.data ?? [];
   const totalPoints = items.reduce((sum, item) => sum + item.pointsCost, 0);
   const yields = yieldsQuery.data;
@@ -202,6 +210,36 @@ export default function PointsOrders() {
                   </ul>
                 </div>
               ) : null}
+            </section>
+          ) : null}
+
+          {catalogRedemptions.length ? (
+            <section className="mt-3">
+              <h2 className="mb-2 px-1 text-sm font-semibold">商城商品兑换</h2>
+              <div className="space-y-2">
+                {catalogRedemptions.map((item: CatalogRedemptionView) => (
+                  <article key={item.id} className="fintech-card p-4">
+                    <header className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-sm font-semibold">{item.spuTitle}</p>
+                        <p className="mt-1 text-[11px] text-[var(--text-3)]">
+                          {item.skuTitle} · {new Date(item.createdAt).toLocaleString("zh-CN")}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[10px] text-brand">
+                        积分兑换
+                      </span>
+                    </header>
+                    <div className="mt-3 flex items-end justify-between border-t border-dashed border-[var(--line)] pt-3">
+                      <span className="text-[11px] text-[var(--text-3)]">兑换 {item.quantity} 件</span>
+                      <span className="font-num text-lg font-bold text-price">
+                        -{formatPoints(item.pointsCost)}
+                        <span className="ml-1 text-[11px] font-medium text-[var(--text-3)]">积分</span>
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </section>
           ) : null}
 
