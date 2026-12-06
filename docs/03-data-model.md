@@ -282,7 +282,7 @@ CREATE TABLE marketing.coupon_claim (
 ```
 
 > 实际 Flyway：V6 订单主表与佣金快照；V8 `fulfillment.shipment`；V9 `settlement.ledger_entry` / `payout`；
-> V10 支付退款字段与状态；V11 售后审批字段；V12 营销（banner / home_floor / flash_sale / coupon / coupon_claim）；V13 优惠券每人限领索引调整；V14 属性模板；V15 收款地址变更审计；V16 积分域（account / ledger / product / redemption）；V17 账号密码凭证（`identity.credential`，`app_user.primary_wallet` 改为可空）；V18 支付密码（`identity.payment_password`）；V19 邀请码与上下级（`app_user.invite_code / referrer_id / invited_at`）；V20 积分商品逻辑删除（`points.product.deleted_at`）；V22 强制改密标记（`identity.credential.must_change_password`）。
+> V10 支付退款字段与状态；V11 售后审批字段；V12 营销（banner / home_floor / flash_sale / coupon / coupon_claim）；V13 优惠券每人限领索引调整；V14 属性模板；V15 收款地址变更审计；V16 积分域（account / ledger / product / redemption）；V17 账号密码凭证（`identity.credential`，`app_user.primary_wallet` 改为可空）；V18 支付密码（`identity.payment_password`）；V19 邀请码与上下级（`app_user.invite_code / referrer_id / invited_at`）；V20 积分商品逻辑删除（`points.product.deleted_at`）；V23 积分产出（`points.setting`、`points.yield_position`、ledger 增加 `YIELD`）；V22 强制改密标记（`identity.credential.must_change_password`）。
 > 以上节选仅保留核心字段，最终以迁移脚本为准。
 
 ## 4. 订单状态机

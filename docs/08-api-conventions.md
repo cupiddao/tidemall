@@ -155,6 +155,9 @@ X-Chain-Id: 56
 | POST | `/api/admin/v1/points/grants` | 发放积分（按钱包或账号登录名，写 GRANT 流水） |
 | GET | `/api/admin/v1/points/grants?keyword=&createdFrom=&createdTo=&page=&size=` | 发放记录分页（keyword 匹配钱包/账号/昵称） |
 | GET | `/api/admin/v1/points/grants/export?keyword=&createdFrom=&createdTo=` | 按条件导出积分发放记录 CSV（中文表头 + BOM/CRLF） |
+| GET | `/api/admin/v1/points/yield-settings` | 积分产出月化率设置 |
+| PUT | `/api/admin/v1/points/yield-settings` | 更新积分产出月化率（bps） |
+| GET | `/api/app/v1/points/yields` | 我的积分产出概览（仓位 + 产出明细） |
 | POST | `/api/admin/v1/points/media` | 上传积分商品封面（multipart，≤2MB，返回 `{key,url}`） |
 | GET | `/api/admin/v1/points/ledger?userId=` | 积分流水（最近 50 条） |
 | GET | `/api/admin/v1/points/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询（keyword 匹配钱包/账号/昵称；teamOf 按团队过滤） |
