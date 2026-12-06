@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   AppstoreOutlined,
+  GiftOutlined,
+  ShoppingCartOutlined,
   SettingOutlined,
   StarOutlined,
 } from "@ant-design/icons";
@@ -72,6 +74,8 @@ import {
 } from "./lib/api";
 import { clearRoles } from "./lib/permission";
 import { PointsPage } from "./pages/points/PointsPage";
+import { ProductPublishPage } from "./pages/catalog/ProductPublishPage";
+import { OrdersPage } from "./pages/orders/OrdersPage";
 import { ForcePasswordChange, SystemPage } from "./pages/system/SystemPage";
 
 const { Header, Sider, Content } = Layout;
@@ -1208,6 +1212,8 @@ export default function App() {
           items={[
             { key: "dashboard", icon: <AppstoreOutlined />, label: "工作台" },
             { key: "points", icon: <StarOutlined />, label: "积分管理" },
+            { key: "products", icon: <GiftOutlined />, label: "商品发布" },
+            { key: "orders", icon: <ShoppingCartOutlined />, label: "订单管理" },
             { key: "categories", icon: <AppstoreOutlined />, label: "类目管理" },
             { key: "attributes", icon: <SettingOutlined />, label: "属性模板" },
             { key: "settings", icon: <SettingOutlined />, label: "系统设置" },
@@ -1217,7 +1223,7 @@ export default function App() {
       <Layout>
         <Header style={{ background: "#fff", paddingInline: 24, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Typography.Title level={5} style={{ margin: 0 }}>
-            {active === "points" ? "积分管理" : "平台后台"}
+            {active === "points" ? "积分管理" : active === "products" ? "商品发布" : active === "orders" ? "订单管理" : "平台后台"}
           </Typography.Title>
           <Button size="small" onClick={() => { clearToken(); clearRoles(); setToken(null); }}>退出登录</Button>
         </Header>
@@ -1225,8 +1231,10 @@ export default function App() {
           {active === "points" ? <PointsPage /> : null}
           {active === "categories" ? <CategoryPage /> : null}
           {active === "attributes" ? <AttributePage /> : null}
+          {active === "products" ? <ProductPublishPage /> : null}
+          {active === "orders" ? <OrdersPage /> : null}
           {active === "settings" ? <SystemPage /> : null}
-          {!["points", "categories", "attributes", "settings"].includes(active) ? (
+          {!["points", "products", "orders", "categories", "attributes", "settings"].includes(active) ? (
             <Card>
               <Alert type="info" showIcon message="该模块将在后续迭代接入。"
                 description="营销、订单、财务等模块已随 Web3/USDT 移除，后续仅保留积分相关配置。" />

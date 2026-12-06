@@ -24,9 +24,17 @@ import java.util.UUID;
 public class ProductReviewController {
 
     private final CatalogApi catalogApi;
+    private final PlatformProductService platformProductService;
 
-    public ProductReviewController(CatalogApi catalogApi) {
+    public ProductReviewController(CatalogApi catalogApi, PlatformProductService platformProductService) {
         this.catalogApi = catalogApi;
+        this.platformProductService = platformProductService;
+    }
+
+    @PostMapping
+    public ApiResponse<CatalogApi.ProductView> publish(
+            @Valid @RequestBody PlatformProductService.PlatformProductCommand command) {
+        return ApiResponse.ok(platformProductService.publish(CurrentUser.requireId(), command));
     }
 
     @GetMapping

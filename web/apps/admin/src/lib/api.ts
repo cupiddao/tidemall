@@ -373,6 +373,22 @@ export function listReviewProducts(query: ProductReviewQuery = {}): Promise<{ it
   return request(`/products?${params.toString()}`);
 }
 
+export interface PlatformProductInput {
+  categoryId: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  coverUrl?: string;
+  /** 目录价格（最小单位 1e-6），由积分价按兑换比例换算。 */
+  priceMinor: number;
+  stock: number;
+  skuTitle?: string;
+}
+
+export function createPlatformProduct(body: PlatformProductInput): Promise<ProductSummary> {
+  return request<ProductSummary>("/products", { method: "POST", body: JSON.stringify(body) });
+}
+
 export function reviewProduct(id: string, action: "approve" | "reject", reason?: string): Promise<unknown> {
   return request(`/products/${encodeURIComponent(id)}:${action}`, {
     method: "POST",

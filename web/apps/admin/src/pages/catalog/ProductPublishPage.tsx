@@ -1,0 +1,187 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  message,
+} from "antd";
+import type { ColumnsType } from "antd/es/table";
+import {
+  createPlatformProduct,
+  getPointsYieldSettings,
+  listCategories,
+  listReviewProducts,
+  type CategoryNode,
+  type ProductSummary,
+} from "../../lib/api";
+
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: "草稿",
+  PENDING: "待审核",
+  ON_SALE: "在售",
+  OFF_SALE: "已下架",
+  REJECTED: "已驳回",
+};
+
+function categoryOptions(nodes: CategoryNode[], prefix = ""): { value: string; label: string }[] {
+  return nodes.flatMap((node) => {
+    const label = prefix ? `${prefix} / ${node.name}` : node.name;
+    return [
+      ...(node.children.length ? [] : [{ value: node.id, label }]),
+      ...categoryOptions(node.children, label),
+    ];
+  });
+}
+
+export function ProductPublishPage() {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [form] = Form.useForm();
+  const products = useQuery({ queryKey: ["admin", "products", "publish"], queryFn: () => listReviewProducts({ size: 100, status: "ALL" }) });
+  const categories = useQuery({ queryKey: ["admin", "categories"], queryFn: listCategories });
+  const settings = useQuery({ queryKey: ["admin", "points", "yield-settings"], queryFn: getPointsYieldSettings });
+  const pointsPerUsdt = settings.data?.pointsPerUsdt ?? 100;
+  const choices = useMemo(() => categoryOptions(categories.data ?? []), [categories.data]);
+
+  const publishMutation = useMutation({
+    mutationFn: (values: {
+      title: string;
+      subtitle?: string;
+      description?: string;
+      coverUrl?: string;
+      categoryId: string;
+      points: number;
+      stock: number;
+      skuTitle?: string;
+    }) => {
+      const priceMinor = Math.max(1, Math.round((values.points * 1_000_000) / pointsPerUsdt));
+      return createPlatformProduct({
+        categoryId: values.categoryId,
+        title: values.title,
+        subtitle: values.subtitle,
+        description: values.description,
+        coverUrl: values.coverUrl,
+        priceMinor,
+        stock: values.stock,
+        skuTitle: values.skuTitle,
+      });
+    },
+    onSuccess: (product) => {
+      message.success(`「${product.title}」已发布上架`);
+      setOpen(false);
+      form.resetFields();
+      void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+    },
+    onError: (error) => message.error(error instanceof Error ? error.message : "发布失败"),
+  });
+
+  const columns: ColumnsType<ProductSummary> = [
+    {
+      title: "商品",
+      render: (_, row) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text strong>{row.title}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{row.subtitle ?? "-"}</Typography.Text>
+        </Space>
+      ),
+    },
+    {
+      title: "类目",
+      dataIndex: "categoryId",
+      width: 160,
+      render: (value: string) => choices.find((item) => item.value === value)?.label ?? "-",
+    },
+    {
+      title: "积分价",
+      width: 120,
+      render: (_, row) => {
+        const points = Math.max(1, Math.ceil((row.minPriceMinor * pointsPerUsdt) / 1_000_000));
+        return <Typography.Text strong>{points.toLocaleString("zh-CN")} 积分</Typography.Text>;
+      },
+    },
+    {
+      title: "状态",
+      dataIndex: "status",
+      width: 100,
+      render: (value: string) => (
+        <Tag color={value === "ON_SALE" ? "green" : value === "REJECTED" ? "red" : "default"}>
+          {STATUS_LABELS[value] ?? value}
+        </Tag>
+      ),
+    },
+    {
+      title: "创建时间",
+      dataIndex: "createdAt",
+      width: 180,
+      render: (value: string) => (value ? new Date(value).toLocaleString("zh-CN") : "-"),
+    },
+  ];
+
+  return (
+    <Card
+      title="商品发布"
+      extra={<Button type="primary" onClick={() => setOpen(true)}>发布商品</Button>}
+    >
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+        平台自营商品，发布后立即上架；价格以积分展示（按后台「积分设置」中的兑换比例换算）。
+      </Typography.Paragraph>
+      <Table
+        rowKey="id"
+        size="middle"
+        loading={products.isLoading}
+        dataSource={products.data?.items ?? []}
+        columns={columns}
+        pagination={{ pageSize: 10, hideOnSinglePage: true }}
+      />
+
+      <Modal
+        title="发布商品"
+        open={open}
+        onCancel={() => setOpen(false)}
+        okText="发布并上架"
+        confirmLoading={publishMutation.isPending}
+        onOk={() => form.submit()}
+        destroyOnHidden
+        width={640}
+      >
+        <Form form={form} layout="vertical" onFinish={(values) => publishMutation.mutate(values)}>
+          <Form.Item name="title" label="商品名称" rules={[{ required: true, max: 120 }]}>
+            <Input placeholder="例如：Sonic 降噪耳机" />
+          </Form.Item>
+          <Form.Item name="subtitle" label="副标题" rules={[{ max: 160 }]}>
+            <Input placeholder="选填" />
+          </Form.Item>
+          <Form.Item name="categoryId" label="类目" rules={[{ required: true, message: "请选择类目" }]}>
+            <Select showSearch optionFilterProp="label" options={choices} placeholder="选择末级类目" />
+          </Form.Item>
+          <Space size={12} style={{ display: "flex" }} align="start">
+            <Form.Item name="points" label="积分价" rules={[{ required: true, type: "number", min: 1 }]} style={{ flex: 1 }}>
+              <InputNumber min={1} style={{ width: "100%" }} placeholder="兑换所需积分" />
+            </Form.Item>
+            <Form.Item name="stock" label="库存" rules={[{ required: true, type: "number", min: 0 }]} style={{ flex: 1 }}>
+              <InputNumber min={0} style={{ width: "100%" }} />
+            </Form.Item>
+            <Form.Item name="skuTitle" label="规格名称" style={{ flex: 1 }}>
+              <Input placeholder="默认规格" />
+            </Form.Item>
+          </Space>
+          <Form.Item name="coverUrl" label="封面图片 URL" rules={[{ max: 512 }]}>
+            <Input placeholder="/icons/icon.svg 或 https://..." />
+          </Form.Item>
+          <Form.Item name="description" label="商品描述" rules={[{ max: 5000 }]}>
+            <Input.TextArea rows={3} placeholder="选填" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Card>
+  );
+}

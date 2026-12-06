@@ -9,9 +9,9 @@ export function OrdersPage() {
 
   return (
     <PageShell
-      title="订单与仲裁"
-      breadcrumb={["交易中心"]}
-      description="查询平台全量订单、查看订单快照与链上支付信息，并处理售后仲裁申请。"
+      title="订单管理"
+      breadcrumb={["商城"]}
+      description="查询平台全量订单、查看订单详情与售后仲裁申请（平台自营）。"
     >
       <Tabs
         activeKey={activeKey}
