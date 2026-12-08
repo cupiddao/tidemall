@@ -81,7 +81,7 @@ class PointsServiceTest {
     @BeforeEach
     void setUp() {
         service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, grantSearch,
-                yieldPositions, userApi, paymentPasswordApi, referralApi);
+                yieldPositions, userApi, paymentPasswordApi, referralApi, new PointsYieldProperties());
     }
 
     @Test

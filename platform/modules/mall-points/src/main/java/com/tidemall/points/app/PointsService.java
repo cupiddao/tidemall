@@ -55,12 +55,13 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
     private final ReferralApi referralApi;
+    private final PointsYieldProperties yieldProperties;
 
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
                          PointsRedemptionSearchRepository redemptionSearch, GrantSearchRepository grantSearch,
                          PointsYieldPositionRepository yieldPositions, UserApi userApi,
-                         PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi) {
+                         PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi, PointsYieldProperties yieldProperties) {
         this.accounts = accounts;
         this.ledgers = ledgers;
         this.products = products;
@@ -71,6 +72,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
         this.referralApi = referralApi;
+        this.yieldProperties = yieldProperties;
     }
 
     @Override
@@ -136,7 +138,8 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 redemption.getId(), "兑换 " + product.getTitle() + " ×" + quantity));
         // 兑换即创建积分产出仓位：每 10 天产出一次，共 18 期（180 天）
         yieldPositions.save(PointsYieldPosition.start(userId, redemption.getId(),
-                product.getTitle(), cost, Instant.now()));
+                product.getTitle(), cost, Instant.now(), yieldProperties.getPeriod(),
+                yieldProperties.getTotalPeriods()));
         return toRedemptionView(redemption);
     }
 

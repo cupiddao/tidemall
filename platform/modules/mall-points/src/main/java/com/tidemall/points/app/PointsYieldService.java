@@ -148,7 +148,7 @@ public class PointsYieldService implements PointsYieldApi {
         PeriodYield estimated = computePeriodYield(position.getPrincipal(), rateBps, 0);
         return new YieldPositionView(position.getId(), position.getRedemptionId(), position.getProductTitle(),
                 position.getPrincipal(), position.getTotalYield(), estimated.amount(),
-                position.getPeriodsPaid(), TOTAL_PERIODS, position.getStatus().name(),
+                position.getPeriodsPaid(), position.getTotalPeriods(), position.getStatus().name(),
                 position.getStartsAt(), position.getNextPayoutAt(), position.getEndsAt());
     }
 

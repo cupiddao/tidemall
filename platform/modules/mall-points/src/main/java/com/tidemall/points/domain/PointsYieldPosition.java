@@ -53,6 +53,12 @@ public class PointsYieldPosition extends BaseEntity {
     @Column(name = "ends_at", nullable = false)
     private Instant endsAt;
 
+    @Column(name = "period_seconds", nullable = false)
+    private long periodSeconds;
+
+    @Column(name = "total_periods", nullable = false)
+    private int totalPeriods;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PointsYieldStatus status;
@@ -62,6 +68,13 @@ public class PointsYieldPosition extends BaseEntity {
 
     public static PointsYieldPosition start(UUID userId, UUID redemptionId, String productTitle,
                                            long principal, Instant now) {
+        return start(userId, redemptionId, productTitle, principal, now,
+                Duration.ofDays(PERIOD_DAYS), TOTAL_PERIODS);
+    }
+
+    public static PointsYieldPosition start(UUID userId, UUID redemptionId, String productTitle,
+                                           long principal, Instant now, Duration period,
+                                           int totalPeriods) {
         if (principal <= 0) {
             throw new IllegalArgumentException("principal must be positive");
         }
@@ -75,8 +88,10 @@ public class PointsYieldPosition extends BaseEntity {
         position.periodsPaid = 0;
         position.totalYield = 0;
         position.startsAt = now;
-        position.nextPayoutAt = now.plus(Duration.ofDays(PERIOD_DAYS));
-        position.endsAt = now.plus(Duration.ofDays(TOTAL_DAYS));
+        position.periodSeconds = period.toSeconds();
+        position.totalPeriods = totalPeriods;
+        position.nextPayoutAt = now.plus(period);
+        position.endsAt = now.plus(period.multipliedBy(totalPeriods));
         position.status = PointsYieldStatus.ACTIVE;
         return position;
     }
@@ -91,14 +106,22 @@ public class PointsYieldPosition extends BaseEntity {
         this.periodsPaid += 1;
         this.totalYield = Math.addExact(totalYield, amount);
         this.yieldRemainder = remainder;
-        this.nextPayoutAt = nextPayoutAt.plus(Duration.ofDays(PERIOD_DAYS));
-        if (periodsPaid >= TOTAL_PERIODS) {
+        this.nextPayoutAt = nextPayoutAt.plus(Duration.ofSeconds(periodSeconds));
+        if (periodsPaid >= totalPeriods) {
             this.status = PointsYieldStatus.FINISHED;
         }
     }
 
     public boolean isActive() {
         return status == PointsYieldStatus.ACTIVE;
+    }
+
+    public long getPeriodSeconds() {
+        return periodSeconds;
+    }
+
+    public int getTotalPeriods() {
+        return totalPeriods;
     }
 
     public UUID getId() {
