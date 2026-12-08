@@ -27,6 +27,7 @@ public interface PointsCatalogApi {
     }
 
     record CatalogRedemptionView(UUID id,
+                                 String redemptionNo,
                                  UUID spuId,
                                  UUID skuId,
                                  String spuTitle,

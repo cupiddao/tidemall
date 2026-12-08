@@ -377,6 +377,7 @@ function FrontUsersTab() {
   });
 
   const columns: ColumnsType<FrontUserView> = [
+    { title: "用户ID", dataIndex: "userNo", width: 100, render: (value: number | null) => value ?? "-" },
     {
       title: "账号 / 钱包",
       render: (_, row) => (

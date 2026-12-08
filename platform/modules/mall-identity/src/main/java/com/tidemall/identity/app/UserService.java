@@ -119,7 +119,7 @@ public class UserService implements UserApi {
     }
 
     private static AuthApi.UserView toView(AppUser user) {
-        return new AuthApi.UserView(user.getId(), user.getPrimaryWallet(), user.getNickname(),
+        return new AuthApi.UserView(user.getId(), user.getUserNo(), user.getPrimaryWallet(), user.getNickname(),
                 user.getAvatarUrl(), List.copyOf(user.getRoles()));
     }
 }

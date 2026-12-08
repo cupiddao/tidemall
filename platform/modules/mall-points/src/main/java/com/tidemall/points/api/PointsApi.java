@@ -37,7 +37,9 @@ public interface PointsApi {
     }
 
     record TeamRedemptionView(UUID id,
+                              String redemptionNo,
                               UUID userId,
+                              Long userNo,
                               String wallet,
                               String loginName,
                               String nickname,
@@ -56,6 +58,7 @@ public interface PointsApi {
     }
 
     record RedemptionView(UUID id,
+                          String redemptionNo,
                           UUID productId,
                           String productTitle,
                           long pointsCost,

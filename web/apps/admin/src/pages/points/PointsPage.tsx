@@ -441,7 +441,7 @@ function GrantTab() {
         <Space direction="vertical" size={0}>
           <Typography.Text strong>{row.nickname ?? row.loginName ?? "用户"}</Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {row.loginName ?? row.wallet ?? row.userId.slice(0, 8)}
+            {row.userNo ? `ID ${row.userNo} · ` : ""}{row.loginName ?? row.wallet ?? row.userId.slice(0, 8)}
           </Typography.Text>
         </Space>
       ),
@@ -823,14 +823,10 @@ function RedemptionsTab() {
 
   const columns: ColumnsType<PointsRedemptionAdminView> = [
     {
-      title: "兑换单号",
-      dataIndex: "id",
-      width: 140,
-      render: (value: string) => (
-        <Typography.Text code title={value} style={{ fontSize: 12 }}>
-          {value.slice(0, 8)}…
-        </Typography.Text>
-      ),
+      title: "订单号",
+      dataIndex: "redemptionNo",
+      width: 160,
+      render: (value: string) => <Typography.Text code copyable style={{ fontSize: 12 }}>{value}</Typography.Text>,
     },
     {
       title: "用户",
@@ -839,6 +835,7 @@ function RedemptionsTab() {
         <Space direction="vertical" size={0}>
           <Typography.Text>{row.nickname ?? "-"}</Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {row.userNo ? `ID ${row.userNo} · ` : ""}
             {row.wallet ?? (row.loginName ? `账号 ${row.loginName}` : `用户 ${row.userId.slice(0, 8)}`)}
           </Typography.Text>
         </Space>

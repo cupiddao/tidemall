@@ -21,6 +21,9 @@ public class AppUser {
     @Id
     private UUID id;
 
+    @Column(name = "user_no", nullable = false, updatable = false)
+    private Long userNo;
+
     @Column(name = "primary_wallet")
     private String primaryWallet;
 
@@ -110,6 +113,14 @@ public class AppUser {
 
     public UUID getId() {
         return id;
+    }
+
+    public Long getUserNo() {
+        return userNo;
+    }
+
+    public void assignUserNo(long userNo) {
+        this.userNo = userNo;
     }
 
     public String getPrimaryWallet() {

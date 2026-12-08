@@ -36,6 +36,6 @@ public interface AuthApi {
                          UserView user, boolean mustChangePassword) {
     }
 
-    record UserView(UUID id, String wallet, String nickname, String avatarUrl, List<String> roles) {
+    record UserView(UUID id, Long userNo, String wallet, String nickname, String avatarUrl, List<String> roles) {
     }
 }

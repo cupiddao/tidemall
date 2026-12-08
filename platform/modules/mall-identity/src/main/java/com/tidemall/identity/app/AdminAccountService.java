@@ -30,12 +30,14 @@ public class AdminAccountService implements AdminAccountApi {
     private final CredentialRepository credentials;
     private final PasswordHasher hasher;
     private final RefreshTokenRepository refreshTokens;
+    private final UserNoAllocator userNoAllocator;
 
     public AdminAccountService(AppUserRepository users, CredentialRepository credentials,
-                               PasswordHasher hasher, RefreshTokenRepository refreshTokens) {
+                               PasswordHasher hasher, RefreshTokenRepository refreshTokens, UserNoAllocator userNoAllocator) {
         this.users = users;
         this.credentials = credentials;
         this.hasher = hasher;
+        this.userNoAllocator = userNoAllocator;
         this.refreshTokens = refreshTokens;
     }
 
@@ -61,6 +63,7 @@ public class AdminAccountService implements AdminAccountApi {
         }
         try {
             AppUser user = AppUser.passwordUser(loginName);
+            user.assignUserNo(userNoAllocator.next());
             user.grantRole(command.role());
             user = users.save(user);
             Credential credential = Credential.register(user.getId(), loginName,

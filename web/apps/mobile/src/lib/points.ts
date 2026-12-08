@@ -26,6 +26,7 @@ export interface PointsProductView {
 
 export interface PointsRedemptionView {
   id: string;
+  redemptionNo: string;
   productId: string;
   productTitle: string;
   pointsCost: number;
@@ -143,6 +144,7 @@ export function usePointsRate() {
 
 export interface CatalogRedemptionView {
   id: string;
+  redemptionNo: string;
   spuId: string;
   skuId: string;
   spuTitle: string;

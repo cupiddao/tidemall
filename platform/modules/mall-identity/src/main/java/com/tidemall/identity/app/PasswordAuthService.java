@@ -26,14 +26,16 @@ public class PasswordAuthService implements PasswordAuthApi {
     private final TokenIssuer tokenIssuer;
     private final ReferralService referralService;
     private final RefreshTokenRepository refreshTokens;
+    private final UserNoAllocator userNoAllocator;
 
     public PasswordAuthService(AppUserRepository users, CredentialRepository credentials,
                                PasswordHasher hasher, TokenIssuer tokenIssuer,
                                ReferralService referralService,
-                               RefreshTokenRepository refreshTokens) {
+                               RefreshTokenRepository refreshTokens, UserNoAllocator userNoAllocator) {
         this.users = users;
         this.credentials = credentials;
         this.hasher = hasher;
+        this.userNoAllocator = userNoAllocator;
         this.tokenIssuer = tokenIssuer;
         this.referralService = referralService;
         this.refreshTokens = refreshTokens;
@@ -51,6 +53,7 @@ public class PasswordAuthService implements PasswordAuthApi {
         }
         try {
             AppUser user = AppUser.passwordUser(nickname);
+            user.assignUserNo(userNoAllocator.next());
             referralService.attachOnCreate(user, request.inviteCode());
             user = users.save(user);
             Credential credential = credentials.save(Credential.register(

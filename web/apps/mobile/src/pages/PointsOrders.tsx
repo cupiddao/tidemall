@@ -34,6 +34,9 @@ function RedemptionCard({ redemption }: { redemption: PointsRedemptionView }) {
             {redemption.productTitle}
           </p>
           <p className="mt-1 text-[11px] text-[var(--text-3)]">
+            订单号 {redemption.redemptionNo}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-3)]">
             {new Date(redemption.createdAt).toLocaleString("zh-CN")}
           </p>
         </div>
@@ -223,6 +226,9 @@ export default function PointsOrders() {
                       <div className="min-w-0">
                         <p className="line-clamp-2 text-sm font-semibold">{item.spuTitle}</p>
                         <p className="mt-1 text-[11px] text-[var(--text-3)]">
+                          订单号 {item.redemptionNo}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[var(--text-3)]">
                           {item.skuTitle} · {new Date(item.createdAt).toLocaleString("zh-CN")}
                         </p>
                       </div>

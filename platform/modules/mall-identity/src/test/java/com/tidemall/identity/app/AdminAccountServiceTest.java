@@ -37,12 +37,14 @@ class AdminAccountServiceTest {
     private PasswordHasher hasher;
     @Mock
     private RefreshTokenRepository refreshTokens;
+    @Mock
+    private UserNoAllocator userNoAllocator;
 
     private AdminAccountService service;
 
     @BeforeEach
     void setUp() {
-        service = new AdminAccountService(users, credentials, hasher, refreshTokens);
+        service = new AdminAccountService(users, credentials, hasher, refreshTokens, userNoAllocator);
     }
 
     @Test

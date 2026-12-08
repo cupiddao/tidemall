@@ -86,7 +86,7 @@ class PointsServiceTest {
 
     @Test
     void grantOpensAccountAndWritesLedger() {
-        AuthApi.UserView user = new AuthApi.UserView(userId, wallet, "buyer", null, List.of("BUYER"));
+        AuthApi.UserView user = new AuthApi.UserView(userId, null, wallet, "buyer", null, List.of("BUYER"));
         when(userApi.findByWallet(wallet)).thenReturn(Optional.of(user));
         when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.empty());
         when(accounts.save(any(PointsAccount.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -339,7 +339,7 @@ class PointsServiceTest {
         when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(memberId))),
                 eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
         when(userApi.findByIds(List.of(memberId))).thenReturn(Map.of(memberId,
-                new com.tidemall.identity.api.AuthApi.UserView(memberId, null, "团队成员", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(memberId, null, null, "团队成员", null, List.of("BUYER"))));
         when(userApi.findLoginNames(List.of(memberId))).thenReturn(Map.of(memberId, "member.demo"));
 
         PointsApi.TeamRedemptionsView view = service.teamRedemptions(userId, 1, 10);
@@ -360,7 +360,7 @@ class PointsServiceTest {
     void searchGrantsMapsUserInfoAndFiltersByKeyword() {
         UUID target = UUID.randomUUID();
         PointsLedger ledger = PointsLedger.grant(target, 300, 800, "活动补偿");
-        AuthApi.UserView user = new AuthApi.UserView(target, wallet, "爱丽丝", null, List.of("BUYER"));
+        AuthApi.UserView user = new AuthApi.UserView(target, null, wallet, "爱丽丝", null, List.of("BUYER"));
         when(userApi.search("alice", 100)).thenReturn(List.of(user));
         when(grantSearch.search(List.of(target), null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(ledger)));
@@ -398,12 +398,12 @@ class PointsServiceTest {
         AppUserProduct fixture = new AppUserProduct();
         PointsRedemption redemption = PointsRedemption.complete(memberA, fixture.product, 1);
         when(userApi.findByWallet("0xowner")).thenReturn(Optional.of(
-                new com.tidemall.identity.api.AuthApi.UserView(ownerId, "0xowner", "团长", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, "0xowner", "团长", null, List.of("BUYER"))));
         when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of(memberA, memberB));
         when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(memberA, memberB))),
                 eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
         when(userApi.findByIds(List.of(memberA))).thenReturn(Map.of(memberA,
-                new com.tidemall.identity.api.AuthApi.UserView(memberA, null, "成员A", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(memberA, null, null, "成员A", null, List.of("BUYER"))));
         when(userApi.findLoginNames(List.of(memberA))).thenReturn(Map.of(memberA, "member.a"));
 
         var page = service.searchRedemptions(null, "0xowner", null, null, null, null, 1, 10);
@@ -417,7 +417,7 @@ class PointsServiceTest {
     void searchRedemptionsReturnsEmptyWhenTeamHasNoMembers() {
         UUID ownerId = UUID.randomUUID();
         when(userApi.findByLoginName("owner.demo")).thenReturn(Optional.of(
-                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, "团长", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, null, "团长", null, List.of("BUYER"))));
         when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of());
 
         var page = service.searchRedemptions(null, "owner.demo", null, null, null, null, 1, 10);
@@ -430,7 +430,7 @@ class PointsServiceTest {
     void teamSummaryReportsSizeAndOwner() {
         UUID ownerId = UUID.randomUUID();
         when(userApi.findByLoginName("owner.demo")).thenReturn(Optional.of(
-                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, "团长", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, null, "团长", null, List.of("BUYER"))));
         when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of(UUID.randomUUID(), UUID.randomUUID()));
         when(userApi.findLoginNames(List.of(ownerId))).thenReturn(Map.of(ownerId, "owner.demo"));
 
@@ -447,11 +447,11 @@ class PointsServiceTest {
         PointsProduct product = fixture.product;
         PointsRedemption redemption = PointsRedemption.complete(userId, product, 2);
         when(userApi.search("alice", 100)).thenReturn(List.of(
-                new com.tidemall.identity.api.AuthApi.UserView(userId, null, "爱丽丝", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(userId, null, null, "爱丽丝", null, List.of("BUYER"))));
         when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(userId))),
                 eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
         when(userApi.findByIds(List.of(userId))).thenReturn(Map.of(userId,
-                new com.tidemall.identity.api.AuthApi.UserView(userId, null, "爱丽丝", null, List.of("BUYER"))));
+                new com.tidemall.identity.api.AuthApi.UserView(userId, null, null, "爱丽丝", null, List.of("BUYER"))));
         when(userApi.findLoginNames(List.of(userId))).thenReturn(Map.of(userId, "alice.demo"));
 
         var page = service.searchRedemptions("alice", null, null, null, null, null, 1, 10);

@@ -40,6 +40,8 @@ class PasswordAuthServiceTest {
     @Mock
     private RefreshTokenRepository refreshTokens;
     @Mock
+    private UserNoAllocator userNoAllocator;
+    @Mock
     private TokenIssuer tokenIssuer;
     @Mock
     private ReferralService referralService;
@@ -48,7 +50,7 @@ class PasswordAuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PasswordAuthService(users, credentials, hasher, tokenIssuer, referralService, refreshTokens);
+        service = new PasswordAuthService(users, credentials, hasher, tokenIssuer, referralService, refreshTokens, userNoAllocator);
     }
 
     @Test
@@ -224,6 +226,6 @@ class PasswordAuthServiceTest {
 
     private static AuthApi.TokenResponse response(AppUser user) {
         return new AuthApi.TokenResponse("access", "refresh", 900L,
-                new AuthApi.UserView(user.getId(), null, user.getNickname(), null, List.of("BUYER")), false);
+                new AuthApi.UserView(user.getId(), user.getUserNo(), null, user.getNickname(), null, List.of("BUYER")), false);
     }
 }

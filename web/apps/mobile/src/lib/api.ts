@@ -32,6 +32,7 @@ async function doRefresh(): Promise<string | null> {
       refreshToken: session.refreshToken,
       wallet: session.user.wallet,
       nickname: session.user.nickname,
+      userNo: session.user.userNo ?? null,
       mustChangePassword: Boolean(session.mustChangePassword),
       expiresAt: Date.now() + session.expiresInSeconds * 1000,
     });
@@ -59,6 +60,8 @@ export interface Session {
   expiresInSeconds: number;
   user: {
     id: string;
+    /** 对外递增用户 ID（从 20000 开始）。 */
+    userNo?: number | null;
     /** `null` for accounts registered with username/password only. */
     wallet: string | null;
     nickname: string | null;
@@ -107,6 +110,7 @@ export function saveSession(session: Session): void {
     refreshToken: session.refreshToken,
     wallet: session.user.wallet,
     nickname: session.user.nickname,
+    userNo: session.user.userNo ?? null,
     mustChangePassword: Boolean(session.mustChangePassword),
     expiresAt: Date.now() + session.expiresInSeconds * 1000,
   });

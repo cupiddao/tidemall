@@ -46,6 +46,7 @@ public interface PointsAdminApi {
 
     record AdminGrantView(UUID id,
                           UUID userId,
+                          Long userNo,
                           String wallet,
                           String loginName,
                           String nickname,
@@ -89,7 +90,9 @@ public interface PointsAdminApi {
     }
 
     record AdminRedemptionView(UUID id,
+                               String redemptionNo,
                                UUID userId,
+                               Long userNo,
                                String wallet,
                                String loginName,
                                String nickname,

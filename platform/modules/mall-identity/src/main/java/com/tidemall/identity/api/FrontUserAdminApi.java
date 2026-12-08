@@ -21,6 +21,7 @@ public interface FrontUserAdminApi {
     void forcePasswordChange(UUID userId);
 
     record FrontUserView(UUID userId,
+                         Long userNo,
                          String wallet,
                          String loginName,
                          String nickname,

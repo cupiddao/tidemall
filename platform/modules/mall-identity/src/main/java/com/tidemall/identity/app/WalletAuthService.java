@@ -34,6 +34,7 @@ public class WalletAuthService implements AuthApi {
     private final WalletSignatureVerifier signatureVerifier;
     private final AppUserRepository users;
     private final RefreshTokenRepository refreshTokens;
+    private final UserNoAllocator userNoAllocator;
     private final TokenIssuer tokenIssuer;
     private final ReferralService referralService;
 
@@ -43,12 +44,13 @@ public class WalletAuthService implements AuthApi {
                              AppUserRepository users,
                              RefreshTokenRepository refreshTokens,
                              TokenIssuer tokenIssuer,
-                             ReferralService referralService) {
+                             ReferralService referralService, UserNoAllocator userNoAllocator) {
         this.redis = redis;
         this.authProperties = authProperties;
         this.signatureVerifier = signatureVerifier;
         this.users = users;
         this.refreshTokens = refreshTokens;
+        this.userNoAllocator = userNoAllocator;
         this.tokenIssuer = tokenIssuer;
         this.referralService = referralService;
     }
@@ -127,6 +129,7 @@ public class WalletAuthService implements AuthApi {
 
     private AppUser createWalletUser(String wallet, String inviteCode) {
         AppUser user = AppUser.create(wallet);
+        user.assignUserNo(userNoAllocator.next());
         referralService.attachOnCreate(user, inviteCode);
         return users.save(user);
     }

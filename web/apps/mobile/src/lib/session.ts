@@ -9,6 +9,7 @@ export const SESSION_STORAGE_KEYS = {
   refreshToken: "tidemall.refreshToken",
   wallet: "tidemall.wallet",
   nickname: "tidemall.nickname",
+  userNo: "tidemall.userNo",
   mustChangePassword: "tidemall.mustChangePassword",
   expiresAt: "tidemall.sessionExpiresAt",
 } as const;
@@ -22,6 +23,8 @@ export interface StoredSession {
   wallet: string | null;
   /** Display name of password accounts; `null` when the user never set one. */
   nickname: string | null;
+  /** 对外递增用户 ID（从 20000 开始）。 */
+  userNo?: number | null;
   /** 后台强制改密标记：true 时登录后必须先改密码。 */
   mustChangePassword?: boolean;
   /** Absolute epoch milliseconds of the access token expiry. */
@@ -88,6 +91,11 @@ export function persistSession(session: StoredSession): void {
   } else {
     storage.removeItem(SESSION_STORAGE_KEYS.nickname);
   }
+  if (session.userNo) {
+    storage.setItem(SESSION_STORAGE_KEYS.userNo, String(session.userNo));
+  } else {
+    storage.removeItem(SESSION_STORAGE_KEYS.userNo);
+  }
   if (session.mustChangePassword) {
     storage.setItem(SESSION_STORAGE_KEYS.mustChangePassword, "1");
   } else {
@@ -148,4 +156,11 @@ export function clearPasswordChangeFlag(): void {
   const storage = sessionStorageArea();
   storage?.removeItem(SESSION_STORAGE_KEYS.mustChangePassword);
   notifySessionChanged();
+}
+
+
+export function useSessionUserNo(): number | null {
+  const raw = useStoredValue(() => readKey(SESSION_STORAGE_KEYS.userNo));
+  const value = raw ? Number(raw) : NaN;
+  return Number.isFinite(value) ? value : null;
 }

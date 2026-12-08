@@ -848,6 +848,7 @@ export interface PointsLedgerView {
 
 export interface PointsRedemptionView {
   id: string;
+  redemptionNo: string;
   productId: string;
   productTitle: string;
   pointsCost: number;
@@ -858,6 +859,7 @@ export interface PointsRedemptionView {
 
 export interface PointsRedemptionAdminView extends PointsRedemptionView {
   userId: string;
+  userNo: number | null;
   wallet: string | null;
   loginName: string | null;
   nickname: string | null;
@@ -939,6 +941,7 @@ export function exportPointsRedemptions(query: PointsRedemptionQuery = {}): Prom
 export interface PointsGrantAdminView {
   id: string;
   userId: string;
+  userNo: number | null;
   wallet: string | null;
   loginName: string | null;
   nickname: string | null;
@@ -1013,6 +1016,7 @@ export function changeLoginPassword(oldPassword: string, newPassword: string): P
 
 export interface FrontUserView {
   userId: string;
+  userNo: number | null;
   wallet: string | null;
   loginName: string | null;
   nickname: string | null;

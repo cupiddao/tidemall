@@ -159,7 +159,8 @@ public class PointsService implements PointsApi, PointsAdminApi {
         List<TeamRedemptionView> items = found.getContent().stream()
                 .map(redemption -> {
                     AuthApi.UserView member = usersById.get(redemption.getUserId());
-                    return new TeamRedemptionView(redemption.getId(), redemption.getUserId(),
+                    return new TeamRedemptionView(redemption.getId(), redemptionNo(redemption.getId()),
+                            redemption.getUserId(), member == null ? null : member.userNo(),
                             member == null ? null : member.wallet(),
                             loginNames.get(redemption.getUserId()),
                             member == null ? null : member.nickname(),
@@ -328,7 +329,8 @@ public class PointsService implements PointsApi, PointsAdminApi {
         List<AdminRedemptionView> items = found.getContent().stream()
                 .map(redemption -> {
                     AuthApi.UserView user = usersById.get(redemption.getUserId());
-                    return new AdminRedemptionView(redemption.getId(), redemption.getUserId(),
+                    return new AdminRedemptionView(redemption.getId(), redemptionNo(redemption.getId()),
+                            redemption.getUserId(), user == null ? null : user.userNo(),
                             user == null ? null : user.wallet(),
                             loginNames.get(redemption.getUserId()),
                             user == null ? null : user.nickname(),
@@ -363,7 +365,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 .map(ledger -> {
                     AuthApi.UserView user = usersById.get(ledger.getUserId());
                     return new AdminGrantView(ledger.getId(), ledger.getUserId(),
-                            user == null ? null : user.wallet(), loginNames.get(ledger.getUserId()),
+                            user == null ? null : user.userNo(), user == null ? null : user.wallet(), loginNames.get(ledger.getUserId()),
                             user == null ? null : user.nickname(), ledger.getDelta(),
                             ledger.getBalanceAfter(), ledger.getRemark(), ledger.getCreatedAt());
                 })
@@ -470,9 +472,13 @@ public class PointsService implements PointsApi, PointsAdminApi {
     }
 
     private static RedemptionView toRedemptionView(PointsRedemption redemption) {
-        return new RedemptionView(redemption.getId(), redemption.getProductId(),
+        return new RedemptionView(redemption.getId(), redemptionNo(redemption.getId()), redemption.getProductId(),
                 redemption.getProductTitle(), redemption.getPointsCost(), redemption.getQuantity(),
                 redemption.getStatus().name(), redemption.getCreatedAt());
+    }
+
+    private static String redemptionNo(UUID id) {
+        return "RD" + id.toString().replace("-", "").substring(0, 12).toUpperCase();
     }
 
     private static LedgerView toLedgerView(PointsLedger ledger) {

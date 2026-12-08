@@ -154,6 +154,7 @@ public class PointsController {
         for (PointsAdminApi.AdminGrantView item : items) {
             List<Object> row = new ArrayList<>();
             row.add(item.id());
+            row.add(item.userNo() == null ? "" : item.userNo());
             row.add(item.userId());
             row.add(item.wallet() == null ? "" : item.wallet());
             row.add(item.loginName() == null ? "" : item.loginName());
@@ -166,7 +167,7 @@ public class PointsController {
             rows.add(row);
         }
         return CsvExport.csv("积分发放记录.csv",
-                List.of("发放单号", "用户ID", "钱包地址", "登录账号", "昵称",
+                List.of("发放单号", "用户ID", "用户UUID", "钱包地址", "登录账号", "昵称",
                         "发放积分", "发放后余额", "备注", "发放时间"),
                 rows);
     }
@@ -214,6 +215,7 @@ public class PointsController {
         for (PointsAdminApi.AdminRedemptionView item : items) {
             List<Object> row = new ArrayList<>();
             row.add(item.id());
+            row.add(item.userNo() == null ? "" : item.userNo());
             row.add(item.userId());
             row.add(item.wallet() == null ? "" : item.wallet());
             row.add(item.loginName() == null ? "" : item.loginName());
@@ -227,7 +229,7 @@ public class PointsController {
             rows.add(row);
         }
         return CsvExport.csv("积分兑换记录.csv",
-                List.of("兑换单号", "用户ID", "钱包地址", "登录账号", "昵称",
+                List.of("订单号", "用户ID", "用户UUID", "钱包地址", "登录账号", "昵称",
                         "商品名称", "消耗积分", "兑换份数", "状态", "兑换时间"),
                 rows);
     }

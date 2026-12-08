@@ -46,6 +46,8 @@ class WalletAuthServiceTest {
 
     @Mock
     private RefreshTokenRepository refreshTokens;
+    @Mock
+    private UserNoAllocator userNoAllocator;
 
     @Mock
     private TokenIssuer tokenIssuer;
@@ -57,7 +59,7 @@ class WalletAuthServiceTest {
     @BeforeEach
     void setUp() {
         service = new WalletAuthService(redis, new AuthProperties(), signatureVerifier, users,
-                refreshTokens, tokenIssuer, referralService);
+                refreshTokens, tokenIssuer, referralService, userNoAllocator);
     }
 
     @Test
@@ -148,7 +150,7 @@ class WalletAuthServiceTest {
     }
 
     private static AuthApi.UserView view(AppUser user) {
-        return new AuthApi.UserView(user.getId(), user.getPrimaryWallet(), user.getNickname(),
+        return new AuthApi.UserView(user.getId(), user.getUserNo(), user.getPrimaryWallet(), user.getNickname(),
                 user.getAvatarUrl(), List.copyOf(user.getRoles()));
     }
 }

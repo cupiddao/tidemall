@@ -97,7 +97,7 @@ public class FrontUserAdminService implements FrontUserAdminApi {
 
     private static FrontUserView toView(AppUser user, Credential credential) {
         List<String> roles = user.getRoles().stream().sorted().toList();
-        return new FrontUserView(user.getId(), user.getPrimaryWallet(),
+        return new FrontUserView(user.getId(), user.getUserNo(), user.getPrimaryWallet(),
                 credential == null ? null : credential.getLoginName(),
                 user.getNickname(), roles, user.getStatus(), user.getInviteCode(),
                 credential != null && credential.isMustChangePassword(), user.getCreatedAt());

@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import { APP_ROUTES } from "../components/appRoutes";
 import { PROFILE_MENU, isProfileEntryEnabled } from "../components/profileMenu";
-import { useSessionNickname, useSessionToken } from "../lib/session";
+import { useSessionNickname, useSessionToken, useSessionUserNo } from "../lib/session";
 
 export default function Profile() {
   const token = useSessionToken();
   const nickname = useSessionNickname();
+  const userNo = useSessionUserNo();
   const loggedIn = Boolean(token);
   const accountLabel = nickname || (loggedIn ? "已登录账号" : "未登录");
   const accountKind = "账号";
@@ -17,6 +18,9 @@ export default function Profile() {
           <div className="min-w-0">
             <p className="text-xs opacity-80">{loggedIn ? accountKind : "未登录"}</p>
             <p className="mt-1 truncate text-lg font-semibold">{accountLabel}</p>
+            {loggedIn && userNo ? (
+              <p className="mt-1 text-[11px] opacity-75">用户ID {userNo}</p>
+            ) : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
             {!loggedIn ? (

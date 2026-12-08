@@ -106,8 +106,13 @@ public class PointsCatalogRedemptionService implements PointsCatalogApi {
         return Math.max(points, 1L);
     }
 
+    private static String redemptionNo(UUID id) {
+        return "RD" + id.toString().replace("-", "").substring(0, 12).toUpperCase();
+    }
+
     private static CatalogRedemptionView toView(PointsCatalogRedemption redemption) {
-        return new CatalogRedemptionView(redemption.getId(), redemption.getSpuId(),
+        return new CatalogRedemptionView(redemption.getId(), redemptionNo(redemption.getId()),
+                redemption.getSpuId(),
                 redemption.getSkuId(), redemption.getSpuTitle(), redemption.getSkuTitle(),
                 redemption.getCoverUrl(), redemption.getPointsCost(), redemption.getQuantity(),
                 redemption.getStatus(), redemption.getCreatedAt());
