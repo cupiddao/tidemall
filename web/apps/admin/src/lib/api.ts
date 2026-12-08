@@ -954,6 +954,28 @@ export function listPointsRedemptions(
   );
 }
 
+export interface PointsTeamMember {
+  userId: string;
+  userNo: number | null;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  roles: string[];
+}
+
+export interface PointsTeamMembers {
+  owner: PointsTeamMember;
+  teamSize: number;
+  page: number;
+  size: number;
+  items: PointsTeamMember[];
+}
+
+export function listPointsTeamMembers(identifier: string, page = 1, size = 20): Promise<PointsTeamMembers> {
+  const params = new URLSearchParams({ identifier, page: String(page), size: String(size) });
+  return request<PointsTeamMembers>(`/points/team-members?${params.toString()}`);
+}
+
 export interface PointsTeamSummary {
   ownerId: string;
   wallet: string | null;

@@ -41,6 +41,8 @@ public interface PointsAdminApi {
 
     TeamSummaryView teamSummary(String identifier);
 
+    TeamMembersView teamMembers(String identifier, int page, int size);
+
     PageResult<AdminGrantView> searchGrants(String keyword, Instant createdFrom, Instant createdTo,
                                             int page, int size);
 
@@ -57,6 +59,21 @@ public interface PointsAdminApi {
                           long balanceAfter,
                           String remark,
                           Instant createdAt) {
+    }
+
+    record TeamMemberView(UUID userId,
+                          Long userNo,
+                          String wallet,
+                          String loginName,
+                          String nickname,
+                          List<String> roles) {
+    }
+
+    record TeamMembersView(TeamMemberView owner,
+                           long teamSize,
+                           int page,
+                           int size,
+                           List<TeamMemberView> items) {
     }
 
     record TeamSummaryView(UUID ownerId,

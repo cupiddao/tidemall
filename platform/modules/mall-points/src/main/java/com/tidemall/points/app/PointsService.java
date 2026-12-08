@@ -412,6 +412,39 @@ public class PointsService implements PointsApi, PointsAdminApi {
 
     @Override
     @Transactional(readOnly = true)
+    public TeamMembersView teamMembers(String identifier, int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        AuthApi.UserView owner = requireUserByIdentifier(identifier);
+        java.util.Map<UUID, String> ownerLogin = userApi.findLoginNames(List.of(owner.id()));
+        TeamMemberView ownerView = new TeamMemberView(owner.id(), owner.userNo(), owner.wallet(),
+                ownerLogin.get(owner.id()), owner.nickname(), owner.roles());
+        List<UUID> members = referralApi.teamMemberIds(owner.id());
+        if (members == null || members.isEmpty()) {
+            return new TeamMembersView(ownerView, 0, safePage, safeSize, List.of());
+        }
+        java.util.Map<UUID, AuthApi.UserView> usersById = userApi.findByIds(members);
+        java.util.Map<UUID, String> loginNames = userApi.findLoginNames(members);
+        List<TeamMemberView> all = members.stream()
+                .map(id -> {
+                    AuthApi.UserView user = usersById.get(id);
+                    return new TeamMemberView(id,
+                            user == null ? null : user.userNo(),
+                            user == null ? null : user.wallet(),
+                            loginNames.get(id),
+                            user == null ? null : user.nickname(),
+                            user == null ? List.of() : user.roles());
+                })
+                .sorted(java.util.Comparator.comparing(TeamMemberView::userNo,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+        int from = Math.min((safePage - 1) * safeSize, all.size());
+        int to = Math.min(from + safeSize, all.size());
+        return new TeamMembersView(ownerView, all.size(), safePage, safeSize, all.subList(from, to));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResult<AdminYieldView> searchYields(String keyword, Instant createdFrom, Instant createdTo,
                                                    int page, int size) {
         int safePage = Math.max(page, 1);

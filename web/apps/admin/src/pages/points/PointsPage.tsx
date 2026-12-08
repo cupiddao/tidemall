@@ -40,6 +40,7 @@ import {
   exportPointsYields,
   exportPointsRedemptions,
   getPointsTeamSummary,
+  listPointsTeamMembers,
   getPointsYieldSettings,
   updatePointsYieldSettings,
   deletePointsProduct,
@@ -52,6 +53,7 @@ import {
   type PointsRedemptionQuery,
   type PointsYieldAdminView,
   type PointsYieldQuery,
+  type PointsTeamMember,
 } from "../../lib/api";
 
 function formatPoints(value: number): string {
@@ -1092,6 +1094,101 @@ function YieldsTab() {
   );
 }
 
+function TeamQueryTab() {
+  const [input, setInput] = useState("");
+  const [submitted, setSubmitted] = useState("");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+
+  const query = useQuery({
+    queryKey: ["admin", "points", "team-members", submitted, page, size],
+    queryFn: () => listPointsTeamMembers(submitted, page, size),
+    enabled: Boolean(submitted),
+  });
+
+  const columns: ColumnsType<PointsTeamMember> = [
+    { title: "用户ID", dataIndex: "userNo", width: 100, render: (value: number | null) => value ?? "-" },
+    {
+      title: "用户",
+      render: (_, row) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text strong>{row.nickname ?? row.loginName ?? "用户"}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {row.loginName ?? (row.wallet ? `${row.wallet.slice(0, 10)}…` : row.userId.slice(0, 8))}
+          </Typography.Text>
+        </Space>
+      ),
+    },
+    { title: "钱包地址", dataIndex: "wallet", width: 220, render: (value: string | null) => value ?? "-" },
+    {
+      title: "角色",
+      dataIndex: "roles",
+      width: 180,
+      render: (roles: string[]) => (roles.length ? roles.map((role) => <Tag key={role}>{role}</Tag>) : "-"),
+    },
+  ];
+
+  return (
+    <Card title="团队查询">
+      <Space.Compact style={{ width: 520, marginBottom: 16 }}>
+        <Input
+          value={input}
+          allowClear
+          placeholder="输入用户ID或账号"
+          onChange={(event) => setInput(event.target.value)}
+          onPressEnter={() => {
+            setPage(1);
+            setSubmitted(input.trim());
+          }}
+        />
+        <Button
+          type="primary"
+          disabled={!input.trim()}
+          onClick={() => {
+            setPage(1);
+            setSubmitted(input.trim());
+          }}
+        >
+          查询团队
+        </Button>
+      </Space.Compact>
+
+      {query.isError ? (
+        <Alert type="warning" showIcon message="未找到该用户，或其账号不存在" />
+      ) : null}
+      {query.data ? (
+        <>
+          <Descriptions size="small" bordered column={4} style={{ marginBottom: 16 }}>
+            <Descriptions.Item label="团队所属用户">
+              {query.data.owner.nickname ?? query.data.owner.loginName ?? "-"}
+            </Descriptions.Item>
+            <Descriptions.Item label="用户ID">{query.data.owner.userNo ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="团队人数">{query.data.teamSize}</Descriptions.Item>
+            <Descriptions.Item label="账号">{query.data.owner.loginName ?? "-"}</Descriptions.Item>
+          </Descriptions>
+          <Table
+            rowKey="userId"
+            size="middle"
+            loading={query.isLoading}
+            dataSource={query.data.items}
+            columns={columns}
+            pagination={{
+              current: page,
+              pageSize: size,
+              total: query.data.teamSize,
+              showSizeChanger: true,
+              onChange: (nextPage, nextSize) => {
+                setPage(nextPage);
+                setSize(nextSize);
+              },
+            }}
+          />
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 export function PointsPage() {
   const productsQuery = useQuery({
     queryKey: ["admin", "points", "products"],
@@ -1125,6 +1222,7 @@ export function PointsPage() {
           { key: "grant", label: "积分发放", children: <GrantTab /> },
           { key: "yield", label: "积分设置", children: <YieldSettingsTab /> },
           { key: "yields", label: "产出记录", children: <YieldsTab /> },
+          { key: "team", label: "团队查询", children: <TeamQueryTab /> },
           { key: "redemptions", label: "兑换记录", children: <RedemptionsTab /> },
         ]}
       />

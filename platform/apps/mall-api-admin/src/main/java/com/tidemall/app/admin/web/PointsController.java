@@ -172,6 +172,14 @@ public class PointsController {
                 rows);
     }
 
+    @GetMapping("/team-members")
+    public ApiResponse<PointsAdminApi.TeamMembersView> teamMembers(
+            @RequestParam String identifier,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(pointsAdminApi.teamMembers(identifier, page, size));
+    }
+
     @GetMapping("/team-summary")
     public ApiResponse<PointsAdminApi.TeamSummaryView> teamSummary(
             @RequestParam String identifier) {

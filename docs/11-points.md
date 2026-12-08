@@ -43,6 +43,7 @@
 | GET | `/grants/export?keyword=&createdFrom=&createdTo=` | 按相同条件导出积分发放记录 CSV（中文表头、UTF-8 BOM + CRLF） |
 | GET | `/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 匹配用户ID/账号/昵称，`teamOf` 按团队（该用户全部多级下级）过滤，`size` ≤ 100 |
 | GET | `/team-summary?identifier=` | 团队概要：上级昵称/钱包/账号与团队人数 |
+| GET | `/team-members?identifier=&page=&size=` | 按用户ID/账号查询该用户所有多级下级团队成员（分页） |
 | POST | `/media` | 上传积分商品封面（multipart `file`，≤2MB），复用 MinIO，返回 `{key,url}` |
 | GET | `/redemptions/export?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=` | 按相同条件（含团队）导出 CSV：中文表头、UTF-8 BOM + CRLF，状态与时间已本地化 |
 | GET | `/yields?keyword=&createdFrom=&createdTo=&page=&size=` | 平台产出记录分页查询；`keyword` 匹配用户ID/账号/昵称；每条记录含关联兑换订单号 |
