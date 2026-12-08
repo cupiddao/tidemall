@@ -20,6 +20,7 @@ import com.tidemall.points.domain.PointsRedemption;
 import com.tidemall.points.domain.PointsRedemptionRepository;
 import com.tidemall.points.domain.PointsYieldPosition;
 import com.tidemall.points.domain.PointsYieldPositionRepository;
+import com.tidemall.points.domain.PointsCatalogRedemptionRepository;
 import com.tidemall.points.domain.YieldSearchRepository;
 import com.tidemall.points.domain.PointsRedemptionSearchRepository;
 import com.tidemall.points.domain.RedemptionQuery;
@@ -69,6 +70,8 @@ class PointsServiceTest {
     @Mock
     private YieldSearchRepository yieldSearchRepository;
     @Mock
+    private PointsCatalogRedemptionRepository catalogRedemptions;
+    @Mock
     private PointsYieldPositionRepository yieldPositions;
     @Mock
     private UserApi userApi;
@@ -84,7 +87,7 @@ class PointsServiceTest {
     @BeforeEach
     void setUp() {
         service = new PointsService(accounts, ledgers, products, redemptions, redemptionSearch, grantSearch,
-                yieldPositions, yieldSearchRepository, userApi, paymentPasswordApi, referralApi, new PointsYieldProperties());
+                yieldPositions, catalogRedemptions, yieldSearchRepository, userApi, paymentPasswordApi, referralApi, new PointsYieldProperties());
     }
 
     @Test

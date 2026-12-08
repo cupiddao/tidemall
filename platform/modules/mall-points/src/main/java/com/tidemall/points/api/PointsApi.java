@@ -16,6 +16,8 @@ public interface PointsApi {
 
     TeamRedemptionsView teamRedemptions(UUID userId, int page, int size);
 
+    TeamCatalogRedemptionsView teamCatalogRedemptions(UUID userId);
+
     record AccountView(UUID userId,
                        long balance,
                        long earnedTotal,
@@ -48,6 +50,23 @@ public interface PointsApi {
                               int quantity,
                               String status,
                               Instant createdAt) {
+    }
+
+    record TeamCatalogRedemptionView(UUID id,
+                                     String redemptionNo,
+                                     UUID userId,
+                                     Long userNo,
+                                     String wallet,
+                                     String loginName,
+                                     String nickname,
+                                     String spuTitle,
+                                     String skuTitle,
+                                     int quantity,
+                                     Instant createdAt) {
+    }
+
+    record TeamCatalogRedemptionsView(long teamSize,
+                                      List<TeamCatalogRedemptionView> items) {
     }
 
     record TeamRedemptionsView(long teamSize,

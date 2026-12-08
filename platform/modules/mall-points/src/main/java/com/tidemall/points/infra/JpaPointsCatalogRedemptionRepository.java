@@ -5,6 +5,7 @@ import com.tidemall.points.domain.PointsCatalogRedemptionRepository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,4 +15,7 @@ public interface JpaPointsCatalogRedemptionRepository
 
     @Override
     List<PointsCatalogRedemption> findByUserIdOrderByCreatedAtDesc(UUID userId);
+
+    @Override
+    List<PointsCatalogRedemption> findTop50ByUserIdInOrderByCreatedAtDesc(Collection<UUID> userIds);
 }

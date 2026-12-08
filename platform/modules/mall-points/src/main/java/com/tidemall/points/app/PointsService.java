@@ -15,6 +15,8 @@ import com.tidemall.points.domain.PointsAccountRepository;
 import com.tidemall.points.domain.PointsLedger;
 import com.tidemall.points.domain.GrantSearchRepository;
 import com.tidemall.points.domain.PointsLedgerRepository;
+import com.tidemall.points.domain.PointsCatalogRedemption;
+import com.tidemall.points.domain.PointsCatalogRedemptionRepository;
 import com.tidemall.points.domain.PointsProduct;
 import com.tidemall.points.domain.PointsProductRepository;
 import com.tidemall.points.domain.PointsProductStatus;
@@ -53,6 +55,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsRedemptionSearchRepository redemptionSearch;
     private final GrantSearchRepository grantSearch;
     private final PointsYieldPositionRepository yieldPositions;
+    private final PointsCatalogRedemptionRepository catalogRedemptions;
     private final YieldSearchRepository yieldSearchRepository;
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
@@ -62,7 +65,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
                          PointsRedemptionSearchRepository redemptionSearch, GrantSearchRepository grantSearch,
-                         PointsYieldPositionRepository yieldPositions, YieldSearchRepository yieldSearchRepository, UserApi userApi,
+                         PointsYieldPositionRepository yieldPositions, PointsCatalogRedemptionRepository catalogRedemptions, YieldSearchRepository yieldSearchRepository, UserApi userApi,
                          PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi, PointsYieldProperties yieldProperties) {
         this.accounts = accounts;
         this.ledgers = ledgers;
@@ -71,6 +74,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         this.redemptionSearch = redemptionSearch;
         this.grantSearch = grantSearch;
         this.yieldPositions = yieldPositions;
+        this.catalogRedemptions = catalogRedemptions;
         this.yieldSearchRepository = yieldSearchRepository;
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
@@ -175,6 +179,33 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 })
                 .toList();
         return new TeamRedemptionsView(members.size(), items, safePage, safeSize, found.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TeamCatalogRedemptionsView teamCatalogRedemptions(UUID userId) {
+        requireUser(userId);
+        List<UUID> members = referralApi.teamMemberIds(userId);
+        if (members == null || members.isEmpty()) {
+            return new TeamCatalogRedemptionsView(0, List.of());
+        }
+        List<PointsCatalogRedemption> found = catalogRedemptions
+                .findTop50ByUserIdInOrderByCreatedAtDesc(members);
+        if (found.isEmpty()) {
+            return new TeamCatalogRedemptionsView(members.size(), List.of());
+        }
+        List<UUID> rowUserIds = found.stream().map(PointsCatalogRedemption::getUserId).distinct().toList();
+        Map<UUID, AuthApi.UserView> usersById = userApi.findByIds(rowUserIds);
+        Map<UUID, String> loginNames = userApi.findLoginNames(rowUserIds);
+        List<TeamCatalogRedemptionView> items = found.stream().map(item -> {
+            AuthApi.UserView user = usersById.get(item.getUserId());
+            return new TeamCatalogRedemptionView(item.getId(), RedemptionNumbers.of(item.getId()),
+                    item.getUserId(), user == null ? null : user.userNo(),
+                    user == null ? null : user.wallet(), loginNames.get(item.getUserId()),
+                    user == null ? null : user.nickname(), item.getSpuTitle(), item.getSkuTitle(),
+                    item.getQuantity(), item.getCreatedAt());
+        }).toList();
+        return new TeamCatalogRedemptionsView(members.size(), items);
     }
 
     @Override

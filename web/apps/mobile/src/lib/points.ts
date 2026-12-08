@@ -72,6 +72,29 @@ export interface TeamRedemptionView {
   createdAt: string;
 }
 
+export interface TeamCatalogRedemptionView {
+  id: string;
+  redemptionNo: string;
+  userId: string;
+  userNo: number | null;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  spuTitle: string;
+  skuTitle: string;
+  quantity: number;
+  createdAt: string;
+}
+
+export interface TeamCatalogRedemptionsView {
+  teamSize: number;
+  items: TeamCatalogRedemptionView[];
+}
+
+export function fetchTeamCatalogRedemptions(): Promise<TeamCatalogRedemptionsView> {
+  return api.get<TeamCatalogRedemptionsView>("/points/team/catalog-redemptions");
+}
+
 export interface TeamRedemptionsView {
   teamSize: number;
   items: TeamRedemptionView[];

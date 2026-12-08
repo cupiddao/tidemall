@@ -80,6 +80,11 @@ public class PointsController {
     public record RedeemRequest(@Min(1) Integer quantity, @NotBlank String paymentPassword) {
     }
 
+    @GetMapping("/team/catalog-redemptions")
+    public ApiResponse<PointsApi.TeamCatalogRedemptionsView> teamCatalogRedemptions() {
+        return ApiResponse.ok(pointsApi.teamCatalogRedemptions(CurrentUser.requireId()));
+    }
+
     @GetMapping("/team/redemptions")
     public ApiResponse<PointsApi.TeamRedemptionsView> teamRedemptions(
             @RequestParam(defaultValue = "1") int page,

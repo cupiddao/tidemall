@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { APP_ROUTES } from "../components/appRoutes";
-import { fetchTeamRedemptions } from "../lib/points";
+import { fetchTeamCatalogRedemptions, fetchTeamRedemptions } from "../lib/points";
 import { useSessionToken } from "../lib/session";
 
 function formatPoints(value: number): string {
@@ -29,10 +29,23 @@ export default function PointsTeam() {
   const [page, setPage] = useState(1);
   const size = 10;
 
+  const catalogQuery = useQuery({
+    queryKey: ["points", "team", "catalog"],
+    queryFn: fetchTeamCatalogRedemptions,
+    enabled: Boolean(token),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
+  });
+
   const teamQuery = useQuery({
     queryKey: ["points", "team", page, size],
     queryFn: () => fetchTeamRedemptions(page, size),
     enabled: Boolean(token),
+    // 下级刚兑换后，上级停留在本页也能尽快看到新记录
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
   });
 
   const total = teamQuery.data?.total ?? 0;
@@ -49,7 +62,14 @@ export default function PointsTeam() {
           ‹
         </Link>
         <h1 className="text-base font-semibold">团队明细</h1>
-        <span className="w-8" />
+        <button
+          type="button"
+          onClick={() => { void teamQuery.refetch(); void catalogQuery.refetch(); }}
+          disabled={teamQuery.isFetching || catalogQuery.isFetching}
+          className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-brand shadow-[var(--shadow-card)] disabled:opacity-50"
+        >
+          {(teamQuery.isFetching || catalogQuery.isFetching) ? "刷新中…" : "刷新"}
+        </button>
       </header>
 
       {!token ? (
@@ -68,7 +88,7 @@ export default function PointsTeam() {
       ) : teamQuery.isError ? (
         <p className="py-10 text-center text-sm text-[var(--text-3)]">
           团队明细加载失败
-          <button type="button" className="ml-1 underline" onClick={() => void teamQuery.refetch()}>
+          <button type="button" className="ml-1 underline" onClick={() => { void teamQuery.refetch(); void catalogQuery.refetch(); }}>
             重试
           </button>
         </p>
@@ -83,7 +103,7 @@ export default function PointsTeam() {
               {teamQuery.data?.teamSize ?? 0} <span className="text-sm font-normal">人</span>
             </p>
             <p className="mt-1 text-[11px] opacity-80">
-              共 {formatPoints(total)} 条兑换记录
+              共 {formatPoints(total + (catalogQuery.data?.items.length ?? 0))} 条兑换记录（含首页积分下单）
             </p>
           </section>
 
@@ -121,6 +141,37 @@ export default function PointsTeam() {
                 ))}
               </div>
             )}
+
+            {(catalogQuery.data?.items.length ?? 0) > 0 ? (
+              <div className="mt-4">
+                <h2 className="mb-2 text-sm font-semibold">团队首页商品兑换</h2>
+                <div className="space-y-2">
+                  {catalogQuery.data!.items.map((item) => (
+                    <article key={item.id} className="rounded-2xl bg-white p-3 shadow-[var(--shadow-card)]">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {item.nickname ?? item.loginName ?? item.wallet ?? `用户 ${item.userNo ?? item.userId.slice(0, 8)}`}
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-[var(--text-3)]">
+                            订单号 {item.redemptionNo}
+                          </p>
+                        </div>
+                        <p className="font-num shrink-0 text-sm font-semibold text-price">
+                          {item.quantity} <span className="text-[11px] font-medium">份</span>
+                        </p>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-2)]">
+                        <span className="truncate">{item.spuTitle}{item.skuTitle ? ` · ${item.skuTitle}` : ""}</span>
+                        <span className="shrink-0 text-[10px] text-[var(--text-3)]">
+                          {new Date(item.createdAt).toLocaleString("zh-CN")}
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {total > size ? (
               <div className="mt-4 flex items-center justify-center gap-3">
