@@ -6,7 +6,6 @@ import com.tidemall.points.api.PointsApi;
 import com.tidemall.points.api.PointsCatalogApi;
 import com.tidemall.points.api.PointsYieldApi;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -78,7 +77,7 @@ public class PointsController {
                 request.paymentPassword()));
     }
 
-    public record RedeemRequest(@Min(1) @Max(99) Integer quantity, @NotBlank String paymentPassword) {
+    public record RedeemRequest(@Min(1) Integer quantity, @NotBlank String paymentPassword) {
     }
 
     @GetMapping("/team/redemptions")

@@ -83,7 +83,7 @@ export default function Checkout() {
             <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))}
               className="h-7 w-7 rounded-full border border-black/10">−</button>
             <span className="font-num w-8 text-center font-semibold">{quantity}</span>
-            <button type="button" onClick={() => setQuantity(Math.min(state.maxQuantity || 99, quantity + 1))}
+            <button type="button" onClick={() => setQuantity(Math.min(Math.max(state.maxQuantity, 1), quantity + 1))}
               className="h-7 w-7 rounded-full border border-black/10">+</button>
           </span>
         </div>
