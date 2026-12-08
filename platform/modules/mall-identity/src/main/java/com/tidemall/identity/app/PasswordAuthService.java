@@ -114,6 +114,7 @@ public class PasswordAuthService implements PasswordAuthApi {
         }
         credential.changePassword(hasher.hash(command.newPassword()));
         credentials.save(credential);
+        credentials.flush();
         refreshTokens.revokeAllForUser(userId, now);
     }
 

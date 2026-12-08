@@ -68,6 +68,7 @@ public class FrontUserAdminService implements FrontUserAdminApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "用户不存在"));
         user.changeStatus(status);
         users.save(user);
+        users.flush();
         if ("FROZEN".equals(status)) {
             refreshTokens.revokeAllForUser(userId, Instant.now());
         }
@@ -82,6 +83,7 @@ public class FrontUserAdminService implements FrontUserAdminApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.resetPassword(hasher.hash(password));
         credentials.save(credential);
+        credentials.flush();
         refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
@@ -92,6 +94,7 @@ public class FrontUserAdminService implements FrontUserAdminApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.requirePasswordChange();
         credentials.save(credential);
+        credentials.flush();
         refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 

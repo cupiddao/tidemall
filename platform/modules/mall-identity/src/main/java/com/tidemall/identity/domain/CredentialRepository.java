@@ -21,5 +21,7 @@ public interface CredentialRepository {
 
     Credential save(Credential credential);
 
+    void flush();
+
     List<Credential> searchLoginNames(String keywordPattern, Pageable pageable);
 }

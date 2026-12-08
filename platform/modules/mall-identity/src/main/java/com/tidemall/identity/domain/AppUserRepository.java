@@ -30,4 +30,6 @@ public interface AppUserRepository {
     List<AppUser> findByRoleIn(Collection<String> roles);
 
     AppUser save(AppUser user);
+
+    void flush();
 }

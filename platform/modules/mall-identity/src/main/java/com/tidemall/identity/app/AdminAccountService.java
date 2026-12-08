@@ -83,6 +83,8 @@ public class AdminAccountService implements AdminAccountApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.resetPassword(hasher.hash(command.password()));
         credentials.save(credential);
+        // 先 flush 再执行 refresh_token 批量更新，避免 clearAutomatically 丢弃密码变更
+        credentials.flush();
         refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
@@ -93,6 +95,7 @@ public class AdminAccountService implements AdminAccountApi {
                 .orElseThrow(() -> new BizException(AuthErrorCode.USER_NOT_FOUND, "该用户没有登录密码"));
         credential.requirePasswordChange();
         credentials.save(credential);
+        credentials.flush();
         refreshTokens.revokeAllForUser(userId, Instant.now());
     }
 
