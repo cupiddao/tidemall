@@ -249,17 +249,17 @@ public class PointsService implements PointsApi, PointsAdminApi {
 
     @Override
     @Transactional(readOnly = true)
-    public PointsAdminView account(String wallet) {
-        AuthApi.UserView user = requireUserByWallet(wallet);
+    public PointsAdminView account(String identifier) {
+        AuthApi.UserView user = requireUserByIdentifier(identifier);
         return accounts.findById(user.id())
                 .map(account -> toAdminView(account, user))
-                .orElseGet(() -> new PointsAdminView(user.id(), user.wallet(), user.nickname(), 0, 0, 0));
+                .orElseGet(() -> new PointsAdminView(user.id(), user.userNo(), user.wallet(), user.nickname(), 0, 0, 0));
     }
 
     @Override
     @Transactional
     public PointsAdminView grant(GrantCommand command) {
-        AuthApi.UserView user = requireUserByWallet(command.wallet());
+        AuthApi.UserView user = requireUserByIdentifier(command.identifier());
         // 行不存在时 SELECT ... FOR UPDATE 不会加锁，两个并发首发会互相覆盖；
         // 先幂等插入占位行，再按行锁读取。
         accounts.ensureExists(user.id());
@@ -303,7 +303,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
             userIds = members;
         }
         if (keyword != null && !keyword.isBlank()) {
-            List<AuthApi.UserView> matches = userApi.search(keyword, 100);
+            List<AuthApi.UserView> matches = searchUsers(keyword);
             if (matches.isEmpty()) {
                 return new PageResult<>(List.of(), safePage, safeSize, 0);
             }
@@ -350,7 +350,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         int safeSize = Math.min(Math.max(size, 1), 100);
         List<UUID> userIds = null;
         if (keyword != null && !keyword.isBlank()) {
-            List<AuthApi.UserView> matches = userApi.search(keyword, 100);
+            List<AuthApi.UserView> matches = searchUsers(keyword);
             if (matches.isEmpty()) {
                 return new PageResult<>(List.of(), safePage, safeSize, 0);
             }
@@ -385,12 +385,37 @@ public class PointsService implements PointsApi, PointsAdminApi {
                 members == null ? 0 : members.size());
     }
 
+    private List<AuthApi.UserView> searchUsers(String keyword) {
+        String normalized = keyword.trim();
+        if (normalized.matches("\\d+")) {
+            try {
+                Optional<AuthApi.UserView> byNo = userApi.findByUserNo(Long.parseLong(normalized));
+                if (byNo.isPresent()) {
+                    return List.of(byNo.get());
+                }
+            } catch (NumberFormatException ignored) {
+                // fall through
+            }
+        }
+        return userApi.search(normalized, 100);
+    }
+
     private Optional<AuthApi.UserView> findUserByIdentifier(String identifier) {
         if (identifier == null || identifier.isBlank()) {
             return Optional.empty();
         }
         String normalized = identifier.trim().toLowerCase(Locale.ROOT);
-        return userApi.findByWallet(normalized).or(() -> userApi.findByLoginName(normalized));
+        if (normalized.matches("\\d+")) {
+            try {
+                Optional<AuthApi.UserView> byNo = userApi.findByUserNo(Long.parseLong(normalized));
+                if (byNo.isPresent()) {
+                    return byNo;
+                }
+            } catch (NumberFormatException ignored) {
+                // 超长数字按账号继续查
+            }
+        }
+        return userApi.findByLoginName(normalized);
     }
 
     private static PointsRedemptionStatus parseRedemptionStatus(String status) {
@@ -407,15 +432,10 @@ public class PointsService implements PointsApi, PointsAdminApi {
     /**
      * 后台发放/查询既支持钱包地址，也支持账号密码注册用户的登录名。
      */
-    private AuthApi.UserView requireUserByWallet(String walletOrLoginName) {
-        if (walletOrLoginName == null || walletOrLoginName.isBlank()) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "请输入钱包地址或账号");
-        }
-        String normalized = walletOrLoginName.trim().toLowerCase(Locale.ROOT);
-        return userApi.findByWallet(normalized)
-                .or(() -> userApi.findByLoginName(normalized))
+    private AuthApi.UserView requireUserByIdentifier(String identifier) {
+        return findUserByIdentifier(identifier)
                 .orElseThrow(() -> new BizException(PointsErrorCode.POINTS_USER_NOT_FOUND,
-                        "未找到该钱包或账号对应的用户：" + normalized));
+                        "未找到该用户ID或账号对应的用户：" + (identifier == null ? "" : identifier.trim())));
     }
 
     private static PointsProductStatus parseStatus(String raw) {
@@ -488,7 +508,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     }
 
     private static PointsAdminView toAdminView(PointsAccount account, AuthApi.UserView user) {
-        return new PointsAdminView(user.id(), user.wallet(), user.nickname(), account.getBalance(),
-                account.getEarnedTotal(), account.getSpentTotal());
+        return new PointsAdminView(user.id(), user.userNo(), user.wallet(), user.nickname(),
+                account.getBalance(), account.getEarnedTotal(), account.getSpentTotal());
     }
 }

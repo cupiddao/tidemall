@@ -15,6 +15,8 @@ public interface AppUserRepository {
 
     Optional<AppUser> findByPrimaryWallet(String wallet);
 
+    Optional<AppUser> findByUserNo(long userNo);
+
     Optional<AppUser> findByInviteCode(String inviteCode);
 
     long countByReferrerId(UUID referrerId);

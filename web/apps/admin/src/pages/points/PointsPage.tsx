@@ -366,7 +366,7 @@ function pointsAccountLabel(account: PointsAccountView): string {
 
 function GrantTab() {
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<"wallet" | "account">("wallet");
+  const [mode, setMode] = useState<"id" | "account">("id");
   const [identifier, setIdentifier] = useState("");
   const [resolved, setResolved] = useState<string | null>(null);
   const [grantForm] = Form.useForm();
@@ -483,11 +483,11 @@ function GrantTab() {
   function search() {
     const value = identifier.trim().toLowerCase();
     if (!value) {
-      message.warning(mode === "wallet" ? "请输入钱包地址" : "请输入账号登录名");
+      message.warning(mode === "id" ? "请输入用户ID" : "请输入账号登录名");
       return;
     }
-    if (mode === "wallet" && !/^0x[0-9a-f]{40}$/.test(value)) {
-      message.warning("钱包地址格式不正确：需为 0x 开头的 40 位十六进制地址");
+    if (mode === "id" && !/^\d+$/.test(value)) {
+      message.warning("用户ID只能为数字");
       return;
     }
     if (mode === "account" && !/^[a-z0-9][a-z0-9._@-]{3,63}$/.test(value)) {
@@ -500,7 +500,7 @@ function GrantTab() {
   function submitGrant(values: { points: number; remark?: string }) {
     if (!identifierValue) return;
     grantMutation.mutate({
-      wallet: identifierValue,
+      identifier: identifierValue,
       points: Number(values.points),
       remark: values.remark ? String(values.remark) : undefined,
     });
@@ -514,12 +514,12 @@ function GrantTab() {
           <Segmented
             value={mode}
             onChange={(value: string | number) => {
-              setMode(value as "wallet" | "account");
+              setMode(value as "id" | "account");
               setIdentifier("");
               setResolved(null);
             }}
             options={[
-              { label: "按钱包", value: "wallet" },
+              { label: "按ID", value: "id" },
               { label: "按账号", value: "account" },
             ]}
           />
@@ -529,8 +529,8 @@ function GrantTab() {
           <Input
             value={identifier}
             placeholder={
-              mode === "wallet"
-                ? "0x 开头的 40 位钱包地址"
+              mode === "id"
+                ? "用户ID（如 20010）"
                 : "账号密码登录名（如 alice.demo）"
             }
             allowClear
@@ -549,8 +549,8 @@ function GrantTab() {
             style={{ marginTop: 12 }}
             type="warning"
             showIcon
-            message="未找到该钱包/账号对应的用户"
-            description="用户需先通过钱包或账号注册/登录一次，才会在 identity 中建档。"
+            message="未找到该ID/账号对应的用户"
+            description="用户需先注册/登录一次，才会在 identity 中建档。"
           />
         ) : null}
         {account ? (
@@ -562,7 +562,8 @@ function GrantTab() {
             labelStyle={{ whiteSpace: "nowrap" }}
             contentStyle={{ whiteSpace: "nowrap" }}
           >
-            <Descriptions.Item label="用户 ID">{account.userId}</Descriptions.Item>
+            <Descriptions.Item label="用户ID">{account.userNo ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="UUID">{account.userId}</Descriptions.Item>
             <Descriptions.Item label="昵称">{account.nickname ?? "-"}</Descriptions.Item>
             <Descriptions.Item label="钱包">
               {account.wallet ?? "未绑定（账号密码用户）"}
@@ -579,10 +580,10 @@ function GrantTab() {
         extra={
           account ? (
             <Tag color="blue">
-              发放给 {pointsAccountLabel(account)}（{mode === "wallet" ? "钱包" : "账号"}）
+              发放给 {pointsAccountLabel(account)}（{mode === "id" ? "ID" : "账号"}）
             </Tag>
           ) : (
-            <Tag>请先按{mode === "wallet" ? "钱包" : "账号"}查询用户</Tag>
+            <Tag>请先按{mode === "id" ? "ID" : "账号"}查询用户</Tag>
           )
         }
       >
@@ -600,7 +601,7 @@ function GrantTab() {
           </Form.Item>
         </Form>
         <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}>
-          支持按钱包地址或账号密码登录名发放；发放会写入一条 GRANT 流水，用户端「积分兑换」页余额实时更新。
+          支持按用户ID或账号密码登录名发放；发放会写入一条 GRANT 流水，用户端「积分兑换」页余额实时更新。
         </Typography.Paragraph>
       </Card>
 
@@ -616,7 +617,7 @@ function GrantTab() {
           <Input
             value={grantKeyword}
             allowClear
-            placeholder="钱包地址 / 账号 / 昵称"
+            placeholder="用户ID / 账号 / 昵称"
             style={{ width: 220 }}
             onChange={(event) => setGrantKeyword(event.target.value)}
             onPressEnter={applyGrantFilters}
@@ -872,7 +873,7 @@ function RedemptionsTab() {
         <Input
           value={keyword}
           allowClear
-          placeholder="钱包地址 / 账号 / 昵称"
+          placeholder="用户ID / 账号 / 昵称"
           style={{ width: 200 }}
           onChange={(event) => setKeyword(event.target.value)}
           onPressEnter={search}
@@ -880,7 +881,7 @@ function RedemptionsTab() {
         <Input
           value={teamOfInput}
           allowClear
-          placeholder="按团队：上级钱包 / 账号"
+          placeholder="按团队：上级用户ID / 账号"
           style={{ width: 200 }}
           onChange={(event) => setTeamOfInput(event.target.value)}
           onPressEnter={search}

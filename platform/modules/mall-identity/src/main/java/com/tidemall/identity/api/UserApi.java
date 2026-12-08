@@ -12,6 +12,8 @@ public interface UserApi {
 
     Optional<AuthApi.UserView> findByWallet(String wallet);
 
+    Optional<AuthApi.UserView> findByUserNo(long userNo);
+
     Optional<AuthApi.UserView> findByLoginName(String loginName);
 
     /** 批量取用户视图，用于后台列表展示（避免逐行查询）。 */

@@ -84,7 +84,7 @@ public interface PointsAdminApi {
                                 Integer sort) {
     }
 
-    record GrantCommand(@NotBlank String wallet,
+    record GrantCommand(@NotBlank String identifier,
                         @Min(1) @Max(1_000_000) long points,
                         @Size(max = 200) String remark) {
     }
@@ -105,6 +105,7 @@ public interface PointsAdminApi {
     }
 
     record PointsAdminView(UUID userId,
+                           Long userNo,
                            String wallet,
                            String nickname,
                            long balance,

@@ -24,6 +24,9 @@ public interface JpaAppUserRepository extends JpaRepository<AppUser, UUID>, AppU
     Optional<AppUser> findByPrimaryWallet(String wallet);
 
     @Override
+    Optional<AppUser> findByUserNo(long userNo);
+
+    @Override
     Optional<AppUser> findByInviteCode(String inviteCode);
 
     @Override

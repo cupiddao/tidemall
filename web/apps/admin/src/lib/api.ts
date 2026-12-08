@@ -827,6 +827,7 @@ export interface PointsProductView {
 
 export interface PointsAccountView {
   userId: string;
+  userNo: number | null;
   /** 纯账号密码注册的用户没有钱包，为 null。 */
   wallet: string | null;
   nickname: string | null;
@@ -902,11 +903,11 @@ export function changePointsProductStatus(id: string, status: string): Promise<P
   });
 }
 
-export function findPointsAccount(wallet: string): Promise<PointsAccountView> {
-  return request<PointsAccountView>(`/points/users/${encodeURIComponent(wallet)}`);
+export function findPointsAccount(identifier: string): Promise<PointsAccountView> {
+  return request<PointsAccountView>(`/points/users/${encodeURIComponent(identifier)}`);
 }
 
-export function grantPoints(body: { wallet: string; points: number; remark?: string }): Promise<PointsAccountView> {
+export function grantPoints(body: { identifier: string; points: number; remark?: string }): Promise<PointsAccountView> {
   return request<PointsAccountView>("/points/grants", { method: "POST", body: JSON.stringify(body) });
 }
 

@@ -86,13 +86,13 @@ class PointsServiceTest {
 
     @Test
     void grantOpensAccountAndWritesLedger() {
-        AuthApi.UserView user = new AuthApi.UserView(userId, null, wallet, "buyer", null, List.of("BUYER"));
-        when(userApi.findByWallet(wallet)).thenReturn(Optional.of(user));
+        AuthApi.UserView user = new AuthApi.UserView(userId, 20010L, wallet, "buyer", null, List.of("BUYER"));
+        when(userApi.findByUserNo(20010L)).thenReturn(Optional.of(user));
         when(accounts.findByIdForUpdate(userId)).thenReturn(Optional.empty());
         when(accounts.save(any(PointsAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
         PointsAdminApi.PointsAdminView view = service.grant(
-                new PointsAdminApi.GrantCommand(wallet, 500, "活动补偿"));
+                new PointsAdminApi.GrantCommand("20010", 500, "活动补偿"));
 
         assertThat(view.userId()).isEqualTo(userId);
         assertThat(view.wallet()).isEqualTo(wallet);
@@ -109,9 +109,9 @@ class PointsServiceTest {
 
     @Test
     void grantRejectsUnknownWallet() {
-        when(userApi.findByWallet(wallet)).thenReturn(Optional.empty());
+        when(userApi.findByUserNo(99999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.grant(new PointsAdminApi.GrantCommand(wallet, 100, null)))
+        assertThatThrownBy(() -> service.grant(new PointsAdminApi.GrantCommand("99999", 100, null)))
                 .isInstanceOf(BizException.class)
                 .extracting(ex -> ((BizException) ex).errorCode())
                 .isEqualTo(PointsErrorCode.POINTS_USER_NOT_FOUND);
@@ -397,8 +397,8 @@ class PointsServiceTest {
         UUID memberB = UUID.randomUUID();
         AppUserProduct fixture = new AppUserProduct();
         PointsRedemption redemption = PointsRedemption.complete(memberA, fixture.product, 1);
-        when(userApi.findByWallet("0xowner")).thenReturn(Optional.of(
-                new com.tidemall.identity.api.AuthApi.UserView(ownerId, null, "0xowner", "团长", null, List.of("BUYER"))));
+        when(userApi.findByUserNo(20000L)).thenReturn(Optional.of(
+                new com.tidemall.identity.api.AuthApi.UserView(ownerId, 20000L, "0xowner", "团长", null, List.of("BUYER"))));
         when(referralApi.teamMemberIds(ownerId)).thenReturn(List.of(memberA, memberB));
         when(redemptionSearch.search(eq(RedemptionQuery.of(null, null, null, null, List.of(memberA, memberB))),
                 eq(PageRequest.of(0, 10)))).thenReturn(new PageImpl<>(List.of(redemption)));
@@ -406,7 +406,7 @@ class PointsServiceTest {
                 new com.tidemall.identity.api.AuthApi.UserView(memberA, null, null, "成员A", null, List.of("BUYER"))));
         when(userApi.findLoginNames(List.of(memberA))).thenReturn(Map.of(memberA, "member.a"));
 
-        var page = service.searchRedemptions(null, "0xowner", null, null, null, null, 1, 10);
+        var page = service.searchRedemptions(null, "20000", null, null, null, null, 1, 10);
 
         assertThat(page.total()).isEqualTo(1);
         assertThat(page.items().get(0).nickname()).isEqualTo("成员A");

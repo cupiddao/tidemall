@@ -36,12 +36,12 @@
 | POST | `/products/{id}:status` | 上架 / 下架，body `{"status":"ACTIVE"\|"INACTIVE"}` |
 | PUT | `/products/{id}` | 编辑商品（名称/副标题/封面/所需积分/库存/每人限兑/排序）；库存不得低于已兑换份数；封面传新的 `coverUrl` 即可替换 |
 | DELETE | `/products/{id}` | **逻辑删除**：只写 `deleted_at` 并置为下架，数据库不做物理删除；删除后前台不展示、不可兑换 |
-| GET | `/users/{wallet}` | 按钱包地址或账号密码登录名查询积分账户（不存在返回 404） |
-| POST | `/grants` | 给用户发放积分，body `{"wallet","points","remark"}`，其中 `wallet` 可填**钱包地址或账号密码登录名** |
+| GET | `/users/{identifier}` | 按**用户ID**或账号密码登录名查询积分账户（不存在返回 404） |
+| POST | `/grants` | 给用户发放积分，body `{"identifier","points","remark"}`，其中 `identifier` 填**用户ID或账号密码登录名** |
 | GET | `/ledger?userId=` | 最近 50 条积分流水 |
-| GET | `/grants?keyword=&createdFrom=&createdTo=&page=&size=` | 发放记录分页（只含 GRANT 流水）；`keyword` 匹配钱包/账号/昵称，时间范围可按需组合 |
+| GET | `/grants?keyword=&createdFrom=&createdTo=&page=&size=` | 发放记录分页（只含 GRANT 流水）；`keyword` 匹配用户ID/账号/昵称，时间范围可按需组合 |
 | GET | `/grants/export?keyword=&createdFrom=&createdTo=` | 按相同条件导出积分发放记录 CSV（中文表头、UTF-8 BOM + CRLF） |
-| GET | `/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 匹配钱包/账号/昵称，`teamOf` 按团队（该用户全部多级下级）过滤，`size` ≤ 100 |
+| GET | `/redemptions?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=&page=&size=` | 兑换记录分页查询；`keyword` 匹配用户ID/账号/昵称，`teamOf` 按团队（该用户全部多级下级）过滤，`size` ≤ 100 |
 | GET | `/team-summary?identifier=` | 团队概要：上级昵称/钱包/账号与团队人数 |
 | POST | `/media` | 上传积分商品封面（multipart `file`，≤2MB），复用 MinIO，返回 `{key,url}` |
 | GET | `/redemptions/export?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=` | 按相同条件（含团队）导出 CSV：中文表头、UTF-8 BOM + CRLF，状态与时间已本地化 |

@@ -48,6 +48,11 @@ public class UserService implements UserApi {
     }
 
     @Override
+    public Optional<AuthApi.UserView> findByUserNo(long userNo) {
+        return users.findByUserNo(userNo).map(UserService::toView);
+    }
+
+    @Override
     public Optional<AuthApi.UserView> findByLoginName(String loginName) {
         if (loginName == null || loginName.isBlank()) {
             return Optional.empty();
