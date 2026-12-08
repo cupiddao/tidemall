@@ -693,8 +693,8 @@ function YieldSettingsTab() {
     queryFn: getPointsYieldSettings,
   });
   const saveMutation = useMutation({
-    mutationFn: (values: { monthlyRateBps: number; pointsPerUsdt: number }) =>
-      updatePointsYieldSettings(values.monthlyRateBps, values.pointsPerUsdt),
+    mutationFn: (values: { monthlyRateBps: number }) =>
+      updatePointsYieldSettings(values.monthlyRateBps),
     onSuccess: () => {
       message.success("积分产出月化率已更新，下一期产出按新月化计算");
       void queryClient.invalidateQueries({ queryKey: ["admin", "points", "yield-settings"] });
@@ -706,10 +706,7 @@ function YieldSettingsTab() {
 
   useEffect(() => {
     if (settingsQuery.data) {
-      form.setFieldsValue({
-        ratePercent: settingsQuery.data.monthlyRateBps / 100,
-        pointsPerUsdt: settingsQuery.data.pointsPerUsdt,
-      });
+      form.setFieldsValue({ ratePercent: settingsQuery.data.monthlyRateBps / 100 });
     }
   }, [settingsQuery.data, form]);
 
@@ -718,17 +715,16 @@ function YieldSettingsTab() {
   return (
     <Card title="积分设置">
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-        积分专区兑换成功后，按兑换消耗的积分作为本金：每 10 天产出一次，最多 180 天（18 期）；商城商品按下方兑换比例折算积分。
-        每期产出 = 本金 × 月化率 × 10 / 30；修改月化率后，下一期及之后按新月化计算，已产出的不变。
+        积分产出按消耗的积分本金计算，与 USDT 无关：每 10 天产出一次，最多 180 天（18 期）。
+        每期产出 = 积分本金 × 月化率 × 10 / 30；修改月化率后，下一期及之后按新月化计算，已产出的不变。
       </Typography.Paragraph>
       <Form
         form={form}
         layout="inline"
-        initialValues={{ ratePercent, pointsPerUsdt: 100 }}
+        initialValues={{ ratePercent }}
         onFinish={(values) =>
           saveMutation.mutate({
             monthlyRateBps: Math.round(Number(values.ratePercent) * 100),
-            pointsPerUsdt: Number(values.pointsPerUsdt),
           })
         }
       >
@@ -738,13 +734,6 @@ function YieldSettingsTab() {
           rules={[{ required: true, message: "请输入月化率" }]}
         >
           <InputNumber min={0} max={100} step={0.01} precision={2} style={{ width: 160 }} />
-        </Form.Item>
-        <Form.Item
-          name="pointsPerUsdt"
-          label="兑换比例（1 USDT = ? 积分）"
-          rules={[{ required: true, message: "请输入兑换比例" }]}
-        >
-          <InputNumber min={1} max={1000000} step={10} precision={0} style={{ width: 160 }} />
         </Form.Item>
         <Form.Item>
           <Button type="primary" htmlType="submit" loading={saveMutation.isPending}>

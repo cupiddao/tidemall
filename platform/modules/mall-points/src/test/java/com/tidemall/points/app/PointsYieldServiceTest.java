@@ -72,7 +72,7 @@ class PointsYieldServiceTest {
         when(settings.save(any(PointsSetting.class))).thenAnswer(inv -> inv.getArgument(0));
 
         PointsYieldApi.YieldSettingsView view = service.updateSettings(
-                new PointsYieldApi.UpdateYieldSettingsCommand(500, 100));
+                new PointsYieldApi.UpdateYieldSettingsCommand(500));
 
         assertThat(view.monthlyRateBps()).isEqualTo(500);
         assertThat(setting.getMonthlyRateBps()).isEqualTo(500);

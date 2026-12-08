@@ -29,8 +29,7 @@ public interface PointsYieldApi {
     record YieldSettingsView(int monthlyRateBps, int pointsPerUsdt, Instant updatedAt) {
     }
 
-    record UpdateYieldSettingsCommand(@Min(0) @Max(10000) int monthlyRateBps,
-                                     @Min(1) @Max(1000000) int pointsPerUsdt) {
+    record UpdateYieldSettingsCommand(@Min(0) @Max(10000) int monthlyRateBps) {
     }
 
     record YieldPositionView(UUID id,

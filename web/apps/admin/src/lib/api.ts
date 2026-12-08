@@ -1095,12 +1095,9 @@ export function getPointsYieldSettings(): Promise<PointsYieldSettingsView> {
   return request<PointsYieldSettingsView>("/points/yield-settings");
 }
 
-export function updatePointsYieldSettings(
-  monthlyRateBps: number,
-  pointsPerUsdt: number,
-): Promise<PointsYieldSettingsView> {
+export function updatePointsYieldSettings(monthlyRateBps: number): Promise<PointsYieldSettingsView> {
   return request<PointsYieldSettingsView>("/points/yield-settings", {
     method: "PUT",
-    body: JSON.stringify({ monthlyRateBps, pointsPerUsdt }),
+    body: JSON.stringify({ monthlyRateBps }),
   });
 }

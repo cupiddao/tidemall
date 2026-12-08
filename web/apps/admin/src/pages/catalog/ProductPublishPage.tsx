@@ -159,7 +159,7 @@ export function ProductPublishPage() {
       extra={<Button type="primary" onClick={() => { form.resetFields(); setCoverPreview(null); setOpen(true); }}>发布商品</Button>}
     >
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-        平台自营商品，发布后立即上架；价格以积分展示（按后台「积分设置」中的兑换比例换算）。
+        平台自营商品，发布后立即上架；积分价直接填写（不再展示 USDT 价格）。
       </Typography.Paragraph>
       <Table
         rowKey="id"

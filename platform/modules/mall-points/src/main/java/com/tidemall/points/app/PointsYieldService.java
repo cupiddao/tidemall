@@ -60,7 +60,6 @@ public class PointsYieldService implements PointsYieldApi {
         }
         PointsSetting setting = settings.findSingleton().orElseGet(PointsSetting::initial);
         setting.changeMonthlyRate(command.monthlyRateBps());
-        setting.changePointsPerUsdt(command.pointsPerUsdt());
         settings.save(setting);
         return new YieldSettingsView(setting.getMonthlyRateBps(), setting.getPointsPerUsdt(),
                 setting.getUpdatedAt());

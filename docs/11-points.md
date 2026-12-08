@@ -83,17 +83,15 @@
 
 | 项 | 规则 |
 | --- | --- |
-| 兑换比例 | 后台「积分管理 → 积分设置」配置 `1 USDT = N 积分`（默认 100，可改） |
-| 积分价 | `ceil(SKU 价格 × N / 1e6)`，最低 1 积分；商品列表/详情**只展示积分价，不展示 USDT 价格** |
+| 积分价 | 平台发布商品时直接填写积分价；商品列表/详情**只展示积分** |
 | 兑换 | 校验支付密码 → 扣积分 → 写 `REDEEM` 流水（`refType=CATALOG_REDEMPTION`）→ 生成兑换记录 |
 | 边界 | **不生成订单、不扣库存、不进入发货/售后/结算流程**；兑换记录在「我的 → 积分订单 → 商城商品兑换」展示 |
-| 匿名 | 兑换比例接口匿名可读；兑换需登录 |
+| 匿名 | 兑换需登录 |
 
 接口：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/app/v1/points/rate` | 当前兑换比例 `{pointsPerUsdt}`（匿名） |
 | POST | `/api/app/v1/points/catalog:redeem` | body `{spuId,skuId,quantity,paymentPassword}`，扣积分并生成记录 |
 | GET | `/api/app/v1/points/catalog-redemptions` | 我的商城商品兑换记录 |
 
@@ -105,7 +103,7 @@
 | --- | --- |
 | 本金 | 本次兑换消耗的积分（`points_cost`） |
 | 周期 | 从兑换时刻起，每 **10 天**产出一次，共 **18 期（180 天）** |
-| 每期产出 | `本金 × 月化率 × 10 / 30`，按 bps 精确到 0.01%，余数顺延到下一期 |
+| 每期产出 | 按**消耗积分本金**计算：`本金 × 月化率 × 10 / 30`，与 USDT 无关，余数顺延到下一期 |
 | 月化率 | 后台「积分管理 → 产出设置」配置（`monthlyRateBps`，500 = 5%/月，0–100%） |
 | 调整 | 保存后**下一期起**按新月化计算，已产出的积分不变 |
 | 入账 | 每次产出写一条 `YIELD` 积分流水，余额 / 累计获得同步增加 |
@@ -116,7 +114,7 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/admin/v1/points/yield-settings` | 查看当前月化率 |
-| PUT | `/api/admin/v1/points/yield-settings` | 设置月化率，body `{"monthlyRateBps":500}` |
+| PUT | `/api/admin/v1/points/yield-settings` | 设置月化率，body `{"monthlyRateBps":500}`；产出只按积分本金计算，不再配置 USDT 兑换比例 |
 | GET | `/api/app/v1/points/yields` | 我的产出概览：月化、累计本金/产出、仓位列表、产出明细 |
 
 ## 4. 前端入口
