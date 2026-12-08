@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listOrders, ORDER_STATUS_LABELS } from "../lib/orders";
-import { usePointsRate } from "../lib/points";
+import { fetchMyCatalogRedemptions, usePointsRate } from "../lib/points";
 
 export default function Orders() {
   const rate = usePointsRate();
   const pointsPerUsdt = rate.data?.pointsPerUsdt ?? 100;
   const query = useQuery({ queryKey: ["orders"], queryFn: listOrders });
+  const catalog = useQuery({ queryKey: ["points", "catalog-redemptions"], queryFn: fetchMyCatalogRedemptions });
+  const catalogItems = catalog.data ?? [];
+  const hasAny = (query.data?.items.length ?? 0) + catalogItems.length > 0;
 
   return (
     <div className="pb-24">
@@ -15,9 +18,9 @@ export default function Orders() {
       </header>
       {query.isLoading ? <p className="p-6 text-sm text-[var(--text-2)]">加载中…</p> : null}
       {query.isError ? <p className="p-6 text-sm text-[var(--text-2)]">订单加载失败，请稍后重试</p> : null}
-      {query.data && query.data.items.length === 0 ? (
+      {query.data && !hasAny ? (
         <div className="p-10 text-center text-sm text-[var(--text-2)]">
-          还没有订单
+          还没有订单或积分兑换记录
           <Link to="/" className="ml-1 text-brand">去逛逛</Link>
         </div>
       ) : null}
@@ -44,6 +47,35 @@ export default function Orders() {
           );
         })}
       </div>
+
+      {catalogItems.length ? (
+        <section className="mt-4 px-3">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">积分兑换记录</h2>
+            <Link to="/points/orders" className="text-[11px] text-brand">积分订单 ›</Link>
+          </div>
+          <div className="space-y-3">
+            {catalogItems.map((item) => (
+              <Link key={item.id} to="/points/orders"
+                className="block rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
+                <div className="flex items-center justify-between text-xs text-[var(--text-3)]">
+                  <span className="line-clamp-1">{item.spuTitle ?? "积分商品"}</span>
+                  <span>已兑换</span>
+                </div>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-sm">{item.quantity} 件 · {item.skuTitle ?? "默认规格"}</span>
+                  <span className="font-num text-sm font-semibold text-price">
+                    {item.pointsCost.toLocaleString("zh-CN")} 积分
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--text-3)]">
+                  {new Date(item.createdAt).toLocaleString("zh-CN")}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
