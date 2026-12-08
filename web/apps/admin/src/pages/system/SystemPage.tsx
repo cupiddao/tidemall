@@ -578,7 +578,17 @@ function MfaTab() {
       setCode("");
       void queryClient.invalidateQueries({ queryKey: ["admin", "mfa", "status"] });
     },
-    onError: (cause) => setError(cause instanceof Error ? cause.message : "验证码错误"),
+    onError: (cause) => {
+      const text = cause instanceof Error ? cause.message : "验证码错误";
+      // 设置已过期/被清理时，直接回到「开启两步验证」，提示重新生成二维码
+      if (text.includes("请先开始 MFA 设置")) {
+        setSetup(null);
+        setCode("");
+        setError("MFA 设置已过期，请重新点击「开启两步验证」生成新二维码");
+        return;
+      }
+      setError(text);
+    },
   });
   const disableMutation = useMutation({
     mutationFn: () => disableMfa(code.trim()),
