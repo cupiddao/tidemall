@@ -58,23 +58,6 @@ export default function Product() {
     setRedeemOpen(true);
   }
 
-  function openCheckout() {
-    if (!sku) return;
-    if (!token) {
-      navigate(APP_ROUTES.login, { state: { from: `/product/${spuId}` } });
-      return;
-    }
-    navigate(APP_ROUTES.checkout, {
-      state: {
-        skuId: sku.id,
-        spuTitle: title,
-        skuTitle: sku.title,
-        coverUrl,
-        unitPriceMinor: sku.priceMinor,
-        maxQuantity: Math.min(sku.available, 99),
-      },
-    });
-  }
 
   return (
     <div className="pb-28">
@@ -103,7 +86,7 @@ export default function Product() {
         </div>
         <h1 className="mt-2.5 text-[17px] font-semibold leading-snug">{title}</h1>
         <p className="mt-2 text-[11px] text-[var(--text-3)]">
-          {sku ? `库存 ${sku.available} · ` : "暂时缺货 · "}积分下单后进入订单流程，平台发货
+          {sku ? `库存 ${sku.available} · ` : "暂时缺货 · "}积分下单后生成兑换记录
         </p>
         <div className="mt-3 flex gap-2">
           <span className="rounded-full bg-[var(--gold-soft)] px-2.5 py-1 text-[10px] text-[#8a6410]">
@@ -145,19 +128,11 @@ export default function Product() {
       >
         <button
           type="button"
-          onClick={openCheckout}
-          disabled={!sku || (sku.available ?? 0) <= 0}
-          className="flex-[2] rounded-full bg-brand-gradient py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          {sku && (sku.available ?? 0) > 0 ? `积分下单（${points.toLocaleString("zh-CN")} 积分）` : "暂时缺货"}
-        </button>
-        <button
-          type="button"
           onClick={openRedeem}
           disabled={!sku || (sku.available ?? 0) <= 0}
-          className="flex-1 rounded-full border border-brand/30 py-2.5 text-sm font-semibold text-brand disabled:opacity-50"
+          className="flex-1 rounded-full bg-brand-gradient py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
-          仅兑换
+          {sku && (sku.available ?? 0) > 0 ? `积分下单（${points.toLocaleString("zh-CN")} 积分）` : "暂时缺货"}
         </button>
       </div>
 

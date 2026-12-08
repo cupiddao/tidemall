@@ -17,7 +17,7 @@ function formatPoints(value: number): string {
   return value.toLocaleString("zh-CN");
 }
 
-/** 商城商品积分兑换弹层：只扣积分并生成兑换记录，不生成订单。 */
+/** 商城商品积分下单弹层：只扣积分并生成兑换记录，不生成订单。 */
 export function CatalogRedeemDialog({
   spuId,
   skuId,
@@ -95,7 +95,7 @@ export function CatalogRedeemDialog({
         className="w-full rounded-t-3xl bg-white p-5 pb-8 shadow-[0_-8px_30px_rgba(0,0,0,0.18)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="text-base font-semibold">积分兑换</p>
+        <p className="text-base font-semibold">积分下单</p>
         <div className="mt-4 flex items-center gap-3">
           <img
             src={assetUrl(coverUrl)}
@@ -112,7 +112,7 @@ export function CatalogRedeemDialog({
           </div>
         </div>
         <div className="mt-4 flex items-center justify-between rounded-xl bg-[var(--bg-muted,#f7f7f9)] px-3 py-2">
-          <span className="text-[11px] text-[var(--text-2)]">兑换数量（最多 {limit} 件）</span>
+          <span className="text-[11px] text-[var(--text-2)]">下单数量（最多 {limit} 件）</span>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -153,7 +153,7 @@ export function CatalogRedeemDialog({
           <p className="mt-3 text-center text-[11px] text-[var(--text-3)]">支付密码状态加载中…</p>
         ) : passwordMissing ? (
           <div className="mt-3 rounded-xl bg-[var(--brand-soft)] p-3 text-[11px] text-[var(--text-2)]">
-            <p>积分兑换需先设置支付密码</p>
+            <p>积分下单需先设置支付密码</p>
             <Link
               to={APP_ROUTES.paymentPassword}
               className="mt-1 inline-block font-semibold text-brand underline"
@@ -188,7 +188,7 @@ export function CatalogRedeemDialog({
             onClick={() => mutation.mutate({ quantity, pin })}
             className="flex-1 rounded-full bg-brand-gradient py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            {mutation.isPending ? "兑换中…" : "确认兑换"}
+            {mutation.isPending ? "提交中…" : "确认下单"}
           </button>
         </div>
       </div>
