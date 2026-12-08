@@ -207,6 +207,7 @@ public class PointsController {
         List<List<?>> rows = new ArrayList<>();
         for (PointsAdminApi.AdminYieldView item : items) {
             List<Object> row = new ArrayList<>();
+            row.add(item.redemptionNo() == null ? "" : item.redemptionNo());
             row.add(item.userNo() == null ? "" : item.userNo());
             row.add(item.userId());
             row.add(item.wallet() == null ? "" : item.wallet());
@@ -220,7 +221,7 @@ public class PointsController {
             rows.add(row);
         }
         return CsvExport.csv("积分产出记录.csv",
-                List.of("用户ID", "用户UUID", "钱包地址", "登录账号", "昵称",
+                List.of("订单号", "用户ID", "用户UUID", "钱包地址", "登录账号", "昵称",
                         "商品名称", "产出积分", "备注", "产出时间"), rows);
     }
 

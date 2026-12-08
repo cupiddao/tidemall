@@ -34,6 +34,7 @@ public interface PointsYieldApi {
 
     record YieldPositionView(UUID id,
                              UUID redemptionId,
+                             String redemptionNo,
                              String productTitle,
                              long principal,
                              long totalYield,
@@ -46,7 +47,7 @@ public interface PointsYieldApi {
                              Instant endsAt) {
     }
 
-    record YieldRecordView(UUID id, long points, String remark, Instant createdAt) {
+    record YieldRecordView(UUID id, String redemptionNo, long points, String remark, Instant createdAt) {
     }
 
     record YieldOverviewView(int monthlyRateBps,

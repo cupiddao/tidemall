@@ -69,6 +69,9 @@ function YieldPositionCard({ position }: { position: PointsYieldPositionView }) 
             {position.productTitle}
           </p>
           <p className="mt-1 text-[11px] text-[var(--text-3)]">
+            订单号 {position.redemptionNo}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-3)]">
             本金 {formatPoints(position.principal)} 积分
           </p>
         </div>
@@ -200,7 +203,9 @@ export default function PointsOrders() {
                   <ul className="space-y-1.5">
                     {yields!.records.slice(0, 5).map((record) => (
                       <li key={record.id} className="flex items-center justify-between text-[11px]">
-                        <span className="line-clamp-1 text-[var(--text-3)]">{record.remark}</span>
+                        <span className="line-clamp-1 text-[var(--text-3)]">
+                          {record.redemptionNo ? `${record.redemptionNo} · ` : ""}{record.remark}
+                        </span>
                         <span className="font-num shrink-0 font-semibold text-[var(--success)]">
                           +{formatPoints(record.points)}
                         </span>

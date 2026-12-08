@@ -165,7 +165,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         List<TeamRedemptionView> items = found.getContent().stream()
                 .map(redemption -> {
                     AuthApi.UserView member = usersById.get(redemption.getUserId());
-                    return new TeamRedemptionView(redemption.getId(), redemptionNo(redemption.getId()),
+                    return new TeamRedemptionView(redemption.getId(), RedemptionNumbers.of(redemption.getId()),
                             redemption.getUserId(), member == null ? null : member.userNo(),
                             member == null ? null : member.wallet(),
                             loginNames.get(redemption.getUserId()),
@@ -335,7 +335,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         List<AdminRedemptionView> items = found.getContent().stream()
                 .map(redemption -> {
                     AuthApi.UserView user = usersById.get(redemption.getUserId());
-                    return new AdminRedemptionView(redemption.getId(), redemptionNo(redemption.getId()),
+                    return new AdminRedemptionView(redemption.getId(), RedemptionNumbers.of(redemption.getId()),
                             redemption.getUserId(), user == null ? null : user.userNo(),
                             user == null ? null : user.wallet(),
                             loginNames.get(redemption.getUserId()),
@@ -400,19 +400,23 @@ public class PointsService implements PointsApi, PointsAdminApi {
         Map<UUID, String> loginNames = userApi.findLoginNames(rowUserIds);
         List<UUID> positionIds = found.getContent().stream()
                 .map(PointsLedger::getRefId).filter(java.util.Objects::nonNull).distinct().toList();
-        Map<UUID, String> titles = positionIds.isEmpty() ? Map.of()
+        Map<UUID, PointsYieldPosition> positionsById = positionIds.isEmpty() ? Map.of()
                 : yieldPositions.findByIdIn(positionIds).stream()
                 .collect(java.util.stream.Collectors.toMap(PointsYieldPosition::getId,
-                        PointsYieldPosition::getProductTitle));
+                        java.util.function.Function.identity()));
         List<AdminYieldView> items = found.getContent().stream()
                 .map(ledger -> {
                     AuthApi.UserView user = usersById.get(ledger.getUserId());
-                    return new AdminYieldView(ledger.getId(), ledger.getUserId(),
+                    PointsYieldPosition position = ledger.getRefId() == null ? null
+                            : positionsById.get(ledger.getRefId());
+                    return new AdminYieldView(ledger.getId(),
+                            position == null ? null : RedemptionNumbers.of(position.getRedemptionId()),
+                            ledger.getUserId(),
                             user == null ? null : user.userNo(),
                             user == null ? null : user.wallet(),
                             loginNames.get(ledger.getUserId()),
                             user == null ? null : user.nickname(),
-                            ledger.getRefId() == null ? null : titles.get(ledger.getRefId()),
+                            position == null ? null : position.getProductTitle(),
                             ledger.getDelta(), ledger.getRemark(), ledger.getCreatedAt());
                 })
                 .toList();
@@ -538,7 +542,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     }
 
     private static RedemptionView toRedemptionView(PointsRedemption redemption) {
-        return new RedemptionView(redemption.getId(), redemptionNo(redemption.getId()), redemption.getProductId(),
+        return new RedemptionView(redemption.getId(), RedemptionNumbers.of(redemption.getId()), redemption.getProductId(),
                 redemption.getProductTitle(), redemption.getPointsCost(), redemption.getQuantity(),
                 redemption.getStatus().name(), redemption.getCreatedAt());
     }

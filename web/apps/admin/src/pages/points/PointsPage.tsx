@@ -998,6 +998,14 @@ function YieldsTab() {
 
   const columns: ColumnsType<PointsYieldAdminView> = [
     {
+      title: "订单号",
+      dataIndex: "redemptionNo",
+      width: 160,
+      render: (value: string | null) => value
+        ? <Typography.Text code copyable style={{ fontSize: 12 }}>{value}</Typography.Text>
+        : "-",
+    },
+    {
       title: "用户",
       width: 240,
       render: (_, row) => (

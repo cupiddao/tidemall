@@ -87,6 +87,8 @@ export function fetchTeamRedemptions(page: number, size: number): Promise<TeamRe
 export interface PointsYieldPositionView {
   id: string;
   redemptionId: string;
+  redemptionNo: string;
+
   productTitle: string;
   principal: number;
   totalYield: number;
@@ -101,6 +103,7 @@ export interface PointsYieldPositionView {
 
 export interface PointsYieldRecordView {
   id: string;
+  redemptionNo: string | null;
   points: number;
   remark: string;
   createdAt: string;

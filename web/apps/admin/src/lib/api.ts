@@ -985,6 +985,7 @@ export interface PointsGrantAdminView {
 
 export interface PointsYieldAdminView {
   id: string;
+  redemptionNo: string | null;
   userId: string;
   userNo: number | null;
   wallet: string | null;

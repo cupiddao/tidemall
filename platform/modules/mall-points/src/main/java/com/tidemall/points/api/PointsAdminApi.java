@@ -93,6 +93,7 @@ public interface PointsAdminApi {
     }
 
     record AdminYieldView(UUID id,
+                          String redemptionNo,
                           UUID userId,
                           Long userNo,
                           String wallet,

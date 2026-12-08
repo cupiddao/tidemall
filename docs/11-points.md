@@ -45,8 +45,8 @@
 | GET | `/team-summary?identifier=` | 团队概要：上级昵称/钱包/账号与团队人数 |
 | POST | `/media` | 上传积分商品封面（multipart `file`，≤2MB），复用 MinIO，返回 `{key,url}` |
 | GET | `/redemptions/export?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=` | 按相同条件（含团队）导出 CSV：中文表头、UTF-8 BOM + CRLF，状态与时间已本地化 |
-| GET | `/yields?keyword=&createdFrom=&createdTo=&page=&size=` | 平台产出记录分页查询；`keyword` 匹配用户ID/账号/昵称 |
-| GET | `/yields/export?keyword=&createdFrom=&createdTo=` | 导出积分产出记录 CSV（用户ID/用户UUID/钱包/账号/商品/产出积分/备注/时间） |
+| GET | `/yields?keyword=&createdFrom=&createdTo=&page=&size=` | 平台产出记录分页查询；`keyword` 匹配用户ID/账号/昵称；每条记录含关联兑换订单号 |
+| GET | `/yields/export?keyword=&createdFrom=&createdTo=` | 导出积分产出记录 CSV（订单号/用户ID/用户UUID/钱包/账号/商品/产出积分/备注/时间） |
 
 错误码：`POINTS_PRODUCT_NOT_FOUND`、`POINTS_PRODUCT_INACTIVE`、`POINTS_PRODUCT_SOLD_OUT`、
 `POINTS_INSUFFICIENT`、`POINTS_LIMIT_REACHED`、`POINTS_USER_NOT_FOUND`、`POINTS_STATUS_INVALID`。
@@ -153,3 +153,5 @@ TIDEMALL_POINTS_YIELD_PERIOD=PT10M
 - 平台后台「系统设置 → 前端账号」展示用户ID
 - 积分发放/兑换记录、CSV 导出包含用户ID
 - 积分兑换记录展示业务订单号（`RD` + 12 位十六进制），移动端与后台兑换记录一致
+
+积分产出仓位与 YIELD 流水均通过 `redemptionId` 关联到产生它的兑换订单，展示为 `RD...` 订单号；移动端「积分订单」与后台「产出记录」均展示该订单号。

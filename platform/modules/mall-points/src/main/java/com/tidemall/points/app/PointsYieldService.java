@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigInteger;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -79,10 +80,14 @@ public class PointsYieldService implements PointsYieldApi {
         long totalPrincipal = userPositions.stream().mapToLong(PointsYieldPosition::getPrincipal).sum();
         long totalYield = userPositions.stream().mapToLong(PointsYieldPosition::getTotalYield).sum();
         int activeCount = (int) userPositions.stream().filter(PointsYieldPosition::isActive).count();
+        Map<UUID, String> redemptionNos = userPositions.stream()
+                .collect(java.util.stream.Collectors.toMap(PointsYieldPosition::getId,
+                        position -> RedemptionNumbers.of(position.getRedemptionId()), (a, b) -> a));
         List<YieldRecordView> records = ledgers
                 .findTop50ByUserIdAndTypeOrderByCreatedAtDesc(userId, PointsLedgerType.YIELD).stream()
-                .map(ledger -> new YieldRecordView(ledger.getId(), ledger.getDelta(),
-                        ledger.getRemark(), ledger.getCreatedAt()))
+                .map(ledger -> new YieldRecordView(ledger.getId(),
+                        ledger.getRefId() == null ? null : redemptionNos.get(ledger.getRefId()),
+                        ledger.getDelta(), ledger.getRemark(), ledger.getCreatedAt()))
                 .toList();
         return new YieldOverviewView(rateBps, TOTAL_PERIODS, totalPrincipal, totalYield, activeCount,
                 views, records);
@@ -146,7 +151,8 @@ public class PointsYieldService implements PointsYieldApi {
 
     private static YieldPositionView toPositionView(PointsYieldPosition position, int rateBps) {
         PeriodYield estimated = computePeriodYield(position.getPrincipal(), rateBps, 0);
-        return new YieldPositionView(position.getId(), position.getRedemptionId(), position.getProductTitle(),
+        return new YieldPositionView(position.getId(), position.getRedemptionId(),
+                RedemptionNumbers.of(position.getRedemptionId()), position.getProductTitle(),
                 position.getPrincipal(), position.getTotalYield(), estimated.amount(),
                 position.getPeriodsPaid(), position.getTotalPeriods(), position.getStatus().name(),
                 position.getStartsAt(), position.getNextPayoutAt(), position.getEndsAt());
