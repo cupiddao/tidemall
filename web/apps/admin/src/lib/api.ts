@@ -448,6 +448,37 @@ export function createPlatformProduct(body: PlatformProductInput): Promise<Produ
   return request<ProductSummary>("/products", { method: "POST", body: JSON.stringify(body) });
 }
 
+export interface PlatformProductSku {
+  id: string;
+  skuCode: string;
+  title: string;
+  priceMinor: number;
+  status: string;
+  available: number;
+}
+
+export interface PlatformProductDetail {
+  id: string;
+  categoryId: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  coverUrl: string | null;
+  status: string;
+  skus: PlatformProductSku[];
+}
+
+export function getPlatformProduct(id: string): Promise<PlatformProductDetail> {
+  return request<PlatformProductDetail>(`/products/${encodeURIComponent(id)}`);
+}
+
+export function updatePlatformProduct(id: string, body: PlatformProductInput): Promise<ProductSummary> {
+  return request<ProductSummary>(`/products/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
 export function reviewProduct(id: string, action: "approve" | "reject", reason?: string): Promise<unknown> {
   return request(`/products/${encodeURIComponent(id)}:${action}`, {
     method: "POST",

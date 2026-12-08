@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,6 +50,17 @@ public class ProductReviewController {
         byte[] bytes = ImageUploads.requireImage(file, MAX_COVER_BYTES);
         return ApiResponse.ok(storageApi.upload("products", file.getOriginalFilename(),
                 file.getContentType(), bytes));
+    }
+
+    @GetMapping("/{spuId}")
+    public ApiResponse<CatalogApi.ProductView> detail(@PathVariable UUID spuId) {
+        return ApiResponse.ok(platformProductService.get(spuId));
+    }
+
+    @PutMapping("/{spuId}")
+    public ApiResponse<CatalogApi.ProductView> update(@PathVariable UUID spuId,
+            @Valid @RequestBody PlatformProductService.PlatformProductCommand command) {
+        return ApiResponse.ok(platformProductService.update(CurrentUser.requireId(), spuId, command));
     }
 
     @PostMapping

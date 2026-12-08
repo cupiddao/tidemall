@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
@@ -18,10 +18,12 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import {
   createPlatformProduct,
+  getPlatformProduct,
   getPointsYieldSettings,
   listCategories,
   listReviewProducts,
   type CategoryNode,
+  updatePlatformProduct,
   uploadProductCover,
   type ProductSummary,
 } from "../../lib/api";
@@ -47,14 +49,37 @@ function categoryOptions(nodes: CategoryNode[], prefix = ""): { value: string; l
 export function ProductPublishPage() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const editingDetail = useQuery({
+    queryKey: ["admin", "product", editingId],
+    queryFn: () => getPlatformProduct(editingId!),
+    enabled: open && Boolean(editingId),
+  });
+
   const products = useQuery({ queryKey: ["admin", "products", "publish"], queryFn: () => listReviewProducts({ size: 100, status: "ALL" }) });
   const categories = useQuery({ queryKey: ["admin", "categories"], queryFn: listCategories });
   const settings = useQuery({ queryKey: ["admin", "points", "yield-settings"], queryFn: getPointsYieldSettings });
   const pointsPerUsdt = settings.data?.pointsPerUsdt ?? 100;
   const choices = useMemo(() => categoryOptions(categories.data ?? []), [categories.data]);
+  useEffect(() => {
+    const detail = editingDetail.data;
+    if (!open || !detail) return;
+    const sku = detail.skus[0];
+    form.setFieldsValue({
+      title: detail.title,
+      subtitle: detail.subtitle ?? undefined,
+      description: detail.description ?? undefined,
+      categoryId: detail.categoryId,
+      coverUrl: detail.coverUrl ?? undefined,
+      points: sku ? Math.max(1, Math.ceil((sku.priceMinor * pointsPerUsdt) / 1_000_000)) : 1,
+      stock: sku?.available ?? 0,
+      skuTitle: sku?.title ?? "默认规格",
+    });
+    setCoverPreview(detail.coverUrl ?? null);
+  }, [editingDetail.data, open, pointsPerUsdt, form]);
 
   const publishMutation = useMutation({
     mutationFn: (values: {
@@ -68,7 +93,7 @@ export function ProductPublishPage() {
       skuTitle?: string;
     }) => {
       const priceMinor = Math.max(1, Math.round((values.points * 1_000_000) / pointsPerUsdt));
-      return createPlatformProduct({
+      const payload = {
         categoryId: values.categoryId,
         title: values.title,
         subtitle: values.subtitle,
@@ -77,16 +102,16 @@ export function ProductPublishPage() {
         priceMinor,
         stock: values.stock,
         skuTitle: values.skuTitle,
-      });
+      };
+      return editingId ? updatePlatformProduct(editingId, payload) : createPlatformProduct(payload);
     },
     onSuccess: (product) => {
-      message.success(`「${product.title}」已发布上架`);
-      setOpen(false);
-      setCoverPreview(null);
-      form.resetFields();
+      message.success(editingId ? `「${product.title}」已更新` : `「${product.title}」已发布上架`);
+      closeModal();
       void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "product"] });
     },
-    onError: (error) => message.error(error instanceof Error ? error.message : "发布失败"),
+    onError: (error) => message.error(error instanceof Error ? error.message : "保存失败"),
   });
 
   async function handleCover(file: File) {
@@ -109,6 +134,27 @@ export function ProductPublishPage() {
     } finally {
       setUploadingCover(false);
     }
+  }
+
+  function closeModal() {
+    setOpen(false);
+    setEditingId(null);
+    setCoverPreview(null);
+    form.resetFields();
+  }
+
+  function openCreate() {
+    setEditingId(null);
+    setCoverPreview(null);
+    form.resetFields();
+    setOpen(true);
+  }
+
+  function openEdit(id: string) {
+    setEditingId(id);
+    setCoverPreview(null);
+    form.resetFields();
+    setOpen(true);
   }
 
   const columns: ColumnsType<ProductSummary> = [
@@ -151,12 +197,19 @@ export function ProductPublishPage() {
       width: 180,
       render: (value: string) => (value ? new Date(value).toLocaleString("zh-CN") : "-"),
     },
+    {
+      title: "操作",
+      width: 100,
+      render: (_, row) => (
+        <Button size="small" onClick={() => openEdit(row.id)}>编辑</Button>
+      ),
+    },
   ];
 
   return (
     <Card
       title="商品发布"
-      extra={<Button type="primary" onClick={() => { form.resetFields(); setCoverPreview(null); setOpen(true); }}>发布商品</Button>}
+      extra={<Button type="primary" onClick={openCreate}>发布商品</Button>}
     >
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
         平台自营商品，发布后立即上架；积分价直接填写（不再展示 USDT 价格）。
@@ -171,10 +224,10 @@ export function ProductPublishPage() {
       />
 
       <Modal
-        title="发布商品"
+        title={editingId ? "编辑商品" : "发布商品"}
         open={open}
-        onCancel={() => { setOpen(false); setCoverPreview(null); form.resetFields(); }}
-        okText="发布并上架"
+        onCancel={closeModal}
+        okText={editingId ? "保存修改" : "发布并上架"}
         confirmLoading={publishMutation.isPending}
         onOk={() => form.submit()}
         destroyOnHidden
