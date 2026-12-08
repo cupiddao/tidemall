@@ -36,6 +36,8 @@ import {
   listPointsProducts,
   uploadPointsCover,
   listPointsRedemptions,
+  listPointsYields,
+  exportPointsYields,
   exportPointsRedemptions,
   getPointsTeamSummary,
   getPointsYieldSettings,
@@ -48,6 +50,8 @@ import {
   type PointsProductView,
   type PointsRedemptionAdminView,
   type PointsRedemptionQuery,
+  type PointsYieldAdminView,
+  type PointsYieldQuery,
 } from "../../lib/api";
 
 function formatPoints(value: number): string {
@@ -963,6 +967,123 @@ function RedemptionsTab() {
   );
 }
 
+function YieldsTab() {
+  const [keyword, setKeyword] = useState("");
+  const [range, setRange] = useState<{ from?: string; to?: string } | null>(null);
+  const [filters, setFilters] = useState<PointsYieldQuery>({});
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const [exporting, setExporting] = useState(false);
+
+  const query = useQuery({
+    queryKey: ["admin", "points", "yields", filters, page, size],
+    queryFn: () => listPointsYields({ ...filters, page, size }),
+  });
+
+  function applyFilters() {
+    setPage(1);
+    setFilters({ keyword: keyword.trim() || undefined, createdFrom: range?.from, createdTo: range?.to });
+  }
+
+  async function exportCsv() {
+    setExporting(true);
+    try {
+      await exportPointsYields(filters);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "导出失败");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const columns: ColumnsType<PointsYieldAdminView> = [
+    {
+      title: "用户",
+      width: 240,
+      render: (_, row) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text strong>{row.nickname ?? row.loginName ?? "用户"}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {row.userNo ? `ID ${row.userNo} · ` : ""}{row.loginName ?? row.wallet ?? row.userId.slice(0, 8)}
+          </Typography.Text>
+        </Space>
+      ),
+    },
+    { title: "商品", dataIndex: "productTitle", render: (value: string | null) => value ?? "-" },
+    {
+      title: "产出积分",
+      dataIndex: "points",
+      width: 110,
+      render: (value: number) => <Typography.Text type="success">+{formatPoints(value)}</Typography.Text>,
+    },
+    { title: "备注", dataIndex: "remark", render: (value: string | null) => value ?? "-" },
+    {
+      title: "产出时间",
+      dataIndex: "createdAt",
+      width: 190,
+      render: (value: string) => (value ? new Date(value).toLocaleString("zh-CN") : "-"),
+    },
+  ];
+
+  return (
+    <Card
+      title="产出记录"
+      extra={
+        <Button loading={exporting} onClick={() => void exportCsv()}>
+          导出 CSV
+        </Button>
+      }
+    >
+      <Space wrap size={8} style={{ marginBottom: 16 }}>
+        <Input
+          value={keyword}
+          allowClear
+          placeholder="用户ID / 账号 / 昵称"
+          style={{ width: 220 }}
+          onChange={(event) => setKeyword(event.target.value)}
+          onPressEnter={applyFilters}
+        />
+        <DatePicker.RangePicker
+          showTime
+          onChange={(dates) =>
+            setRange(dates && dates[0] && dates[1]
+              ? { from: dates[0].toISOString(), to: dates[1].toISOString() }
+              : null)
+          }
+        />
+        <Button type="primary" onClick={applyFilters}>查询</Button>
+        <Button
+          onClick={() => {
+            setKeyword("");
+            setRange(null);
+            setFilters({});
+            setPage(1);
+          }}
+        >
+          重置
+        </Button>
+      </Space>
+      <Table
+        rowKey="id"
+        size="middle"
+        loading={query.isLoading}
+        dataSource={query.data?.items ?? []}
+        columns={columns}
+        pagination={{
+          current: page,
+          pageSize: size,
+          total: query.data?.total ?? 0,
+          showSizeChanger: true,
+          onChange: (nextPage, nextSize) => {
+            setPage(nextPage);
+            setSize(nextSize);
+          },
+        }}
+      />
+    </Card>
+  );
+}
+
 export function PointsPage() {
   const productsQuery = useQuery({
     queryKey: ["admin", "points", "products"],
@@ -995,6 +1116,7 @@ export function PointsPage() {
           { key: "products", label: "积分商品", children: <ProductsTab /> },
           { key: "grant", label: "积分发放", children: <GrantTab /> },
           { key: "yield", label: "积分设置", children: <YieldSettingsTab /> },
+          { key: "yields", label: "产出记录", children: <YieldsTab /> },
           { key: "redemptions", label: "兑换记录", children: <RedemptionsTab /> },
         ]}
       />

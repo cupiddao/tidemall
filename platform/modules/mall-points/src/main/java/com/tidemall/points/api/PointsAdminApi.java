@@ -44,6 +44,9 @@ public interface PointsAdminApi {
     PageResult<AdminGrantView> searchGrants(String keyword, Instant createdFrom, Instant createdTo,
                                             int page, int size);
 
+    PageResult<AdminYieldView> searchYields(String keyword, Instant createdFrom, Instant createdTo,
+                                            int page, int size);
+
     record AdminGrantView(UUID id,
                           UUID userId,
                           Long userNo,
@@ -87,6 +90,18 @@ public interface PointsAdminApi {
     record GrantCommand(@NotBlank String identifier,
                         @Min(1) @Max(1_000_000) long points,
                         @Size(max = 200) String remark) {
+    }
+
+    record AdminYieldView(UUID id,
+                          UUID userId,
+                          Long userNo,
+                          String wallet,
+                          String loginName,
+                          String nickname,
+                          String productTitle,
+                          long points,
+                          String remark,
+                          Instant createdAt) {
     }
 
     record AdminRedemptionView(UUID id,

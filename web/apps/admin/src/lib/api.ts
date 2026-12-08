@@ -983,6 +983,43 @@ export interface PointsGrantAdminView {
   createdAt: string;
 }
 
+export interface PointsYieldAdminView {
+  id: string;
+  userId: string;
+  userNo: number | null;
+  wallet: string | null;
+  loginName: string | null;
+  nickname: string | null;
+  productTitle: string | null;
+  points: number;
+  remark: string | null;
+  createdAt: string;
+}
+
+export interface PointsYieldQuery {
+  keyword?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  page?: number;
+  size?: number;
+}
+
+export function listPointsYields(query: PointsYieldQuery = {}): Promise<PageData<PointsYieldAdminView>> {
+  const params = new URLSearchParams({ page: String(query.page ?? 1), size: String(query.size ?? 20) });
+  if (query.keyword) params.set("keyword", query.keyword);
+  if (query.createdFrom) params.set("createdFrom", query.createdFrom);
+  if (query.createdTo) params.set("createdTo", query.createdTo);
+  return request<PageData<PointsYieldAdminView>>(`/points/yields?${params.toString()}`);
+}
+
+export function exportPointsYields(query: PointsYieldQuery = {}): Promise<void> {
+  const params = new URLSearchParams();
+  if (query.keyword) params.set("keyword", query.keyword);
+  if (query.createdFrom) params.set("createdFrom", query.createdFrom);
+  if (query.createdTo) params.set("createdTo", query.createdTo);
+  return downloadCsv(`/points/yields/export?${params.toString()}`, "积分产出记录.csv");
+}
+
 export interface PointsGrantQuery {
   keyword?: string;
   createdFrom?: string;

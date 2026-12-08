@@ -25,6 +25,7 @@ import com.tidemall.points.domain.RedemptionQuery;
 import com.tidemall.points.domain.PointsRedemptionStatus;
 import com.tidemall.points.domain.PointsYieldPosition;
 import com.tidemall.points.domain.PointsYieldPositionRepository;
+import com.tidemall.points.domain.YieldSearchRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -52,6 +53,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     private final PointsRedemptionSearchRepository redemptionSearch;
     private final GrantSearchRepository grantSearch;
     private final PointsYieldPositionRepository yieldPositions;
+    private final YieldSearchRepository yieldSearchRepository;
     private final UserApi userApi;
     private final PaymentPasswordApi paymentPasswordApi;
     private final ReferralApi referralApi;
@@ -60,7 +62,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
     public PointsService(PointsAccountRepository accounts, PointsLedgerRepository ledgers,
                          PointsProductRepository products, PointsRedemptionRepository redemptions,
                          PointsRedemptionSearchRepository redemptionSearch, GrantSearchRepository grantSearch,
-                         PointsYieldPositionRepository yieldPositions, UserApi userApi,
+                         PointsYieldPositionRepository yieldPositions, YieldSearchRepository yieldSearchRepository, UserApi userApi,
                          PaymentPasswordApi paymentPasswordApi, ReferralApi referralApi, PointsYieldProperties yieldProperties) {
         this.accounts = accounts;
         this.ledgers = ledgers;
@@ -69,6 +71,7 @@ public class PointsService implements PointsApi, PointsAdminApi {
         this.redemptionSearch = redemptionSearch;
         this.grantSearch = grantSearch;
         this.yieldPositions = yieldPositions;
+        this.yieldSearchRepository = yieldSearchRepository;
         this.userApi = userApi;
         this.paymentPasswordApi = paymentPasswordApi;
         this.referralApi = referralApi;
@@ -371,6 +374,46 @@ public class PointsService implements PointsApi, PointsAdminApi {
                             user == null ? null : user.userNo(), user == null ? null : user.wallet(), loginNames.get(ledger.getUserId()),
                             user == null ? null : user.nickname(), ledger.getDelta(),
                             ledger.getBalanceAfter(), ledger.getRemark(), ledger.getCreatedAt());
+                })
+                .toList();
+        return new PageResult<>(items, safePage, safeSize, found.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<AdminYieldView> searchYields(String keyword, Instant createdFrom, Instant createdTo,
+                                                   int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        List<UUID> userIds = null;
+        if (keyword != null && !keyword.isBlank()) {
+            List<AuthApi.UserView> matches = searchUsers(keyword);
+            if (matches.isEmpty()) {
+                return new PageResult<>(List.of(), safePage, safeSize, 0);
+            }
+            userIds = matches.stream().map(AuthApi.UserView::id).toList();
+        }
+        Page<PointsLedger> found = yieldSearchRepository.search(userIds, createdFrom, createdTo,
+                PageRequest.of(safePage - 1, safeSize));
+        List<UUID> rowUserIds = found.getContent().stream().map(PointsLedger::getUserId).distinct().toList();
+        Map<UUID, AuthApi.UserView> usersById = userApi.findByIds(rowUserIds);
+        Map<UUID, String> loginNames = userApi.findLoginNames(rowUserIds);
+        List<UUID> positionIds = found.getContent().stream()
+                .map(PointsLedger::getRefId).filter(java.util.Objects::nonNull).distinct().toList();
+        Map<UUID, String> titles = positionIds.isEmpty() ? Map.of()
+                : yieldPositions.findByIdIn(positionIds).stream()
+                .collect(java.util.stream.Collectors.toMap(PointsYieldPosition::getId,
+                        PointsYieldPosition::getProductTitle));
+        List<AdminYieldView> items = found.getContent().stream()
+                .map(ledger -> {
+                    AuthApi.UserView user = usersById.get(ledger.getUserId());
+                    return new AdminYieldView(ledger.getId(), ledger.getUserId(),
+                            user == null ? null : user.userNo(),
+                            user == null ? null : user.wallet(),
+                            loginNames.get(ledger.getUserId()),
+                            user == null ? null : user.nickname(),
+                            ledger.getRefId() == null ? null : titles.get(ledger.getRefId()),
+                            ledger.getDelta(), ledger.getRemark(), ledger.getCreatedAt());
                 })
                 .toList();
         return new PageResult<>(items, safePage, safeSize, found.getTotalElements());

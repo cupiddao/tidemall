@@ -178,6 +178,52 @@ public class PointsController {
         return ApiResponse.ok(pointsAdminApi.teamSummary(identifier));
     }
 
+    @GetMapping("/yields")
+    public ApiResponse<PageResult<PointsAdminApi.AdminYieldView>> yields(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(pointsAdminApi.searchYields(keyword, createdFrom, createdTo, page, size));
+    }
+
+    @GetMapping("/yields/export")
+    public ResponseEntity<byte[]> exportYields(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo) {
+        List<PointsAdminApi.AdminYieldView> items = new ArrayList<>();
+        int page = 1;
+        while (true) {
+            PageResult<PointsAdminApi.AdminYieldView> result = pointsAdminApi.searchYields(
+                    keyword, createdFrom, createdTo, page, 200);
+            items.addAll(result.items());
+            if (result.items().isEmpty() || items.size() >= result.total()) {
+                break;
+            }
+            page++;
+        }
+        List<List<?>> rows = new ArrayList<>();
+        for (PointsAdminApi.AdminYieldView item : items) {
+            List<Object> row = new ArrayList<>();
+            row.add(item.userNo() == null ? "" : item.userNo());
+            row.add(item.userId());
+            row.add(item.wallet() == null ? "" : item.wallet());
+            row.add(item.loginName() == null ? "" : item.loginName());
+            row.add(item.nickname() == null ? "" : item.nickname());
+            row.add(item.productTitle() == null ? "" : item.productTitle());
+            row.add(item.points());
+            row.add(item.remark() == null ? "" : item.remark());
+            row.add(item.createdAt() == null ? ""
+                    : EXPORT_TIME.format(item.createdAt().atZone(ZoneId.of("Asia/Shanghai"))));
+            rows.add(row);
+        }
+        return CsvExport.csv("积分产出记录.csv",
+                List.of("用户ID", "用户UUID", "钱包地址", "登录账号", "昵称",
+                        "商品名称", "产出积分", "备注", "产出时间"), rows);
+    }
+
     @GetMapping("/redemptions")
     public ApiResponse<PageResult<PointsAdminApi.AdminRedemptionView>> redemptions(
             @RequestParam(required = false) String keyword,

@@ -45,6 +45,8 @@
 | GET | `/team-summary?identifier=` | 团队概要：上级昵称/钱包/账号与团队人数 |
 | POST | `/media` | 上传积分商品封面（multipart `file`，≤2MB），复用 MinIO，返回 `{key,url}` |
 | GET | `/redemptions/export?keyword=&teamOf=&productId=&status=&createdFrom=&createdTo=` | 按相同条件（含团队）导出 CSV：中文表头、UTF-8 BOM + CRLF，状态与时间已本地化 |
+| GET | `/yields?keyword=&createdFrom=&createdTo=&page=&size=` | 平台产出记录分页查询；`keyword` 匹配用户ID/账号/昵称 |
+| GET | `/yields/export?keyword=&createdFrom=&createdTo=` | 导出积分产出记录 CSV（用户ID/用户UUID/钱包/账号/商品/产出积分/备注/时间） |
 
 错误码：`POINTS_PRODUCT_NOT_FOUND`、`POINTS_PRODUCT_INACTIVE`、`POINTS_PRODUCT_SOLD_OUT`、
 `POINTS_INSUFFICIENT`、`POINTS_LIMIT_REACHED`、`POINTS_USER_NOT_FOUND`、`POINTS_STATUS_INVALID`。
