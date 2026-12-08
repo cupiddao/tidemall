@@ -208,9 +208,6 @@ class PointsServiceTest {
         assertThatThrownBy(() -> service.redeem(userId, UUID.randomUUID(), 0, "123456"))
                 .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
                         .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
-        assertThatThrownBy(() -> service.redeem(userId, UUID.randomUUID(), 1_000_001, "123456"))
-                .isInstanceOfSatisfying(BizException.class, ex -> assertThat(ex.errorCode())
-                        .isEqualTo(com.tidemall.common.core.CommonErrorCode.VALIDATION_FAILED));
     }
 
     @Test

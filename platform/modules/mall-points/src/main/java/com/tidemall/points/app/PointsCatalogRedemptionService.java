@@ -24,7 +24,6 @@ import java.util.UUID;
 @Service
 public class PointsCatalogRedemptionService implements PointsCatalogApi {
 
-    private static final int MAX_QUANTITY = 1_000_000;
     private static final BigInteger PRICE_SCALE = BigInteger.valueOf(1_000_000L);
 
     private final CatalogApi catalogApi;
@@ -52,9 +51,8 @@ public class PointsCatalogRedemptionService implements PointsCatalogApi {
         if (userId == null) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED, "userId is required");
         }
-        if (command.quantity() < 1 || command.quantity() > MAX_QUANTITY) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED,
-                    "兑换数量需在 1-" + MAX_QUANTITY + " 之间");
+        if (command.quantity() < 1) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "兑换数量必须大于 0");
         }
         CatalogApi.SkuSnapshot sku = catalogApi.findSkuSnapshot(command.skuId())
                 .orElseThrow(() -> new BizException(CommonErrorCode.VALIDATION_FAILED, "商品不存在"));

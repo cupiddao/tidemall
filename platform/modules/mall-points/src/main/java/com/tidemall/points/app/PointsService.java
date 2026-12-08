@@ -43,7 +43,6 @@ import java.util.UUID;
 @Service
 public class PointsService implements PointsApi, PointsAdminApi {
 
-    private static final int MAX_REDEMPTION_QUANTITY = 1_000_000;
     private static final int MAX_COVER_BYTES = 200 * 1024;
     private static final java.util.regex.Pattern COVER_DATA_URL =
             java.util.regex.Pattern.compile("^data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\\r\\n]+)$");
@@ -107,9 +106,8 @@ public class PointsService implements PointsApi, PointsAdminApi {
         if (productId == null) {
             throw new BizException(CommonErrorCode.VALIDATION_FAILED, "缺少商品参数");
         }
-        if (quantity < 1 || quantity > MAX_REDEMPTION_QUANTITY) {
-            throw new BizException(CommonErrorCode.VALIDATION_FAILED,
-                    "兑换数量需在 1-" + MAX_REDEMPTION_QUANTITY + " 之间");
+        if (quantity < 1) {
+            throw new BizException(CommonErrorCode.VALIDATION_FAILED, "兑换数量必须大于 0");
         }
         // 积分属于资产型余额，消费前必须二次确认支付密码（未设置/锁定/错误会直接抛出）
         paymentPasswordApi.verify(userId, paymentPassword);

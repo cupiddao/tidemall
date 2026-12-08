@@ -100,7 +100,7 @@ export function PointsRedeemDialog({
   }
 
   function handleQuantityInput(text: string) {
-    const digits = text.replace(/\D/g, "").slice(0, 7);
+    const digits = text.replace(/\D/g, "").slice(0, 9);
     setQuantityText(digits);
     const parsed = Number.parseInt(digits, 10);
     if (!Number.isNaN(parsed) && parsed >= 1) {

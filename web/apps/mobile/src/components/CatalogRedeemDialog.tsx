@@ -66,7 +66,7 @@ export function CatalogRedeemDialog({
     },
   });
 
-  const limit = Math.min(Math.max(maxQuantity, 1), 1_000_000);
+  const limit = Math.max(maxQuantity, 1);
   const unitPoints = catalogPointsPrice(unitPriceMinor, rateQuery.data?.pointsPerUsdt ?? 100);
   const totalPoints = unitPoints * quantity;
   const passwordSet = passwordStatusQuery.data?.set === true;
@@ -80,7 +80,7 @@ export function CatalogRedeemDialog({
   }
 
   function handleQuantityInput(text: string) {
-    const digits = text.replace(/\D/g, "").slice(0, 7);
+    const digits = text.replace(/\D/g, "").slice(0, 9);
     setQuantityText(digits);
     const parsed = Number.parseInt(digits, 10);
     if (!Number.isNaN(parsed) && parsed >= 1) {

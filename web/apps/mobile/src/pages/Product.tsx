@@ -144,7 +144,7 @@ export default function Product() {
           skuTitle={sku.title}
           coverUrl={coverUrl}
           unitPriceMinor={sku.priceMinor}
-          maxQuantity={Math.min(sku.available, 1_000_000)}
+          maxQuantity={sku.available}
           onClose={() => setRedeemOpen(false)}
           onSuccess={(redemption) => {
             setFeedback(

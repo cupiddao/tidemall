@@ -1,6 +1,5 @@
 package com.tidemall.points.api;
 
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,7 +21,7 @@ public interface PointsCatalogApi {
 
     record CatalogRedeemCommand(@NotNull UUID spuId,
                                 @NotNull UUID skuId,
-                                @Min(1) @Max(99) int quantity,
+                                @Min(1) int quantity,
                                 @NotBlank String paymentPassword) {
     }
 
