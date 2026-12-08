@@ -64,7 +64,7 @@ class PasswordAuthServiceTest {
         when(tokenIssuer.issue(any(AppUser.class), any())).thenReturn(issued);
 
         AuthApi.TokenResponse response = service.register(
-                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, null, "web"));
+                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, "INVITE01", "web"));
 
         assertThat(response).isSameAs(issued);
         ArgumentCaptor<Credential> captor = ArgumentCaptor.forClass(Credential.class);
@@ -81,7 +81,7 @@ class PasswordAuthServiceTest {
         when(credentials.existsByLoginName("alice")).thenReturn(true);
 
         assertThatThrownBy(() -> service.register(
-                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, null, "web")))
+                new PasswordAuthApi.RegisterRequest("Alice", "secret123", null, "INVITE01", "web")))
                 .isInstanceOfSatisfying(BizException.class,
                         ex -> assertThat(ex.errorCode()).isEqualTo(AuthErrorCode.LOGIN_NAME_TAKEN));
 

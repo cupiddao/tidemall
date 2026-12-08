@@ -10,7 +10,7 @@ type Tab = "login" | "register";
 
 const USERNAME_HINT = "4-64 位，字母或数字开头，可含字母、数字、. _ @ -";
 
-const INVITE_CODE_HINT = "邀请码为 4-16 位字母或数字，不填则视为无邀请人。";
+const INVITE_CODE_HINT = "邀请码为 4-16 位字母或数字，注册必须填写。";
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-black/10 bg-[var(--bg-page)] px-3 py-2.5 text-sm text-[var(--text-1)] outline-none placeholder:text-[var(--text-3)] focus:border-brand/60";
@@ -64,6 +64,10 @@ export default function Login() {
       }
       if (password !== confirmPassword) {
         setError("两次输入的密码不一致");
+        return;
+      }
+      if (!inviteCode) {
+        setError("请输入邀请码");
         return;
       }
       if (!isValidInviteCodeFormat(inviteCode)) {
@@ -172,7 +176,7 @@ export default function Login() {
           {tab === "register" ? (
             <>
               <label className="mt-4 block text-xs text-[var(--text-2)]">
-                邀请码（选填）
+                邀请码（必填）
                 <input
                   type="text"
                   value={inviteCode}
@@ -181,7 +185,7 @@ export default function Login() {
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={16}
-                  placeholder="填写邀请人邀请码，可不填"
+                  placeholder="请输入邀请人邀请码"
                   className={inputClass}
                 />
               </label>

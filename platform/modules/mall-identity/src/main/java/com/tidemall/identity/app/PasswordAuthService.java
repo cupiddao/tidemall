@@ -45,6 +45,9 @@ public class PasswordAuthService implements PasswordAuthApi {
     @Transactional
     public AuthApi.TokenResponse register(RegisterRequest request) {
         String loginName = normalize(request.username());
+        if (request.inviteCode() == null || request.inviteCode().isBlank()) {
+            throw new BizException(AuthErrorCode.INVITE_CODE_INVALID, "注册必须填写邀请码");
+        }
         String nickname = request.nickname() == null || request.nickname().isBlank()
                 ? loginName
                 : request.nickname().trim();
