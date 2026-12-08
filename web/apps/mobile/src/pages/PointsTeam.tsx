@@ -106,13 +106,12 @@ export default function PointsTeam() {
                         <p className="mt-0.5 text-[10px] text-[var(--text-3)]">{memberDetail(item)}</p>
                       </div>
                       <p className="font-num shrink-0 text-sm font-semibold text-price">
-                        -{formatPoints(item.pointsCost)}
+                        {item.quantity} <span className="text-[11px] font-medium">份</span>
                       </p>
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-2)]">
                       <span className="truncate">
                         {item.productTitle}
-                        {item.quantity > 1 ? ` ×${item.quantity}` : ""}
                       </span>
                       <span className="shrink-0 text-[10px] text-[var(--text-3)]">
                         {new Date(item.createdAt).toLocaleString("zh-CN")}
