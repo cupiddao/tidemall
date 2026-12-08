@@ -10,7 +10,7 @@
 | 接口 | 说明 |
 | --- | --- |
 | `GET /api/admin/v1/auth/mfa/status` | 当前管理员 MFA 状态 |
-| `POST /api/admin/v1/auth/mfa/setup` | 生成 secret、otpauth URL 与 8 个一次性恢复码 |
+| `POST /api/admin/v1/auth/mfa/setup` | 生成 secret、otpauth URL（后台直接渲染二维码供扫码）与 8 个一次性恢复码 |
 | `POST /api/admin/v1/auth/mfa/confirm` | 输入动态码完成绑定，同时吊销所有旧 refresh token |
 | `POST /api/admin/v1/auth/mfa/disable` | 输入动态码或恢复码关闭 MFA |
 | `POST /api/admin/v1/auth/mfa/verify` | 登录挑战校验：`{mfaToken, code, deviceId}` → 令牌 |

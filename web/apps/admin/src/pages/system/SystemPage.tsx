@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -623,17 +624,33 @@ function MfaTab() {
       ) : (
         <>
           <Alert type="warning" showIcon message="请立即完成绑定"
-            description="将下方密钥添加到身份验证器，输入生成的 6 位验证码完成开启。恢复码只显示这一次。" />
-          <Typography.Paragraph style={{ marginTop: 16 }}>
-            密钥：<Typography.Text copyable code>{setup.secret}</Typography.Text>
-          </Typography.Paragraph>
-          <Typography.Paragraph type="secondary" style={{ wordBreak: "break-all" }}>
-            otpauth：<Typography.Text copyable>{setup.otpauthUrl}</Typography.Text>
-          </Typography.Paragraph>
-          <Typography.Paragraph>
-            恢复码（每个仅可使用一次）：
-            <Typography.Text copyable code>{setup.recoveryCodes.join("  ")}</Typography.Text>
-          </Typography.Paragraph>
+            description="使用身份验证器扫描二维码（或手动输入密钥），输入生成的 6 位验证码完成开启。恢复码只显示这一次。" />
+          <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap", marginTop: 16 }}>
+            <div style={{
+              padding: 12,
+              background: "#fff",
+              border: "1px solid #f0f0f0",
+              borderRadius: 8,
+              lineHeight: 0,
+            }}>
+              <QRCodeSVG value={setup.otpauthUrl} size={180} level="M" includeMargin />
+            </div>
+            <div style={{ flex: 1, minWidth: 280 }}>
+              <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
+                扫码添加后，身份验证器会每 30 秒生成 6 位动态码。
+              </Typography.Paragraph>
+              <Typography.Paragraph style={{ marginBottom: 8 }}>
+                密钥：<Typography.Text copyable code>{setup.secret}</Typography.Text>
+              </Typography.Paragraph>
+              <Typography.Paragraph type="secondary" style={{ wordBreak: "break-all", marginBottom: 8 }}>
+                otpauth：<Typography.Text copyable>{setup.otpauthUrl}</Typography.Text>
+              </Typography.Paragraph>
+              <Typography.Paragraph style={{ marginBottom: 0 }}>
+                恢复码（每个仅可使用一次）：
+                <Typography.Text copyable code>{setup.recoveryCodes.join("  ")}</Typography.Text>
+              </Typography.Paragraph>
+            </div>
+          </div>
           <Space.Compact style={{ width: 360 }}>
             <Input value={code} onChange={(event) => setCode(event.target.value)} placeholder="输入 6 位动态验证码" />
             <Button type="primary" loading={confirmMutation.isPending} onClick={() => confirmMutation.mutate()}>
