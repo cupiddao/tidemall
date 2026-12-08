@@ -58,7 +58,7 @@ function RedemptionCard({ redemption }: { redemption: PointsRedemptionView }) {
   );
 }
 
-function YieldPositionCard({ position, monthlyRate }: { position: PointsYieldPositionView; monthlyRate: number }) {
+function YieldPositionCard({ position }: { position: PointsYieldPositionView }) {
   const finished = position.status === "FINISHED";
   const progress = Math.min(100, Math.round((position.periodsPaid / position.totalPeriods) * 100));
   return (
@@ -69,7 +69,7 @@ function YieldPositionCard({ position, monthlyRate }: { position: PointsYieldPos
             {position.productTitle}
           </p>
           <p className="mt-1 text-[11px] text-[var(--text-3)]">
-            本金 {formatPoints(position.principal)} 积分 · 月化 {monthlyRate.toFixed(2)}%
+            本金 {formatPoints(position.principal)} 积分
           </p>
         </div>
         <span
@@ -135,7 +135,6 @@ export default function PointsOrders() {
   const items = query.data ?? [];
   const totalPoints = items.reduce((sum, item) => sum + item.pointsCost, 0);
   const yields = yieldsQuery.data;
-  const monthlyRate = (yields?.monthlyRateBps ?? 0) / 100;
 
   return (
     <div className="min-h-screen px-3 pb-10 pt-4">
@@ -183,14 +182,11 @@ export default function PointsOrders() {
                     兑换后每 10 天产出一次，最多 180 天（18 期）
                   </p>
                 </div>
-                <span className="rounded-full bg-[var(--gold-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#8a6410]">
-                  月化 {monthlyRate.toFixed(2)}%
-                </span>
               </div>
               {yields!.positions.length ? (
                 <div className="space-y-2">
                   {yields!.positions.map((position) => (
-                    <YieldPositionCard key={position.id} position={position} monthlyRate={monthlyRate} />
+                    <YieldPositionCard key={position.id} position={position} />
                   ))}
                 </div>
               ) : (
