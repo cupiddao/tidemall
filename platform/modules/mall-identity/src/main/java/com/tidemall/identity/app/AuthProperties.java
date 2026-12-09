@@ -14,6 +14,8 @@ public class AuthProperties {
     private String domain = "localhost";
     private Duration nonceTtl = Duration.ofMinutes(5);
     private List<String> bootstrapAdminWallets = new ArrayList<>();
+    /** 首次部署使用的全局邀请码；使用后不绑定上级，建议引导首批用户后移除。 */
+    private String initialInviteCode;
 
     public String getDomain() {
         return domain;
@@ -29,6 +31,14 @@ public class AuthProperties {
 
     public void setNonceTtl(Duration nonceTtl) {
         this.nonceTtl = nonceTtl;
+    }
+
+    public String getInitialInviteCode() {
+        return initialInviteCode;
+    }
+
+    public void setInitialInviteCode(String initialInviteCode) {
+        this.initialInviteCode = initialInviteCode == null ? null : initialInviteCode.trim();
     }
 
     public List<String> getBootstrapAdminWallets() {

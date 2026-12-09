@@ -35,7 +35,7 @@ class ReferralServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReferralService(users);
+        service = new ReferralService(users, new AuthProperties());
     }
 
     @Test
@@ -48,6 +48,19 @@ class ReferralServiceTest {
 
         assertThat(newcomer.getReferrerId()).isEqualTo(referrer.getId());
         assertThat(newcomer.getInvitedAt()).isNotNull();
+    }
+
+    @Test
+    void initialInviteCodeCreatesRootUserWithoutReferrer() {
+        AuthProperties properties = new AuthProperties();
+        properties.setInitialInviteCode("INIT2026");
+        service = new ReferralService(users, properties);
+        AppUser user = AppUser.create("0x0000000000000000000000000000000000000005");
+
+        service.attachOnCreate(user, "init2026");
+
+        assertThat(user.getReferrerId()).isNull();
+        verify(users, never()).findByInviteCode(any());
     }
 
     @Test

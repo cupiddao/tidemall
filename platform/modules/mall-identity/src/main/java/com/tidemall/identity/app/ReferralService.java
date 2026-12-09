@@ -17,9 +17,11 @@ import java.util.UUID;
 public class ReferralService implements ReferralApi {
 
     private final AppUserRepository users;
+    private final AuthProperties authProperties;
 
-    public ReferralService(AppUserRepository users) {
+    public ReferralService(AppUserRepository users, AuthProperties authProperties) {
         this.users = users;
+        this.authProperties = authProperties;
     }
 
     /**
@@ -28,6 +30,11 @@ public class ReferralService implements ReferralApi {
     public void attachOnCreate(AppUser user, String inviteCode) {
         String code = InviteCodes.normalize(inviteCode);
         if (code == null || code.isBlank()) {
+            return;
+        }
+        // 首次部署的全局邀请码：允许注册但不绑定上级
+        String initialCode = InviteCodes.normalize(authProperties.getInitialInviteCode());
+        if (initialCode != null && !initialCode.isBlank() && initialCode.equals(code)) {
             return;
         }
         AppUser referrer = users.findByInviteCode(code)

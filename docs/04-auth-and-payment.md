@@ -98,6 +98,7 @@ Statement: Sign in to this platform. This request will not trigger a blockchain 
 | --- | --- |
 | 邀请码 | `identity.app_user.invite_code`（NOT NULL，唯一索引）；新用户创建时生成，存量用户由 V19 迁移按同一算法回填 |
 | 绑定 | **账号密码注册 `POST /api/app/v1/auth/register` 必须填写 `inviteCode`**；钱包首次登录 `POST /api/app/v1/auth/verify` 仍可选。邀请码**只在创建账号时生效**，老用户传了也忽略 |
+| 初始邀请码 | 首次部署可设置环境变量 `INITIAL_INVITE_CODE`（4-16 位字母/数字），使用该码注册的用户不绑定上级；首批用户注册完成后建议清空该变量 |
 | 关系 | `referrer_id` 指向邀请人，`invited_at` 记录绑定时间；绑定后不可更改 |
 | 无效码 | 422 `INVITE_CODE_INVALID`，注册/首次登录直接失败 |
 | 查询 | `GET /api/app/v1/referral` → 自己的邀请码、已邀请人数与最近 50 位好友（仅展示昵称/时间，不暴露钱包） |

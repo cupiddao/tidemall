@@ -122,3 +122,5 @@ k6 run scripts/load/k6-smoke.js                # 查询压测（BASE_URL 可覆�
 - ✅ 合约参考实现与 Foundry 测试（11 passed）；Anvil 本地真实支付闭环
 - ✅ 质量门禁：Testcontainers 冒烟、Playwright 核心链路、OpenAPI 快照与类型生成
 - 🚧 测试网真实支付/退款验收、预发 300 TPS 与灰度演练（需外部环境）
+
+> 首次部署注册需要邀请码：可先在 `infra/.env` 设置 `INITIAL_INVITE_CODE`（如 `INIT2026`），用该码注册首批用户后清空。

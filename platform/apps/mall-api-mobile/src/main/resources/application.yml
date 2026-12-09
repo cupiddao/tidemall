@@ -59,6 +59,7 @@ tidemall:
     domain: ${AUTH_DOMAIN:localhost}
     nonce-ttl: PT5M
     bootstrap-admin-wallets: ${PLATFORM_ADMIN_WALLETS:}
+    initial-invite-code: ${INITIAL_INVITE_CODE:}
   order:
     enabled: ${ORDER_ENABLED:true}
 
